@@ -126,7 +126,7 @@ JSON over HTTPS, signed with the device's Ed25519 key. The signature covers meth
 
 ## The public record
 
-Nobody should have to trust whoever runs the board. So once a day it signs one line, and every line holds the fingerprint of the one before. Whoever changes the past has to change every line after it, and everybody who kept a copy sees that. This is built and not switched on yet.
+Nobody should have to trust whoever runs the board. So once a day it signs one line, and every line holds the fingerprint of the one before. Whoever changes the past has to change every line after it, and everybody who kept a copy sees that.
 
 **A line** is a [DSSE](https://github.com/secure-systems-lab/dsse) envelope of the type `application/vnd.invitedhands.record-line+json`, with one Ed25519 signature:
 

@@ -20,7 +20,7 @@ Every server you contact sees your IP address, as with any website. Requests car
 
 ## Who runs the noticeboard
 
-The Invited Hands team runs the public noticeboard of this project, which is not online yet. You can write to the team at contact@invitedhands.org. Somebody else can run a noticeboard of their own, and then they are responsible for it.
+The Invited Hands team runs the public noticeboard of this project (`https://board.invitedhands.org`). You can write to the team at contact@invitedhands.org. Somebody else can run a noticeboard of their own, and then they are responsible for it.
 
 ## Which command sends what
 
@@ -87,7 +87,7 @@ The Invited Hands team runs the public noticeboard of this project, which is not
 
 **Watching projects, only after you asked for it.** Your computer looks at public data of GitHub and npm about these projects, without a login and without AI. If you allow that as well, it does so once an hour by itself. Our noticeboard never gets the list of these projects.
 
-**The public record, once a day.** *Not switched on yet.* So that nobody has to trust whoever runs our noticeboard, it writes one signed line a day into a public file at GitHub. While you are connected, your computer reads that file once a day, without a login, and GitHub does not tell the board who reads it. It keeps these lines and a receipt for each result that you send, and asks the board to show that your result is in the line of its day. Each result names the newest line that your computer has seen, and that is public. So does the commit of a finished change. When a commit names such a line, `check` reads the file as well, to see that the line is still there. If the board ever signs two different versions, your computer stops and tells you. If anything else does not fit, it only says so. `invitedhands disconnect` deletes all of it here, except those two versions, if there ever were two. They are the proof and hold nothing about you. `uninstall` removes them too.
+**The public record, once a day.** So that nobody has to trust whoever runs our noticeboard, it writes one signed line a day into a public file at GitHub. While you are connected, your computer reads that file once a day, without a login, and GitHub does not tell the board who reads it. It keeps these lines and a receipt for each result that you send, and asks the board to show that your result is in the line of its day. Each result names the newest line that your computer has seen, and that is public. So does the commit of a finished change. When a commit names such a line, `check` reads the file as well, to see that the line is still there. If the board ever signs two different versions, your computer stops and tells you. If anything else does not fit, it only says so. `invitedhands disconnect` deletes all of it here, except those two versions, if there ever were two. They are the proof and hold nothing about you. `uninstall` removes them too.
 
 The page of `open` is reachable only from this computer, and its address works once. On Linux, other users of the same computer are refused even if they see that address, because the system tells us who is connecting. If it cannot tell, for example when your browser runs outside of a container, the page refuses too, and the commands in your terminal do the same. macOS and Windows have no such check. There, only the address protects the page. On macOS other users cannot see it. On Windows, an administrator can.
 

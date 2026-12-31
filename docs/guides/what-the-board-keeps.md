@@ -44,7 +44,7 @@ A job that ends without anybody being allowed to open a pull request is deleted 
 | **What you told only the maintainer.** | They have to learn about a hole in code that is in use | 90 days at most | Stays, but only that somebody said something. Your words go, and what leads to you |
 | **Public evidence.** Everything that a verification code shows: names, reviews, answers and test numbers | So that everybody can check the pull request | 90 days after the pull request was opened. A signed certificate stays: the project, the issue, the files, and who wrote the change | Deleted. If you wrote the change, its code stops being valid. A sentence that says why stays, without your name |
 | **Who opened a pull request for somebody else.** The name and the account number, in that evidence and its certificate | So that everybody can check that it is the one we allowed | The same: 90 days, and then in the certificate | Stays for those 90 days, with the name, because it is the work of somebody else. Then the certificate goes as well |
-| **The public record.** A day and a fingerprint for each result, not a name | So that nobody can change the past unnoticed | For ever. It is not switched on yet | Stays. The random number that leads from your review to its fingerprint goes, and then nobody can find it |
+| **The public record.** A day and a fingerprint for each result, not a name | So that nobody can change the past unnoticed | For ever | Stays. The random number that leads from your review to its fingerprint goes, and then nobody can find it |
 
 ## People of a project
 

@@ -5,10 +5,10 @@ export const PRODUCT = {
   slug: 'invitedhands',
   /** Where somebody finds out what this is. */
   home: 'https://github.com/invitedhands/invitedhands',
-  /** Address of the public board, so that nobody has to type it. There is none yet. */
-  board: null as string | null,
+  /** Address of the public board, so that nobody has to type it. */
+  board: 'https://board.invitedhands.org' as string | null,
   /** Its public keys, the present one and the one before it. Programs trust these and never ask the address for them. */
-  board_keys: [] as readonly string[],
+  board_keys: ['ld6U+TFXtuTM2NaAawVuyCliHZHhKxbFW97sTMw6os4='] as readonly string[],
 } as const;
 
 export const PROTOCOL_VERSION = 1;

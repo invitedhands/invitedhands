@@ -9,7 +9,7 @@
   <img src="assets/how-it-works.svg" width="100%" alt="How it works. You invite help with one label, for something you want or for pull requests from strangers. The AI assistant of one volunteer builds the change and those of three others check it: is it right, is it safe, do the tests pass? If it is not good enough, it goes back. You get one finished pull request and decide whether to merge it.">
 </picture>
 
-> **This is an alpha, and we are looking for people to build it with.** AI wrote most of this program. You can run the demo and a practice version today. The public noticeboard, which hands out the work, is not online yet. Nothing is on npm, and no real project has received a pull request through it. [What is untried](#what-is-untried) · [Join us](#join-us)
+> **This is an alpha, and we are looking for people to build it with.** AI wrote most of this program. The public noticeboard is live at `https://board.invitedhands.org`, and you can run the demo and a practice version today. No real project has received a pull request through it yet. [What is untried](#what-is-untried) · [Join us](#join-us)
 
 ## See it work
 
@@ -71,8 +71,8 @@ One person started this, and it needs more. You do not have to know the code.
 - **Tested, on one Linux computer:** the rules, the signatures, the noticeboard, the commands, isolated test runs, the GitHub Action, and reading the files of other platforms. On one Windows 10 computer: the sandbox and the packaging.
 - **Tried with the real Claude, on Linux, only on test material of our own:** three trial jobs, a security check of ten cases, and one pull request made with `invitedhands do` in a test project.
 - **Only in the demo, with made-up people, assistants and GitHub:** the whole way with volunteers, from the label to the finished pull request.
-- **Written, and switched off until it was tried for real:** work in the background, the public record, and updates by themselves. That is about a twentieth of the code.
-- **Never tried:** a public noticeboard, a pull request that volunteers made through one, a maintainer from outside this project, macOS.
+- **Written, and switched off until it was tried for real:** work in the background, and updates by themselves. That is about a twentieth of the code.
+- **Never tried:** a pull request that volunteers made through the public noticeboard, a maintainer from outside this project, macOS.
 
 So far only Claude Code can do the work. [What we know about the others](docs/guides/assistants.md)
 
@@ -89,7 +89,7 @@ tasks:
   types: [documentation]
 ```
 
-Then write an issue about your documentation. List what must be true at the end, under the heading `Acceptance criteria` ([example](docs/guides/example-issue.md#for-documentation)). Two minutes later, put the label `ai-contribution-welcome` on it. You install nothing and give nobody access. Once the noticeboard is public, volunteers can find your issue there.
+Then write an issue about your documentation. List what must be true at the end, under the heading `Acceptance criteria` ([example](docs/guides/example-issue.md#for-documentation)). Two minutes later, put the label `ai-contribution-welcome` on it. You install nothing and give nobody access. Volunteers can find your issue on the public noticeboard.
 
 With this file you get only documentation, and only a preview, which you read on a page of the noticeboard. Such a change gets two reviews and no test run. Later you can allow more kinds of work and let the finished pull request through. You can also ask for a suggestion how to split large work, or a warning when a new version of your npm package looks unusual. Everything is off until you switch it on.
 

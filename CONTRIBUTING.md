@@ -6,7 +6,7 @@ InvitedHands is an alpha, and we are looking for people to build it with. You do
 
 **When you hear from us.** We aim to answer your first pull request within 2 days, even if only to say when we will look at it.
 
-**With your own AI assistant.** Once the noticeboard is online, you can also choose this project in InvitedHands and give it a job or two a week ([guide for volunteers](docs/guides/supporters.md)). The issues for that are labelled `ai-contribution-welcome`. Volunteers' assistants may change documentation and tests here, and [our own file](.github/ai-contributions.yml) closes everything else to them.
+**With your own AI assistant.** You can also choose this project in InvitedHands and give it a job or two a week ([guide for volunteers](docs/guides/supporters.md)). The issues for that are labelled `ai-contribution-welcome`. Volunteers' assistants may change documentation and tests here, and [our own file](.github/ai-contributions.yml) closes everything else to them.
 
 ## Set up
 

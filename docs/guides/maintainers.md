@@ -4,7 +4,7 @@ You describe in one file what help you want. After that you put a label on an is
 
 A file for another tool, such as `AGENTS-CONTRIBUTING.md`, does not invite our volunteers. If you have one, its limits count here as well.
 
-> **Status:** alpha. The public noticeboard, which hands out the work, is not online yet, so no volunteer will come. Until then, [practise with a made-up project](../../README.md#see-it-work). If somebody runs a noticeboard for you, add `--board <url>` with its address to `inbox`, `split`, `check` and `projects register`. `check` then needs `--board-key <key>` too. Other commands, such as `ask` and `policy init`, do not take it.
+> **Status:** alpha. The public noticeboard is live at `https://board.invitedhands.org`. To try everything locally first, [practise with a made-up project](../../README.md#see-it-work). If somebody runs a noticeboard of their own for you, add `--board <url>` with its address to `inbox`, `split`, `check` and `projects register`. `check` then needs `--board-key <key>` too. Other commands, such as `ask` and `policy init`, do not take it.
 
 ## Start here
 

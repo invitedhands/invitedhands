@@ -60,8 +60,7 @@ checks:
   # Volunteers may check a pull request that already exists, once somebody we know puts this label on it.
   eligible_labels: [ai-check-welcome]
 submission:
-  # Stays on preview until the day of the release, when the public board runs.
-  mode: preview
+  mode: verified_only
   max_pull_requests_per_week: 2
 instructions:
   # From CONTRIBUTING.md.
