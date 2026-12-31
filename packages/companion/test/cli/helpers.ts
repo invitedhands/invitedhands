@@ -108,6 +108,13 @@ export const installDocker = (home: string): void => install(home, 'docker');
 const { NODE_COMPILE_CACHE } = process.env;
 const COMPILED = NODE_COMPILE_CACHE ? { NODE_COMPILE_CACHE } : {};
 
+/** Keeps `cwd` inside `home` rather than equal to `home`, so Windows `localAppData` does not mistake `home` for a project override. */
+function workDir(home: string): string {
+  const dir = path.join(home, 'work');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
 /** Starts the real program, which takes seconds. `Person` does the same without a process of its own. */
 export function cli(
   home: string,
@@ -116,7 +123,7 @@ export function cli(
 ): Promise<Run> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, ...args], {
-      cwd: options.cwd ?? home,
+      cwd: options.cwd ?? workDir(home),
       env: { ...environment(home), ...COMPILED, ...options.env },
     });
     let [out, err] = ['', ''];
@@ -283,7 +290,7 @@ export class Person {
     return {
       env: this.env,
       platform: process.platform,
-      cwd: this.home,
+      cwd: workDir(this.home),
       home: this.home,
       terminal,
       stdin: new PassThrough(),

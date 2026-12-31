@@ -35,8 +35,11 @@ class Time {
 
   static async start(t: TestContext, more: Partial<ServiceOptions> = {}): Promise<{ w: World; time: Time }> {
     const folder = mkdtempSync(join(tmpdir(), 'board-'));
-    t.after(() => rmSync(folder, { recursive: true, force: true }));
     const time = new Time(folder);
+    t.after(() => {
+      time.close();
+      rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+    });
     const past: Past = {
       beside: storePort((method, args) => time.beside.call(method, args)),
       close: async (mark) => time.database.close(mark),
@@ -78,12 +81,26 @@ class Time {
     },
   };
 
+  close(): void {
+    try {
+      this.#world?.driver.close();
+    } catch {
+      // Already closed.
+    }
+    try {
+      this.besideSql.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
   restart(): void {
     this.onRestart();
     if (this.#next !== null) {
       // A state stays as it was, also when it comes back twice.
       const file = join(this.#folder, `${crypto.randomUUID()}.sqlite`);
       copyFileSync(this.#next, file);
+      this.#world.driver.close();
       this.#world.driver = nodeDriver(file);
     }
     this.#next = null;

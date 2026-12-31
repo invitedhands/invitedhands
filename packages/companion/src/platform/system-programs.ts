@@ -47,9 +47,19 @@ export type Start = (file: string, args: readonly string[]) => string | null;
 const start: Start = (file, args) => {
   const windows = HERE.platform === 'win32';
   const cwd = windows ? windowsFolder(HERE) : '/';
+  const env = windows
+    ? {
+        SYSTEMROOT: cwd,
+        WINDIR: cwd,
+        SystemDrive: cwd.slice(0, 2),
+        ComSpec: `${cwd}\\System32\\cmd.exe`,
+        PATH: `${cwd}\\System32;${cwd}\\System32\\Wbem;${cwd}\\System32\\WindowsPowerShell\\v1.0`,
+        PSModulePath: `${cwd}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
+      }
+    : {};
   const { status, stdout } = spawnSync(file, args, {
     cwd,
-    env: windows ? { SYSTEMROOT: cwd } : {},
+    env,
     stdio: ['ignore', 'pipe', 'ignore'],
     windowsHide: true,
     timeout: 20_000,

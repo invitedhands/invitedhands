@@ -22,10 +22,23 @@ interface Board {
 
 async function start(t: TestContext): Promise<Board> {
   const folder = mkdtempSync(join(tmpdir(), 'older-'));
-  t.after(() => rmSync(folder, { recursive: true, force: true }));
   const kept: { at: number; file: string }[] = [];
   let world: World | null = null;
   let next: string | null = null;
+  const besideDriver = nodeDriver(':memory:');
+  t.after(() => {
+    try {
+      world?.driver.close();
+    } catch {
+      // Already closed.
+    }
+    try {
+      besideDriver.close();
+    } catch {
+      // Already closed.
+    }
+    rmSync(folder, { recursive: true, force: true, maxRetries: 5 });
+  });
   const settings = { releases: true, clock: () => world!.now };
   const copy = (): string => {
     const file = join(folder, crypto.randomUUID());
@@ -39,12 +52,13 @@ async function start(t: TestContext): Promise<Board> {
       return copy();
     },
   };
-  const beside = new BoardDatabase(nodeDriver(':memory:'), older, settings);
+  const beside = new BoardDatabase(besideDriver, older, settings);
   let database: BoardDatabase;
   const restart = (): void => {
     if (next !== null) {
       const file = join(folder, crypto.randomUUID());
       copyFileSync(next, file);
+      world!.driver.close();
       world!.driver = nodeDriver(file);
     }
     next = null;

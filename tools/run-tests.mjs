@@ -89,11 +89,12 @@ function runGroup(files, env) {
     child.stderr.setEncoding('utf8').on('data', (text) => (said += text));
     child.on('error', (error) => (said += String(error)));
     // If a child process leaks an open handle after a test finishes, Node's per-test timeout won't kill the process.
+    const minutes = process.platform === 'win32' ? 10 : 5;
     const limit = setTimeout(() => {
       timedOut = true;
-      said += `\n[run-tests.mjs] group timed out after 5 minutes: ${files.join(', ')}\n`;
+      said += `\n[run-tests.mjs] group timed out after ${minutes} minutes: ${files.join(', ')}\n`;
       child.kill('SIGKILL');
-    }, 5 * 60_000);
+    }, minutes * 60_000);
     child.on('close', (code) => {
       clearTimeout(limit);
       const passed = Number(/^ℹ pass (\d+)$/m.exec(said)?.[1] ?? 0);
