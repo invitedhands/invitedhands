@@ -20,7 +20,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "node tools/check.mjs --only test",
-    "test:docker": "node --test \"packages/*/test/**/*.docker.ts\" \"test/*.docker.ts\"",
+    "test:docker": "node --test --test-concurrency=1 \"packages/*/test/**/*.docker.ts\" \"test/*.docker.ts\"",
     "schemas": "node tools/generate-schemas.mjs",
     "demo": "node --disable-warning=ExperimentalWarning demo/index.ts",
     "practice": "node --disable-warning=ExperimentalWarning demo/practice.ts",

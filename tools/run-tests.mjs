@@ -84,14 +84,22 @@ function runGroup(files, env) {
       { env, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     let said = '';
+    let timedOut = false;
     child.stdout.setEncoding('utf8').on('data', (text) => (said += text));
     child.stderr.setEncoding('utf8').on('data', (text) => (said += text));
     child.on('error', (error) => (said += String(error)));
+    // If a child process leaks an open handle after a test finishes, Node's per-test timeout won't kill the process.
+    const limit = setTimeout(() => {
+      timedOut = true;
+      said += `\n[run-tests.mjs] group timed out after 5 minutes: ${files.join(', ')}\n`;
+      child.kill('SIGKILL');
+    }, 5 * 60_000);
     child.on('close', (code) => {
+      clearTimeout(limit);
       const passed = Number(/^ℹ pass (\d+)$/m.exec(said)?.[1] ?? 0);
       // A test that ends the process ends those behind it too. Then the sum at the end is missing. With a process for
       // each file, Node itself would call that a success.
-      resolve({ files, ok: code === 0 && /^ℹ fail 0$/m.test(said), passed, said });
+      resolve({ files, ok: !timedOut && code === 0 && /^ℹ fail 0$/m.test(said), passed, said });
     });
   });
 }
@@ -105,7 +113,13 @@ const problemsIn = ({ files, said }) =>
 export async function runTests(files, { alone = false, out = null, onProgress = () => undefined } = {}) {
   const memory = folderInMemory();
   const temp = memory ?? mkdtempSync(path.join(tmpdir(), 'ih-'));
-  const clean = () => rmSync(temp, { recursive: true, force: true });
+  const clean = () => {
+    try {
+      rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
+    } catch {
+      // On Windows a dying child may still hold a handle for a moment.
+    }
+  };
   process.once('exit', clean);
   // Otherwise the folder would stay in memory.
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));

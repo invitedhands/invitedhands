@@ -37,7 +37,11 @@ test('a folder of another account is read once the person allowed Git to do it',
     programs,
     'git',
     `import { spawnSync } from 'node:child_process';
-const env = { ...process.env, GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' };
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !/^GIT_CONFIG_(?:COUNT|KEY_|VALUE_|PARAMETERS)/i.test(name)),
+);
+env.GIT_TEST_ASSUME_DIFFERENT_OWNER = '1';
+env.GIT_CONFIG_NOSYSTEM = '1';
 process.exitCode = spawnSync(${JSON.stringify(real)}, process.argv.slice(2), { env, stdio: 'inherit' }).status;`,
   );
   restoreEnvironment((restore) => t.after(restore));

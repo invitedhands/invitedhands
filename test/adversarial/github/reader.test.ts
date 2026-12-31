@@ -256,9 +256,11 @@ test('a policy file that GitHub did not answer about is not reported as absent',
   delete target.t0;
   delete target.b0;
   await assert.rejects(read(gone, request), 'field missing from the answer');
+  // Real GitHub returns NOT_FOUND in `errors` for a missing optional `file(path: ...)` entry,
+  // while any other error (such as FORBIDDEN or INTERNAL) must still reject as an incomplete answer.
   const failed: Answer = {
     ...answer(),
-    errors: [{ type: 'NOT_FOUND', path: ['repository', 'defaultBranchRef', 'target', 't0'] }],
+    errors: [{ type: 'FORBIDDEN', path: ['repository', 'defaultBranchRef', 'target', 't0'] }],
   };
   await assert.rejects(read(failed, request), 'error for exactly this file');
 });

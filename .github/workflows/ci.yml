@@ -58,6 +58,14 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
+      - name: Configure Docker mirror and pre-pull pinned test images
+        run: |
+          sudo mkdir -p /etc/docker
+          echo '{"registry-mirrors":["https://mirror.gcr.io"]}' | sudo tee /etc/docker/daemon.json > /dev/null
+          sudo systemctl restart docker
+          docker pull docker.io/library/node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          docker pull docker.io/library/python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+          docker pull docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
       - run: npm run test:docker
       - run: npm run test:workerd
 

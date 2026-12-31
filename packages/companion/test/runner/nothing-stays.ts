@@ -86,7 +86,7 @@ function snapshot(): object {
   const names = (...args: string[]): string[] =>
     docker(...args)
       .split('\n')
-      .filter((name) => !name.startsWith('invitedhands-'))
+      .filter((name) => name !== '' && !name.startsWith('invitedhands-'))
       .sort();
   return {
     images: all
