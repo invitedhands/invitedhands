@@ -1,0 +1,4 @@
+max_open_prs: 3
+proposal_threshold: 10
+test_command: npm test
+notes: Keep changes under 200 lines. No new dependencies.

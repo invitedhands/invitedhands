@@ -1,0 +1,8 @@
+{
+  "name": "slug-kit",
+  "version": "1.0.0",
+  "description": "Fixture project for the local demo and tests. Not published.",
+  "type": "module",
+  "exports": "./src/slugify.js",
+  "license": "MIT"
+}

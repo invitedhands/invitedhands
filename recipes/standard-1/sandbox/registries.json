@@ -1,0 +1,105 @@
+{
+  "network": [
+    "network",
+    "create",
+    "--internal",
+    "{one of host_address}"
+  ],
+  "host_address": [
+    "--opt=com.docker.network.bridge.gateway_mode_ipv4=isolated",
+    "--opt=com.docker.network.bridge.inhibit_ipv4=true"
+  ],
+  "proxy": {
+    "arguments": [
+      "run",
+      "--rm",
+      "--interactive",
+      "--sig-proxy=false",
+      "--pull=never",
+      "--name={name}",
+      "--label=dev.invitedhands.sandbox=1",
+      "--label=dev.invitedhands.expires={expires}",
+      "--network=bridge",
+      "--read-only",
+      "--tmpfs=/work:rw,nosuid,nodev,noexec,size=16m,mode=1777",
+      "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777",
+      "--tmpfs=/harness:rw,noexec,nosuid,nodev,size=4m,mode=1777",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--user=65534:65534",
+      "--pids-limit=64",
+      "--memory=256m",
+      "--memory-swap=256m",
+      "--cpus=2",
+      "--ulimit=nofile=4096:4096",
+      "--ulimit=core=0:0",
+      "--shm-size=64m",
+      "--hostname=sandbox",
+      "--log-driver=none",
+      "--no-healthcheck",
+      "--workdir=/work",
+      "--env=HOME=/tmp",
+      "--env=CI=true",
+      "--entrypoint=node",
+      "docker.io/library/node@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+      "--no-warnings",
+      "-e",
+      "const fs=require('node:fs');\nconst read=(n)=>{const b=Buffer.alloc(n);for(let o=0;o<n;){const r=fs.readSync(0,b,o,n-o,null);if(r===0)process.exit(90);o+=r}return b};\nfs.writeFileSync('/harness/guest.mjs',read(read(4).readUInt32BE(0)));\nprocess.removeAllListeners('warning');\nprocess.execve(process.execPath,[process.execPath,'--disable-sigusr1','/harness/guest.mjs'],process.env);"
+    ],
+    "standard_input": "{sandbox/registry-proxy.mjs} {hosts}"
+  },
+  "hosts": {
+    "npm": [
+      "registry.npmjs.org"
+    ],
+    "pypi": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ],
+    "crates.io": [
+      "index.crates.io",
+      "static.crates.io"
+    ],
+    "go": [
+      "proxy.golang.org",
+      "sum.golang.org"
+    ],
+    "maven-central": [
+      "repo.maven.apache.org",
+      "repo1.maven.org"
+    ],
+    "rubygems": [
+      "rubygems.org",
+      "index.rubygems.org"
+    ],
+    "packagist": [
+      "repo.packagist.org"
+    ],
+    "nuget": [
+      "api.nuget.org"
+    ],
+    "hex": [
+      "repo.hex.pm",
+      "builds.hex.pm"
+    ]
+  },
+  "hosts_by_step": {
+    "npm-test": [
+      "npm"
+    ],
+    "python-pytest": [
+      "pypi"
+    ],
+    "custom": [
+      "npm",
+      "pypi",
+      "crates.io",
+      "go",
+      "maven-central",
+      "rubygems",
+      "packagist",
+      "nuget",
+      "hex"
+    ]
+  }
+}

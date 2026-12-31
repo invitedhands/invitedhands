@@ -1,0 +1,31 @@
+{
+  "name": "@invitedhands/board",
+  "version": "0.1.0",
+  "description": "The server that hands out work to volunteers, chooses the reviewers and signs the result",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "node src/node.ts",
+    "keygen": "node src/keygen.ts",
+    "admin": "node src/admin.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:workerd": "node --test \"test/**/*.workerd.ts\"",
+    "measure": "node --js-base-64 measure/requests.ts",
+    "measure:policy": "node measure/policy.ts",
+    "measure:pull": "node --js-base-64 measure/pull.ts",
+    "measure:workerd": "node measure/workerd.ts",
+    "measure:scale": "node measure/scale.ts",
+    "measure:accounts": "node measure/many-accounts.ts"
+  },
+  "dependencies": {
+    "@invitedhands/github": "0.1.0",
+    "@invitedhands/interop": "0.1.0",
+    "@invitedhands/protocol": "0.1.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

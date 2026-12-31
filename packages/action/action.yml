@@ -1,0 +1,18 @@
+name: Verify AI contribution
+description: Checks that a pull request with a verification code is still the change that other people's AI reviewed. Read-only.
+inputs:
+  board:
+    description: Address of the verification service.
+    required: true
+  board-key:
+    description: The service's public key (base64), or several separated by spaces. Pinned here so nobody can point the check at another service.
+    required: true
+  github-token:
+    description: Read-only token, used only for GitHub's request limit.
+    default: ${{ github.token }}
+outputs:
+  status:
+    description: genuine, altered, forged, withdrawn, checked, objections, no_code or unknown
+runs:
+  using: node24
+  main: dist/index.mjs

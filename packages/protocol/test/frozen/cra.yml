@@ -1,0 +1,10 @@
+version: 1
+enabled: true
+tasks:
+  types: [bugfix, documentation]
+quality:
+  test_profile: node-test
+review_checklist:
+  security:
+    - "Nothing is written to the log that names a customer."
+cra: true

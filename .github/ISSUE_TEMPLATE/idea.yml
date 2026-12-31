@@ -1,0 +1,13 @@
+name: Idea
+description: Something that would make this more useful to maintainers or volunteers.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What could it look like?

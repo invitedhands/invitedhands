@@ -1,0 +1,17 @@
+{
+  "volunteers": {
+    "implementer": "These commands of the project run on your change after you finish. What passed before has to pass with it:",
+    "reviewer": "These tests and checks run on the change in another place, and you will not see their results. Do not rely on them:",
+    "final": "A volunteer ran these tests and checks on the change, and nothing that passed before fails with it. What their computer reported stands below. It is a claim like any other, and it only covers what the tests look at:"
+  },
+  "project": {
+    "implementer": "No volunteer runs anything on your change. The project's own tests decide about it, and you will not see their results. Write or adapt tests all the same, wherever the rules for this kind of task allow it, because they are what shows that your change works. Before you finish, go through each of them again and follow in the code what it does: a test that cannot start, or that would pass without your change, shows nothing. Commands that the project names:",
+    "reviewer": "No volunteer has run anything on this change, and none will. The project's own tests decide about it, and they notice only what they cover. So look harder than usual at whether the tests cover the change. Take each behaviour that it adds or changes, find the test that would fail without it, and follow by hand what the code does with a few concrete inputs. Report every behaviour that no test covers, and use \"high\" when a bug fix has no test that would fail without it. Commands that the project names:",
+    "final": "No volunteer has run anything on this change, and none will. The project's own tests decide about it later, and they notice only what they cover. Commands that the project names:"
+  },
+  "nobody": {
+    "implementer": "The project names no tests, so nothing runs on your change. Commands that the project names:",
+    "reviewer": "The project names no tests, so nobody has run anything on this change, and nobody will. What the reviewers do not notice, nobody notices. Commands that the project names:",
+    "final": "The project names no tests, so nobody has run anything on this change, and nobody will. What you do not notice, nobody notices. Commands that the project names:"
+  }
+}

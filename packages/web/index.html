@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Create the file that says which AI-assisted help your open-source project accepts.">
+<title>Say what AI-assisted help your project accepts - InvitedHands</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="policy.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#questions">Skip to the questions</a>
+
+<header>
+  <p class="product"><img src="icon.svg" width="32" height="32" alt=""> InvitedHands <span>for maintainers</span></p>
+  <h1>Say what AI-assisted help your project accepts</h1>
+  <p class="lead">Volunteers help open-source projects with their own AI assistants. One small file in your repository says what they may do in your project.</p>
+  <ul class="facts">
+    <li>You approve every issue yourself, with a label.</li>
+    <li>You install nothing, and only you merge.</li>
+  </ul>
+</header>
+
+<noscript><p class="notice">This page needs JavaScript to write the file for you. You can also write it by hand: the <a href="https://github.com/invitedhands/invitedhands/blob/main/docs/guides/maintainers.md">guide for maintainers</a> has a complete example.</p></noscript>
+
+<main id="page" hidden>
+<div class="columns">
+<form id="questions" novalidate autocomplete="off">
+  <h2>A few questions</h2>
+  <p>Choose what you would like. What you do not choose stays off, and you can change everything later. What you type stays on this page until you open the link at the end.</p>
+  <p class="hint">New to GitHub? An issue is a page on GitHub that describes one problem or wish. A pull request is a finished change that somebody offers you. Nothing changes until you accept it. A label is a coloured tag that you can put on both.</p>
+  <p class="hint">Rather let a program look at your project? Run <code>invitedhands policy init</code> in its folder. It asks the same questions and finds out how your tests run.</p>
+  <div>
+    <button type="button" id="only-checks">Only have waiting pull requests checked</button>
+    <p class="hint">You put a label on a pull request, whoever made it. The AI of volunteers reads it, and you get a report. Nobody writes changes for you.</p>
+    <button type="button" id="protect">Only protect my project</button>
+    <p class="hint">You get a warning when a new version looks unusual, because somebody may have taken over your account. Switching it off again takes 14 days.</p>
+  </div>
+  <fieldset>
+    <legend>What would you like?</legend>
+    <label class="choice"><input type="checkbox" id="want-work"> <span>Volunteers work on issues that I mark<br><small class="hint">AI does every step: it writes the change, and other people’s AI checks it. Maybe no person has read it before you.</small></span></label>
+    <label class="choice"><input type="checkbox" id="want-checks"> <span>Volunteers check pull requests before I read them<br><small class="hint">Their AI reads the change, whoever made it, and you get a report.</small></span></label>
+    <label class="choice"><input type="checkbox" id="want-plans"> <span>Volunteers suggest how to split large work<br><small class="hint">You mark an issue that is too large for one change, and you decide about every part.</small></span></label>
+    <label class="choice"><input type="checkbox" id="want-watch"> <span>A warning when a new version of my project looks unusual, because somebody may have taken over my account (recommended)<br><small class="hint">Your own computer and those of volunteers look at the new versions of your packages at npm. Switching it off again takes 14 days.</small></span></label>
+    <label class="choice"><input type="checkbox" id="want-cra"> <span>Help with the EU Cyber Resilience Act<br><small class="hint">The EU has a new law about the security of software. Open-source projects of private people are usually outside, as long as the software itself earns no money. Two questions show whether that is likely for yours.</small></span></label>
+    <p class="notice" data-for="cra" hidden>For this help, run <code>invitedhands cra</code> in the folder of your project. It begins with those two questions, and needs no file in your project.</p>
+  </fieldset>
+  <fieldset data-for="work" hidden id="type">
+    <legend>What kind of work?</legend>
+    <label class="choice"><input type="checkbox" id="type-documentation" checked> <span>Documentation</span></label>
+    <label class="choice"><input type="checkbox" id="type-tests"> <span>Writing tests</span></label>
+    <label class="choice"><input type="checkbox" id="type-bugfix"> <span>Fixing bugs</span></label>
+    <label class="choice"><input type="checkbox" id="type-improvement"> <span>Improving or adding features</span></label>
+    <p class="problem" id="type-problem"></p>
+  </fieldset>
+  <fieldset data-for="checks" hidden>
+    <legend>Which pull requests?</legend>
+    <label class="choice"><input type="radio" name="pull_requests" value="labelled" checked> <span>Those that I mark (recommended)<br><small class="hint">You mark one with the label "ai-check-welcome", whoever made it. It is checked once.</small></span></label>
+    <label class="choice"><input type="radio" name="pull_requests" value="outside"> <span>Every new one from outside, and those that I mark<br><small class="hint">From outside means: by people who are not members of your project.</small></span></label>
+  </fieldset>
+  <fieldset id="who-question" hidden>
+    <legend>Who should run your tests?</legend>
+    <label class="choice"><input type="radio" name="tested_by" value="volunteer" checked> <span>A volunteer (recommended)<br><small class="hint">On their computer, in a closed box without a network. You get no change by volunteers that fails there.</small></span></label>
+    <label class="choice"><input type="radio" name="tested_by" value="project"> <span>My project does it itself on every pull request<br><small class="hint">You need something that does this, such as a file in .github/workflows. Without it, nobody runs any tests. It is faster, because each change and each check needs one volunteer less. But volunteers can send you a change that fails your tests, and for new contributors GitHub waits for your click before it runs them.</small></span></label>
+  </fieldset>
+  <fieldset id="tests-question" hidden>
+    <legend>How do your tests run?</legend>
+    <p class="hint" id="profile-hint">None of these? Use <code>invitedhands policy init</code>, which takes your own commands.</p>
+    <label class="choice"><input type="radio" name="profile" value="node-test" checked> <span><code>node --test</code></span></label>
+    <label class="choice"><input type="radio" name="profile" value="npm-test"> <span><code>npm test</code>, installed from package-lock.json</span></label>
+    <label class="choice"><input type="radio" name="profile" value="python-unittest"> <span><code>python -m unittest</code></span></label>
+    <label class="choice"><input type="radio" name="profile" value="python-pytest"> <span><code>pytest</code></span></label>
+    <label class="choice" id="no-tests"><input type="radio" name="profile" value="docs-only"> <span>There are none. Then volunteers can only help with documentation</span></label>
+  </fieldset>
+  <fieldset data-for="work" hidden>
+    <legend>Should finished work really be sent to you?</legend>
+    <label class="choice"><input type="radio" name="submission" value="preview" checked> <span>Only a preview first (recommended)<br><small class="hint">Nothing is sent to you. You read finished changes in a list: on a page of the noticeboard, or with "invitedhands inbox". You can change this at any time.</small></span></label>
+    <label class="choice"><input type="radio" name="submission" value="verified_only"> <span>Yes, send it<br><small class="hint">It comes as a pull request from the GitHub account of a volunteer. You accept it or not.</small></span></label>
+  </fieldset>
+  <fieldset id="amount-question" hidden>
+    <legend>How much may reach you?</legend>
+    <label class="choice"><input type="radio" name="amount" value="one" checked> <span>One at a time (recommended)<br><small class="hint">While one waits for you, nothing new starts. At most one a week.</small></span></label>
+    <label class="choice"><input type="radio" name="amount" value="few"> <span>A few<br><small class="hint">While three wait for you, nothing new starts. At most five a week.</small></span></label>
+    <label class="choice"><input type="radio" name="amount" value="lot"> <span>A lot, we are a team<br><small class="hint">While ten wait for you, nothing new starts. At most 25 a week.</small></span></label>
+  </fieldset>
+
+  <div class="field">
+    <label for="repository">Your project on GitHub</label>
+    <p class="hint" id="repository-hint">For example octocat/hello-world. Used for the links at the end.</p>
+    <input type="text" id="repository" spellcheck="false" autocapitalize="off" aria-describedby="repository-hint repository-problem">
+    <p class="problem" id="repository-problem"></p>
+  </div>
+  <details>
+    <summary>More settings, already filled in</summary>
+    <div class="field" data-for="work checks plans" hidden>
+      <label for="approvers">Whose label counts as approval (optional)</label>
+      <p class="hint" id="approvers-hint">GitHub names, separated by spaces. Leave it empty for every person who can label issues. Labels applied by bots or issue templates never count.</p>
+      <input type="text" id="approvers" spellcheck="false" autocapitalize="off" aria-describedby="approvers-hint approvers-problem">
+      <p class="problem" id="approvers-problem"></p>
+    </div>
+    <div class="field" data-for="work" hidden>
+      <label for="label">Label that approves an issue</label>
+      <input type="text" id="label" value="ai-contribution-welcome" spellcheck="false" autocapitalize="off" aria-describedby="label-problem">
+      <p class="problem" id="label-problem"></p>
+    </div>
+    <div class="field" data-for="work" hidden>
+      <label for="max_files">Most files in one change</label>
+      <input type="number" id="max_files" value="5" min="1" max="20" inputmode="numeric" aria-describedby="max_files-problem">
+      <p class="problem" id="max_files-problem"></p>
+    </div>
+    <div class="field" data-for="work" hidden>
+      <label for="max_diff_lines">Most changed lines in one change</label>
+      <input type="number" id="max_diff_lines" value="200" min="1" max="1000" inputmode="numeric" aria-describedby="max_diff_lines-problem">
+      <p class="problem" id="max_diff_lines-problem"></p>
+    </div>
+    <div class="field" data-for="work" hidden>
+      <label for="protected_paths">Files nobody may change, one per line</label>
+      <p class="hint" id="protected_paths-hint">For example migrations, *.sql or src/legal. A name without a slash applies in every folder, and a folder covers everything in it. Workflows, dependencies, build files and licences are always protected.</p>
+      <textarea id="protected_paths" rows="3" spellcheck="false" autocapitalize="off" aria-describedby="protected_paths-hint protected_paths-problem"></textarea>
+      <p class="problem" id="protected_paths-problem"></p>
+    </div>
+    <div class="field" data-for="work checks plans" hidden>
+      <label for="message">A sentence for people who use your project (optional)</label>
+      <input type="text" id="message" maxlength="280" aria-describedby="message-problem">
+      <p class="problem" id="message-problem"></p>
+    </div>
+    <div class="field" data-for="work checks plans" hidden>
+      <label for="share">Share of their AI use you suggest people give, in percent (optional)</label>
+      <p class="hint" id="share-hint">A suggestion, from 1 to 25. People choose for themselves.</p>
+      <input type="number" id="share" min="1" max="25" inputmode="numeric" aria-describedby="share-hint share-problem">
+      <p class="problem" id="share-problem"></p>
+    </div>
+    <div class="field">
+      <label for="branch">Your main branch</label>
+      <input type="text" id="branch" value="main" spellcheck="false" autocapitalize="off" aria-describedby="branch-problem">
+      <p class="problem" id="branch-problem"></p>
+    </div>
+    <fieldset data-for="work checks" hidden>
+      <legend>Whose AI makes the final check?</legend>
+      <p class="hint">While few people take part, somebody could review their own change with several accounts. This check protects you from that, because you choose who makes it.</p>
+      <label class="choice"><input type="radio" name="whose_last_look" value="anybody" checked> <span>Any volunteer<br><small class="hint">Then nothing comes after the reviews by volunteers.</small></span></label>
+      <label class="choice"><input type="radio" name="whose_last_look" value="chosen"> <span>People I choose<br><small class="hint">It comes last, when everything else has passed. Their AI does it, and one of them is enough. They take part with this program, too.</small></span></label>
+      <label class="choice"><input type="radio" name="whose_last_look" value="me"> <span>Only me<br><small class="hint">It comes last, when everything else has passed. Your AI does it with Claude Code, on your computer, and that uses some of your AI plan. It does not start by itself: you type "invitedhands work". Work waits until then, and you cannot check your own work.</small></span></label>
+      <div class="field nested" id="last_look-names" hidden>
+        <label for="last_look">GitHub names, with a space between them</label>
+        <input type="text" id="last_look" spellcheck="false" autocapitalize="off" aria-describedby="last_look-problem">
+        <p class="problem" id="last_look-problem"></p>
+      </div>
+    </fieldset>
+    <fieldset data-for="work checks" hidden>
+      <legend>Whose AI does the security review?</legend>
+      <p class="hint">It runs again for every version of a change, so it uses more of their AI than the final check. The final check looks for security problems too, so most projects need only one of the two. What it has to confirm can stand in your file, under <code>review_checklist</code>.</p>
+      <label class="choice"><input type="radio" name="whose_security" value="anybody" checked> <span>Any volunteer<br><small class="hint">It is one of the reviews that every change gets.</small></span></label>
+      <label class="choice"><input type="radio" name="whose_security" value="chosen"> <span>People I choose<br><small class="hint">Their AI does it, and one of them is enough. They take part with this program, too.</small></span></label>
+      <label class="choice"><input type="radio" name="whose_security" value="me"> <span>Only me<br><small class="hint">Your AI does it, on your computer and with your own AI plan. Work waits while you are away.</small></span></label>
+      <div class="field nested" id="security-names" hidden>
+        <label for="security">GitHub names, with a space between them</label>
+        <input type="text" id="security" spellcheck="false" autocapitalize="off" aria-describedby="security-problem">
+        <p class="problem" id="security-problem"></p>
+      </div>
+    </fieldset>
+    <fieldset data-for="work checks" hidden>
+      <legend>If no volunteer comes</legend>
+      <p class="hint">Some checks may stay open, above all in the first weeks. The owner of the project, or whoever put the label on, can then finish them. The pull request or the report always says who checked.</p>
+      <label class="choice"><input type="radio" name="own_checks" value="7" checked> <span>After 7 days my own AI may finish the checks</span></label>
+      <label class="choice"><input type="radio" name="own_checks" value="0"> <span>My own AI may do that right away</span></label>
+      <label class="choice"><input type="radio" name="own_checks" value="never"> <span>Never, only volunteers check</span></label>
+      <label class="choice"><input type="radio" name="own_checks" value="other"> <span>After another number of days</span></label>
+      <div class="field nested" id="days-question" hidden>
+        <label for="own_days">Days</label>
+        <input type="number" id="own_days" value="3" min="1" max="13" inputmode="numeric" aria-describedby="own_days-problem">
+        <p class="problem" id="own_days-problem"></p>
+      </div>
+    </fieldset>
+    <fieldset data-for="work" hidden>
+      <legend>What must the person who opens the pull request sign?</legend>
+      <p class="hint">Only a person can sign. With one of the last two, help comes only from volunteers who submit by hand, and there will be less of it.</p>
+      <label class="choice"><input type="radio" name="sign_off" value="none" checked> <span>Nothing extra</span></label>
+      <label class="choice"><input type="radio" name="sign_off" value="dco"> <span>Developer Certificate of Origin (a Signed-off-by line)</span></label>
+      <label class="choice"><input type="radio" name="sign_off" value="cla"> <span>Our contributor licence agreement</span></label>
+    </fieldset>
+    <fieldset data-for="work checks plans" hidden>
+      <legend>How do you ask for help?</legend>
+      <label class="choice"><input type="radio" name="ask" value="voluntary" checked> <span>As a voluntary invitation</span></label>
+      <label class="choice"><input type="radio" name="ask" value="condition"> <span>As a condition in my own licence</span></label>
+      <div id="condition-details" class="nested" hidden>
+        <p class="notice" id="condition-notice">This file does not create the condition. Your licence text must contain it, and you need to write that yourself. With such a condition the project is probably no longer open source under the Open Source Definition. Versions you already released stay under their old licence, and code by other contributors may need their agreement. It is probably not open source in the sense of the Cyber Resilience Act of the EU either, so you could have the duties of a manufacturer. Ask a lawyer before you use it.</p>
+        <div class="field">
+          <label for="terms">Licence file in your repository</label>
+          <input type="text" id="terms" value="LICENSE" spellcheck="false" autocapitalize="off" aria-describedby="terms-problem">
+          <p class="problem" id="terms-problem"></p>
+        </div>
+        <div class="field">
+          <label for="per_month">Completed jobs a month</label>
+          <p class="hint" id="per_month-hint">A month in which you offer no work is waived.</p>
+          <input type="number" id="per_month" value="1" min="1" max="20" inputmode="numeric" aria-describedby="per_month-hint per_month-problem">
+          <p class="problem" id="per_month-problem"></p>
+        </div>
+        <div class="field">
+          <label for="applies_to">Who must contribute</label>
+          <input type="text" id="applies_to" value="commercial use" aria-describedby="applies_to-problem">
+          <p class="problem" id="applies_to-problem"></p>
+        </div>
+        <div class="field">
+          <label for="alternative_url">Another way to use it, such as a paid licence (optional)</label>
+          <input type="url" id="alternative_url" placeholder="https://" aria-describedby="alternative_url-problem">
+          <p class="problem" id="alternative_url-problem"></p>
+        </div>
+      </div>
+    </fieldset>
+  </details>
+</form>
+
+<section class="file" aria-labelledby="file-title">
+  <h2 id="file-title">Your file</h2>
+  <p id="nothing" class="notice" role="status">Your file appears here as soon as you choose something.</p>
+  <p class="path" id="path"><code>.github/ai-contributions.yml</code></p>
+  <pre id="file" tabindex="0" role="region" aria-labelledby="file-title"></pre>
+</section>
+</div>
+
+<section class="result" aria-labelledby="meaning-title" data-for="work checks plans watch" hidden>
+  <h2 id="meaning-title">What it means</h2>
+  <ul id="meaning"></ul>
+</section>
+
+<section class="result" aria-labelledby="next-title" data-for="work checks plans watch" hidden>
+  <h2 id="next-title">Put it in your repository</h2>
+  <p id="blocked" class="notice" role="status" hidden></p>
+  <div id="actions">
+    <p id="open-hint">Type your repository above to get a direct link, or copy the file.</p>
+    <div class="buttons">
+      <a id="open" class="button" target="_blank" rel="noopener noreferrer" href="https://github.com/" hidden>Open this file on GitHub</a>
+      <button type="button" id="copy">Copy</button>
+      <button type="button" id="download">Download</button>
+    </div>
+    <p id="done" role="status"></p>
+    <p class="hint">The link opens GitHub's editor, where you check the file and commit it yourself. GitHub does not document that a link can fill in the content. If the editor is empty, use Copy and name the file <code>.github/ai-contributions.yml</code>. If you replace an older file, keep its settings that start with <code>x-</code>. They belong to other tools.</p>
+  </div>
+  <h3 data-for="work checks plans" hidden>Then</h3>
+  <ol data-for="work checks plans" hidden>
+    <li data-for="work" hidden>Choose one small issue, or write a new one, with a list under the heading "Acceptance criteria". The command <code>invitedhands ask</code> writes it with you.</li>
+    <li id="kind" hidden>Give it one of your labels "documentation", "tests", "bug" or "enhancement", so that the kind of work is clear.</li>
+    <li data-for="work" hidden>Two minutes after you created it or later, put the label <strong class="label-name">ai-contribution-welcome</strong> on it. If GitHub does not know it yet, create it first: <a id="labels" target="_blank" rel="noopener noreferrer" href="https://github.com/" hidden>your labels</a> <span class="hint">(on GitHub under Issues, then Labels)</span>. That approves this one issue as it is written now. If anyone edits it later, you included, the approval ends until you put the label on again.</li>
+    <li data-for="checks" hidden>For a check of an existing pull request, put the label <strong>ai-check-welcome</strong> on that pull request. One label asks for one check. Read the report with <code>invitedhands check https://github.com/owner/name/pull/123</code> and the link of your pull request, because nothing is posted on GitHub.</li>
+    <li id="named" hidden>Whoever you named for a check, also yourself: set up <code>invitedhands</code>, choose to review changes, and type <code>invitedhands projects add owner/name</code> with the name of your project. After that, <code>invitedhands work</code> finds the checks that wait. Without that, nothing is ever finished.</li>
+    <li data-for="work checks" hidden>Look now and then at <a id="list" href="list.html">what waits for you</a>: what is finished, and what volunteers cannot start on yet, with the reason. Keep that page as a bookmark.</li>
+    <li data-for="plans" hidden>To have large work split, put the label <strong>ai-plan-welcome</strong> on its issue. One label asks for one suggestion.</li>
+  </ol>
+  <p><span data-for="work checks plans" hidden>To stop at any time, remove the label or delete the file.</span> <span data-for="watch" hidden>To switch off the warning about unusual versions, take <code>watch: true</code> out of the file. It goes on for 14 days after that.</span></p>
+  <h3 data-for="work" hidden>When a pull request arrives</h3>
+  <p data-for="work" hidden>Check its verification code with the command <code>invitedhands check https://github.com/owner/name/pull/123</code> and the link of that pull request, with the GitHub Action, or at an address you already know. Never follow a link inside the pull request for this. A false pull request can link to a false checker.</p>
+</section>
+</main>
+
+<footer>
+  <p>This page is only for people who have a project. If you want to help other projects, read the <a href="https://github.com/invitedhands/invitedhands/blob/main/docs/guides/supporters.md">guide for volunteers</a>.</p>
+  <p><a href="https://github.com/invitedhands/invitedhands">InvitedHands on GitHub</a> · <a href="https://github.com/invitedhands/invitedhands/blob/main/docs/guides/maintainers.md">Guide for maintainers</a></p>
+  <p>This page loads nothing from other websites, sets no cookies and saves nothing.</p>
+</footer>
+</body>
+</html>

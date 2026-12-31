@@ -1,0 +1,8 @@
+{
+  "number": 12,
+  "title": "slugify leaves a leading dash",
+  "body": "`slugify('...Hello')` returns `-hello`. It should return `hello`.\n\n## Acceptance criteria\n\n- [ ] Leading punctuation does not produce a leading dash\n- [ ] Existing behaviour is unchanged\n- [ ] A test covers it\n",
+  "author": "rui-reporter",
+  "labels": ["bug", "ai-contribution-welcome"],
+  "label_events": [{ "label": "ai-contribution-welcome", "actor": "mira-maintainer", "at": 1798452000000 }]
+}

@@ -1,0 +1,78 @@
+# Uses every setting of version 1. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+invitation:
+  message: "Reviews help us most."
+  suggested_share_percent: 5
+  mode: license_condition
+  condition:
+    terms: LICENSE
+    contributions_per_month: 2
+    applies_to: "commercial use"
+    alternative_url: "https://example.org/license"
+    when_no_work_is_available: waived
+tasks:
+  eligible_labels: ["ai-contribution-welcome", "help: ai"]
+  eligible_issues: [12, 40]
+  approvers: ["octocat"]
+  explicit_opt_in_required: true
+  types: [documentation, tests, bugfix, improvement]
+  type_labels:
+    bugfix: ["kind/bug"]
+    tests: ["kind/test"]
+    documentation: ["kind/docs", "area: website"]
+    improvement: ["kind/cleanup"]
+  max_active: 2
+  excluded_labels: ["needs-design"]
+  require_acceptance_criteria: false
+changes:
+  max_files: 8
+  max_diff_lines: 400
+  allowed_paths: ["src/**", "docs/**"]
+  protected_paths: ["migrations", "src/legal/**", "*.sql"]
+quality:
+  independent_reviews: 3
+  require_independent_test_run: true
+  require_security_review: true
+  allow_reviewer_test_overlap: true
+  trusted_reviewers: ["octocat", "hubot"]
+  on_missing_evidence: withhold
+  test_profile: python-pytest
+submission:
+  mode: verified_only
+  max_pull_requests_per_week: 3
+  max_open_pull_requests: 4
+  disclose_ai_assistance: true
+  human_merge_required: true
+  sign_off: dco
+  titles:
+    bugfix: "fix: {title}"
+    tests: "test: {title}"
+    documentation: "docs: {title} (#{issue})"
+    improvement: "refactor: {title}"
+checks:
+  eligible_labels: ["ai-check-welcome", "please check"]
+  pull_requests: outside
+  max_per_week: 25
+  max_active: 2
+plans:
+  eligible_labels: ["ai-plan-welcome", "please split"]
+  max_active: 2
+instructions:
+  general: |
+    Keep functions short.
+    Follow the examples in docs/style.md.
+  bugfix: "Name the test after the bug."
+  tests: "One behaviour in each test."
+  documentation: "Write for beginners."
+  improvement: "Do not change public names."
+  reviews: "Say which file you looked at."
+review_checklist:
+  correctness: ["Public functions have a docstring."]
+  security: ["No user input reaches a template unescaped."]
+test_plan:
+  checks: ["ruff check .", "bandit -r src"]
+  timeout_minutes: 10
+guidelines: ["CONTRIBUTING.md"]
+x-another-tool:
+  anything: [1, 2]

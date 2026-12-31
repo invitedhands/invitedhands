@@ -1,0 +1,12 @@
+# A project in any language, tested with its own commands. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+tasks:
+  types: [bugfix]
+quality:
+  test_profile: custom
+test_plan:
+  image: "ghcr.io/example/toolbox:1.4@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  prepare: ["go mod download"]
+  tests: ["go test ./..."]
+  checks: ["golangci-lint run"]

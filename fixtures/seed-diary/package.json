@@ -1,0 +1,9 @@
+{
+  "name": "seed-diary",
+  "version": "1.2.0",
+  "description": "Fixture project for the practice world. Not published.",
+  "type": "module",
+  "exports": "./src/harvest.js",
+  "scripts": { "test": "node --test" },
+  "license": "MIT"
+}

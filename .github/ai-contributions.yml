@@ -1,0 +1,86 @@
+# What volunteers may do in this project. Nobody has to help: the software is free either way.
+# What each setting means: docs/guides/maintainers-reference.md
+version: 1
+enabled: true
+invitation:
+  mode: voluntary
+  message: "InvitedHands asks for help with its own documentation and tests. A job or two is welcome."
+  suggested_share_percent: 5
+tasks:
+  eligible_labels: [ai-contribution-welcome]
+  approvers: [vpswede98]
+  types: [documentation, tests, bugfix]
+  max_active: 2
+  require_acceptance_criteria: true
+changes:
+  max_files: 5
+  max_diff_lines: 200
+  # Everything else is closed, also what is added later. No source file is open in the first weeks, because all of
+  # them run on every volunteer's computer.
+  allowed_paths:
+    - "*.md"
+    - "docs/**"
+    - "packages/*/README.md"
+    - "packages/*/test/**"
+    - "test/**"
+  # The parts that decide what may be released or that keep people safe are changed by people we know.
+  protected_paths:
+    - "packages/action/**"
+    - "packages/keeper/**"
+    - "packages/plugins/**"
+    - "recipes/**"
+    - "schemas/**"
+    - "tools/**"
+    - "demo/**"
+    - "docs/security/**"
+    # The attacks that every version has to withstand, and the samples that keep our formats as they are.
+    - "test/adversarial/**"
+    - "test/two-versions/**"
+    - "test/two-versions.test.ts"
+    - "packages/protocol/test/frozen/**"
+    - "packages/protocol/test/compatibility.test.ts"
+    - "packages/protocol/test/only-grows.test.ts"
+    - "packages/protocol/test/record-format.test.ts"
+    - "packages/protocol/test/statement-format.test.ts"
+    # AI assistants take these for the word of a maintainer.
+    - "CONTRIBUTING.md"
+quality:
+  independent_reviews: 2
+  # GitHub runs the same tests on every pull request here, so nobody has to wait for a volunteer who can.
+  require_independent_test_run: false
+  test_profile: custom
+# Tried with these commands on 2026-12-28, with a stand-in for the AI: a good fix passed, a change that broke a test did not.
+test_plan:
+  image: docker.io/library/node:24@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+  prepare: ["npm ci --ignore-scripts"]
+  tests: ["npm test"]
+  checks: ["npm run lint", "npm run typecheck", "node tools/check-open-file.ts"]
+  timeout_minutes: 15
+checks:
+  # Volunteers may check a pull request that already exists, once somebody we know puts this label on it.
+  eligible_labels: [ai-check-welcome]
+submission:
+  # Stays on preview until the day of the release, when the public board runs.
+  mode: preview
+  max_pull_requests_per_week: 2
+instructions:
+  # From CONTRIBUTING.md.
+  general: |
+    One purpose for each pull request, small enough to read in one sitting.
+    Use plain words in code, comments and messages. A comment explains a reason, not what the next line does.
+    Do not add a runtime dependency.
+  tests: |
+    Test behaviour that a user or another program can observe, not how the code is written.
+    If a test shows a real bug, describe the bug in the summary and leave the source as it is.
+  documentation: |
+    Write for a maintainer who has never seen this project. Short sentences, no jargon without an explanation.
+    Never claim that something was tested or works unless the repository shows it.
+review_checklist:
+  correctness:
+    - "Every statement in changed documentation agrees with the code at this commit."
+    - "A new test would fail if the behaviour it describes broke."
+  security:
+    - "No example teaches a reader to weaken a safety rule or to share a secret."
+    - "packages/companion/src/platform/processes.ts still ends everything that a job left running, and nothing before it is asked to. It always comes to an end and never throws an error."
+    - "packages/companion/src/platform/processes.ts hands numbers and markers on as it got them, changes nothing that it was given, and puts nothing about other programs into a result."
+guidelines: [CONTRIBUTING.md]

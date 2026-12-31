@@ -1,0 +1,19 @@
+{
+  "name": "@invitedhands/github",
+  "version": "0.1.0",
+  "description": "Reads projects at GitHub, and opens the one pull request that was checked",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fake": "./src/fake.ts",
+    "./fake-public": "./src/fake-public.ts",
+    "./fork": "./src/fork.ts",
+    "./own-branch": "./src/own-branch.ts"
+  },
+  "dependencies": {
+    "@invitedhands/interop": "0.1.0",
+    "@invitedhands/protocol": "0.1.0",
+    "zod": "4.6.7"
+  },
+  "sideEffects": false
+}

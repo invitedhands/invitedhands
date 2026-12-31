@@ -1,0 +1,5 @@
+{
+  "repair": "This is not the first version. The last one is already in the files that you see, and the next block shows what it changed, with → for a tab. Repair it, do not start over. The limits on files and lines count for the whole change, the last version included. After it stands everything that the reviewers found. Solve each one that is \"critical\" or \"high\". The others are small: do what is easy, and leave the rest. If one is wrong, leave the code as it is there and say so in your summary.",
+  "anew": "There was a version before, and nobody continues with it. Begin again from the project as it is, and take another way. The next block is empty. The one after it says what was wrong with the old way, if anybody said it.",
+  "first": "This is the first version, so there is nothing in the next two blocks."
+}

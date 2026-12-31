@@ -1,0 +1,7 @@
+# A project whose own tests run on every pull request. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+tasks:
+  types: [bugfix, improvement, documentation]
+quality:
+  require_independent_test_run: false

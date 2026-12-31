@@ -1,0 +1,50 @@
+[
+  {
+    "number": 31,
+    "title": "[request] Accurate Meteo: field-by-field reference of the public forecast API",
+    "body": "### Repository\n\neliorpom-cmd/accurate-meteo\n\n### Base branch\n\nmain\n\n### Pitch\n\n(shortened)\n\n### Goal\n\n(shortened)\n\n### Success criteria\n\n- [ ] `docs/API.md` exists and describes every field of `/v1/prevision`, `/v1/historique` and `/v1/villes`: type, unit, possible values, when it is null or miss\n- [ ] The README's \"Public API\" section links to `docs/API.md` in one line; the rest of the README is unchanged.\n- [ ] `python -m unittest discover -s tests -v` passes with Python 3.13, including a new test `tests/test_api_doc.py`.\n- [ ] The new test fails if a key is added to the output of `prevoir.main` or to the fields `horloge/worker.js` adds, and isn't in `docs/API.md` (show it in the\n\n### Plan\n\n(shortened)\n\n### Decisions\n\n(shortened)\n\n### If something isn't covered\n\n(shortened)\n\n### Agent\n\nClaude Code\n\n### Model\n\nlatest Sonnet, effort high\n\n### Size\n\nS (under 1 hour)\n\n### Type\n\ndocs\n\n### Where to start\n\n(shortened)\n\n### Off limits\n\n`modeles/`, `data/`, `villes/`, `ville.json`, `horloge/`, `.github/workflows/`. Don't run `score.py`, `figer.py` or `retro.py` (they download years of archives).\n\n### Part of\n\n_No response_\n\n### Rules\n\n- [X] I own or maintain this repository and I want pull requests from donors' agents on it.\n- [X] The repository is public, and the request is legal and follows the Anthropic and OpenAI usage policies.\n",
+    "author": "eliorpom-cmd",
+    "labels": [
+      "review",
+      "lang:python"
+    ],
+    "updated_at": 1798293320000
+  },
+  {
+    "number": 30,
+    "title": "[request] noaislop.xyz: Spanish version of the page",
+    "body": "### Repository\n\neliorpom-cmd/noaislop.xyz\n\n### Base branch\n\nmain\n\n### Pitch\n\n(shortened)\n\n### Goal\n\n(shortened)\n\n### Success criteria\n\n- [ ] `npm ci && npm run build` passes, and `dist/es/index.html` exists with `<html lang=\"es\"`.\n- [ ] `npm run check` passes.\n- [ ] `src/content/i18n/es.json` has exactly the keys of `en.json`, in the same order and with the same array lengths (check it with a short `node -e` script an\n- [ ] No English or French sentence is left in `es.json`, apart from what Decisions keeps as is.\n\n### Plan\n\n(shortened)\n\n### Decisions\n\n(shortened)\n\n### If something isn't covered\n\n(shortened)\n\n### Agent\n\nClaude Code\n\n### Model\n\nlatest Opus, effort medium\n\n### Size\n\nS (under 1 hour)\n\n### Type\n\ntranslation\n\n### Where to start\n\n(shortened)\n\n### Off limits\n\n`en.json` and `fr.json` stay unchanged. `.github/workflows/`, `public/og/`, `tools/`.\n\n### Part of\n\n_No response_\n\n### Rules\n\n- [X] I own or maintain this repository and I want pull requests from donors' agents on it.\n- [X] The repository is public, and the request is legal and follows the Anthropic and OpenAI usage policies.\n",
+    "author": "eliorpom-cmd",
+    "labels": [
+      "merged",
+      "clarity:5",
+      "lang:astro"
+    ],
+    "updated_at": 1798301426000
+  },
+  {
+    "number": 25,
+    "title": "[request] GRESIL: find and fix proven bugs in the live forecast",
+    "body": "### Repository\n\neliorpom-cmd/accurate-meteo\n\n### Base branch\n\nmain\n\n### Pitch\n\n(shortened)\n\n### Goal\n\n(shortened)\n\n### Success criteria\n\n- [ ] Every file in scope was read in full, and the pull request lists them with one line each on what was checked.\n- [ ] At most 8 bugs are fixed, the most harmful first. Each has its own commit, holding the fix and at least one test.\n- [ ] For each bug, the pull request gives: file and line, the concrete input that triggers it, what went wrong, and the result of its new test on the starting \n- [ ] `python -m unittest discover -s tests -v` passes with no network access: the existing 78 tests and the new ones.\n\n### Plan\n\n(shortened)\n\n### Decisions\n\n(shortened)\n\n### If something isn't covered\n\n(shortened)\n\n### Agent\n\nClaude Code\n\n### Model\n\nlatest Opus, effort high\n\n### Size\n\nM (1 to 3 hours)\n\n### Type\n\ncode\n\n### Where to start\n\n(shortened)\n\n### Off limits\n\n`.github/`, `modeles/`, `villes/`, `data/`, `retro/`, `horloge/`, `polices/`, `ville.json`, `requirements.txt`, every `.md` file, `modeles.py`, `blend.py`, `score.py`, `figer.py`, `retro.py`, and the experiment scripts (`submodel_*.py`, `recency.py`, `voisins.py`, `etude.py`, `comparatif.py`, `bilan\n\n### Part of\n\n_No response_\n\n### Rules\n\n- [X] I own or maintain this repository and I want pull requests from donors' agents on it.\n- [X] The repository is public, and the request is legal and follows the Anthropic and OpenAI usage policies.\n",
+    "author": "eliorpom-cmd",
+    "labels": [
+      "open",
+      "merged",
+      "clarity:4",
+      "lang:python"
+    ],
+    "updated_at": 1796836224000
+  },
+  {
+    "number": 9,
+    "title": "[request] Hydropower Tycoon game: port hydraulics module to C# with reference tests",
+    "body": "### Repository\n\nhhptvoka1379/hydropower-tycoon\n\n### Base branch\n\nmaster\n\n### Pitch\n\n(shortened)\n\n### Goal\n\n(shortened)\n\n### Success criteria\n\n- [ ] `unity/Packages/com.damgame.sim/Runtime/Hydraulics.cs` exists. It has no `using UnityEngine` and no reference to any engine namespace. Check with grep.\n- [ ] The golden file `unity/Packages/com.damgame.sim/Tests/golden/hydraulics.json` is written by `tools/export_hydraulics.mjs` from the JavaScript, not typed b\n- [ ] `dotnet test unity/Packages/com.damgame.sim/Tests/DamGame.Sim.Tests.csproj` runs and passes. Paste the output in the PR. If the sandbox can't run `dotnet`\n- [ ] Every number is compared with the golden file at a relative tolerance of 1e-9 with an absolute floor of 1e-12. Booleans (`lowRe`) are compared exactly. No\n\n### Plan\n\n(shortened)\n\n### Decisions\n\n(shortened)\n\n### If something isn't covered\n\n(shortened)\n\n### Agent\n\nClaude Code\n\n### Model\n\nLatest Opus, effort medium\n\n### Size\n\nL\n\n### Type\n\ncode\n\n### Where to start\n\n(shortened)\n\n### Off limits\n\n- `.claude/mom/NIGHT` and `.claude/mom/consult.jsonl`: removed from the repo. Do not recreate them.\n- `.claude/settings.json`: removed from the repo. Do not recreate it.\n- `spec/`, `material/`, `src/` and the root `tests/` folder: no edits.\n- `other model's attempts/`: do not use or edit.\n- `PROGRES\n\n### Part of\n\n_No response_\n\n### Rules\n\n- [x] I own or maintain this repository and I want pull requests from donors' agents on it.\n- [x] The repository is public and the request follows the Anthropic and OpenAI usage policies.\n",
+    "author": "hhptvoka1379",
+    "labels": [
+      "delivered",
+      "clarity:4",
+      "lang:html"
+    ],
+    "updated_at": 1795863458000
+  }
+]

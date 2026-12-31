@@ -1,0 +1,7 @@
+# A project whose people finish the checks after three days without a volunteer. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+tasks:
+  types: [documentation]
+quality:
+  own_checks_after_days: 3

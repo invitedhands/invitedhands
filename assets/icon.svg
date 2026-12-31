@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>InvitedHands</title>
+  <rect width="64" height="64" rx="14" fill="#14532d"/>
+  <g stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" fill="none">
+    <path d="M24 33V19M31.5 32V14.5M39 32V17M46 35V23.5"/>
+    <path d="M24 40 17 32.5"/>
+  </g>
+  <path d="M20.75 32h28.5v6.5C49.25 47 43.5 52.5 35.5 52.5c-5.5 0-9.2-2.4-11.8-6.6L20 40z" fill="#ffffff"/>
+  <path d="m29 41.5 4.5 4.3 8-8.3" stroke="#14532d" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

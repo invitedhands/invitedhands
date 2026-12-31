@@ -1,0 +1,10 @@
+# A project that chooses whose AI does the security review. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+tasks:
+  types: [documentation]
+quality:
+  security_reviewers: ["octocat", "Hubot"]
+  trusted_reviewers: ["octocat"]
+review_checklist:
+  security: ["No example tells a reader to switch a protection off."]

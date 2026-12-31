@@ -1,0 +1,6 @@
+# What Cloudflare sends with each of these pages. A page cannot ask for these itself.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000

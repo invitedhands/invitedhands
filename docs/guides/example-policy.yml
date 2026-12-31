@@ -1,0 +1,76 @@
+# What this project wants from volunteers and their AI. Lives in .github/ai-contributions.yml.
+# "enabled: false" stops all work by volunteers at once, and so does deleting this file.
+version: 1
+enabled: true
+
+invitation:
+  message: "Reviews help us most. Thank you for taking the time."
+  # A suggestion. People choose for themselves.
+  suggested_share_percent: 5
+
+tasks:
+  # Putting this label on an issue approves that one issue. Nothing else is touched.
+  eligible_labels: ["ai-contribution-welcome"]
+  # Only labels applied by these accounts count.
+  approvers: ["octocat"]
+  types: [documentation, tests, bugfix]
+  max_active: 1
+  # These labels rule an issue out, in addition to security, human-only, blocked and similar ones.
+  excluded_labels: ["needs-design"]
+
+changes:
+  max_files: 5
+  max_diff_lines: 200
+  # Always protected, also without a line here: workflows, dependencies, build files, licences.
+  protected_paths: ["src/legal/**", "**/*.generated.js"]
+
+# How you want the work done. The assistant of every volunteer gets this.
+instructions:
+  general: |
+    - Follow the style of the surrounding code.
+    - Return errors. Never ignore one.
+  bugfix: |
+    - Start with a test that fails because of the bug.
+  reviews: |
+    - Check texts with accents and other alphabets first.
+
+# Reviewers answer each statement with yes, no or does not apply. A "no" stops the change.
+review_checklist:
+  correctness:
+    - "Public function names and their parameters stay the same."
+  security:
+    - "No regular expression can become slow on a long text."
+
+quality:
+  # A volunteer runs your tests before you see a change. With false, your project does it itself on every pull request.
+  # Then leave out test_profile and test_plan.
+  require_independent_test_run: true
+  # "custom" runs the commands in test_plan. Built in: node-test, npm-test, python-unittest, python-pytest, docs-only.
+  test_profile: custom
+  # Reviews by other people. The author and the person who runs the tests come on top.
+  independent_reviews: 2
+
+# Your own commands, in any language. They run in a container without a network.
+test_plan:
+  # The digest at the end makes sure that everybody uses exactly this version. "policy init" looks it up.
+  image: "docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f"
+  tests: ["node --test"]
+  checks: ["node tools/check-links.mjs"]
+  # For all tests and checks together, once through. They run up to three times.
+  timeout_minutes: 5
+
+submission:
+  # preview: you receive nothing. verified_only: a volunteer may open one pull request after others checked it.
+  mode: verified_only
+  max_pull_requests_per_week: 1
+  # dco: whoever opens it certifies the Developer Certificate of Origin. Only a person can, so less help comes.
+  sign_off: none
+  titles:
+    documentation: "docs: {title}"
+    tests: "test: {title}"
+    bugfix: "fix: {title} (#{issue})"
+    improvement: "feat: {title}"
+
+# Files that contributors should follow.
+guidelines:
+  - CONTRIBUTING.md

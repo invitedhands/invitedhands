@@ -1,0 +1,109 @@
+{
+ "key": "tN+OWwmiHS226g4eDVyoZNaROA14ru7Rqxs3NuT5w/k=",
+ "all": [
+  {
+   "envelope": {
+    "payloadType": "application/vnd.invitedhands.certificate+json",
+    "payload": "eyJiYXNlX2JyYW5jaCI6Im1haW4iLCJiYXNlbGluZV9jb21taXQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiY2FuZGlkYXRlX2RpZ2VzdCI6InNoYTI1NjoxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwiZXZpZGVuY2VfZGlnZXN0Ijoic2hhMjU2OjQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQiLCJmaWxlcyI6W3siYWZ0ZXIiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwib3AiOiJtb2RpZnkiLCJwYXRoIjoic3JjL2EuanMifSx7ImFmdGVyIjpudWxsLCJvcCI6ImRlbGV0ZSIsInBhdGgiOiJvbGQubWQifV0sImlzc3VlIjo3LCJpc3N1ZWRfYXQiOjE4MDAwMDAwMDAwMDAsIm90aGVyX3JlY2lwZXMiOlsic2hhMjU2OjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYiXSwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwicmVjaXBlX2RpZ2VzdCI6InNoYTI1Njo1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1IiwicmVwb3NpdG9yeSI6eyJuYW1lIjoid2lkZ2V0cyIsIm93bmVyIjoiYWNtZSJ9LCJzY2hlbWEiOiJ1cm46aW52aXRlZGhhbmRzOmNlcnRpZmljYXRlOnYxIiwic3VibWl0dGVyX2xvZ2luIjoiYW5uIiwidGFza19kaWdlc3QiOiJzaGEyNTY6MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMiJ9",
+    "signatures": [
+     {
+      "keyid": "dev_9ab270b24788ed084a19e133ecdac3e185905e86",
+      "sig": "IEGMmmNpZ79+SvKlxGAmQW11R8BFMZXGILyYGEf7vSLIGGoqUnM4d1JvDMAeZ903pkZZtMQpriAhGHsBRashDQ=="
+     }
+    ]
+   },
+   "certificate": {
+    "schema": "urn:invitedhands:certificate:v1",
+    "repository": {
+     "owner": "acme",
+     "name": "widgets"
+    },
+    "issue": 7,
+    "submitter_login": "ann",
+    "base_branch": "main",
+    "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "candidate_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "task_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "evidence_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "recipe_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "other_recipes": [
+     "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+    ],
+    "files": [
+     {
+      "path": "src/a.js",
+      "op": "modify",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     {
+      "path": "old.md",
+      "op": "delete",
+      "after": null
+     }
+    ],
+    "issued_at": 1800000000000
+   },
+   "commit": "Verified candidate sha256:1111111111111111111111111111111111111111111111111111111111111111\nEvidence sha256:4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  {
+   "envelope": {
+    "payloadType": "application/vnd.invitedhands.certificate+json",
+    "payload": "eyJiYXNlX2JyYW5jaCI6Im1haW4iLCJiYXNlbGluZV9jb21taXQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiY2FuZGlkYXRlX2RpZ2VzdCI6InNoYTI1NjoxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwiZXZpZGVuY2VfZGlnZXN0Ijoic2hhMjU2OjQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQiLCJmaWxlcyI6W3siYWZ0ZXIiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwib3AiOiJtb2RpZnkiLCJwYXRoIjoic3JjL2EuanMifSx7ImFmdGVyIjpudWxsLCJvcCI6ImRlbGV0ZSIsInBhdGgiOiJvbGQubWQifV0sImlzc3VlIjo3LCJpc3N1ZWRfYXQiOjE4MDAwMDAwMDAwMDAsIm9wZW5lZF9ieSI6eyJhY2NvdW50IjoxMjM0LCJsb2dpbiI6ImJvYiJ9LCJvdGhlcl9yZWNpcGVzIjpbInNoYTI1Njo2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2Il0sInBvbGljeV9kaWdlc3QiOiJzaGEyNTY6MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMyIsInJlY2lwZV9kaWdlc3QiOiJzaGEyNTY6NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NSIsInJlcG9zaXRvcnkiOnsibmFtZSI6IndpZGdldHMiLCJvd25lciI6ImFjbWUifSwic2NoZW1hIjoidXJuOmludml0ZWRoYW5kczpjZXJ0aWZpY2F0ZTp2MSIsInN1Ym1pdHRlcl9sb2dpbiI6ImFubiIsInRhc2tfZGlnZXN0Ijoic2hhMjU2OjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIifQ==",
+    "signatures": [
+     {
+      "keyid": "dev_9ab270b24788ed084a19e133ecdac3e185905e86",
+      "sig": "oR+o76+4xeWxiG1LbOdwWDvT7vZl6qARhUr+dEebQ09AUYk3bxOYfLiNaBhmPQ7AtpTVxVaL/82lZ9AikG+IBA=="
+     }
+    ]
+   },
+   "certificate": {
+    "schema": "urn:invitedhands:certificate:v1",
+    "repository": {
+     "owner": "acme",
+     "name": "widgets"
+    },
+    "issue": 7,
+    "submitter_login": "ann",
+    "base_branch": "main",
+    "baseline_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "candidate_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "task_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "evidence_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "recipe_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "other_recipes": [
+     "sha256:6666666666666666666666666666666666666666666666666666666666666666"
+    ],
+    "files": [
+     {
+      "path": "src/a.js",
+      "op": "modify",
+      "after": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+     },
+     {
+      "path": "old.md",
+      "op": "delete",
+      "after": null
+     }
+    ],
+    "issued_at": 1800000000000,
+    "opened_by": {
+     "login": "bob",
+     "account": 1234
+    }
+   },
+   "commit": "Verified candidate sha256:1111111111111111111111111111111111111111111111111111111111111111\nEvidence sha256:4444444444444444444444444444444444444444444444444444444444444444\nWritten by account: ann"
+  }
+ ],
+ "newer": {
+  "payloadType": "application/vnd.invitedhands.certificate+json",
+  "payload": "eyJiYXNlX2JyYW5jaCI6Im1haW4iLCJiYXNlbGluZV9jb21taXQiOiJhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhIiwiY2FuZGlkYXRlX2RpZ2VzdCI6InNoYTI1NjoxMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExIiwiZXZpZGVuY2VfZGlnZXN0Ijoic2hhMjU2OjQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQiLCJmaWxlcyI6W3siYWZ0ZXIiOiJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwib3AiOiJtb2RpZnkiLCJwYXRoIjoic3JjL2EuanMifSx7ImFmdGVyIjpudWxsLCJvcCI6ImRlbGV0ZSIsInBhdGgiOiJvbGQubWQifV0sImlzc3VlIjo3LCJpc3N1ZWRfYXQiOjE4MDAwMDAwMDAwMDAsIm90aGVyX3JlY2lwZXMiOlsic2hhMjU2OjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYiXSwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjozMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIiwicmVjaXBlX2RpZ2VzdCI6InNoYTI1Njo1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1IiwicmVwb3NpdG9yeSI6eyJuYW1lIjoid2lkZ2V0cyIsIm93bmVyIjoiYWNtZSJ9LCJzY2hlbWEiOiJ1cm46aW52aXRlZGhhbmRzOmNlcnRpZmljYXRlOnYxIiwic29tZXRoaW5nX25ldyI6MSwic3VibWl0dGVyX2xvZ2luIjoiYW5uIiwidGFza19kaWdlc3QiOiJzaGEyNTY6MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMiJ9",
+  "signatures": [
+   {
+    "keyid": "dev_9ab270b24788ed084a19e133ecdac3e185905e86",
+    "sig": "X262mCLE8Bus4d6Xun0WG/Y7jYtR4ZuJXAnKPnsCZvN9cUzKW22NFd6rHGwp46eQal4UaymoBIDcElbQoYMGCQ=="
+   }
+  ]
+ }
+}

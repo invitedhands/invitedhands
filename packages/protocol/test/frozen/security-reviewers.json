@@ -1,0 +1,61 @@
+{
+  "digest": "sha256:3fa975b88251ed07b45d90b675651f1cad9ff1d608a5d0f4d5a08f621bf3749d",
+  "policy": {
+    "version": 1,
+    "enabled": true,
+    "invitation": {
+      "mode": "voluntary"
+    },
+    "tasks": {
+      "eligible_labels": [
+        "ai-contribution-welcome"
+      ],
+      "eligible_issues": [],
+      "approvers": [],
+      "explicit_opt_in_required": true,
+      "types": [
+        "documentation"
+      ],
+      "max_active": 1,
+      "excluded_labels": [],
+      "require_acceptance_criteria": true
+    },
+    "changes": {
+      "max_files": 5,
+      "max_diff_lines": 200,
+      "allowed_paths": [
+        "**"
+      ],
+      "protected_paths": []
+    },
+    "quality": {
+      "independent_reviews": 2,
+      "require_independent_test_run": true,
+      "require_security_review": true,
+      "security_reviewers": [
+        "octocat",
+        "Hubot"
+      ],
+      "allow_reviewer_test_overlap": false,
+      "trusted_reviewers": [
+        "octocat"
+      ],
+      "on_missing_evidence": "withhold",
+      "test_profile": "docs-only"
+    },
+    "submission": {
+      "mode": "preview",
+      "max_pull_requests_per_week": 1,
+      "max_open_pull_requests": 1,
+      "disclose_ai_assistance": true,
+      "human_merge_required": true,
+      "sign_off": "none"
+    },
+    "review_checklist": {
+      "security": [
+        "No example tells a reader to switch a protection off."
+      ]
+    },
+    "guidelines": []
+  }
+}

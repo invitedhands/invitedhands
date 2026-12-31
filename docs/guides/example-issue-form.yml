@@ -1,0 +1,35 @@
+# A form for new issues. Written by "invitedhands policy init", and yours to change.
+# Please add no "labels:" here. Anybody can fill in this form, and your label is your approval.
+name: A wish that AI of volunteers can work on
+description: Say what should change, and what is true when it is done.
+body:
+  - type: markdown
+    attributes:
+      value: |-
+        Anybody can write down a wish here. AI of volunteers can work on it, through [InvitedHands](https://github.com/invitedhands/invitedhands), but only after a maintainer of this project has read it and put the label "ai-contribution-welcome" on. This form puts no label on.
+
+        People go first: if you would like to do it yourself, write "I'm on it" in a comment afterwards.
+
+        Is it about a security hole? Then please do not write it here, because everybody can read it.
+
+        **For maintainers:** Two minutes after the issue was created or later, first put a label for the kind of work on ("documentation", "tests", "bug"), then "ai-contribution-welcome". That is your approval of exactly this text.
+  - type: textarea
+    id: what
+    attributes:
+      label: What should change?
+      description: In short, plain sentences. Say what is not part of it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: Who has which problem today? You can leave this empty.
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: What is true when it is done? One statement in each line, with a dash in front. Somebody has to be able to check each one. Without this list nobody can start.
+      value: "- "
+    validations:
+      required: true

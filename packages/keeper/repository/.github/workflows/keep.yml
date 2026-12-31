@@ -1,0 +1,67 @@
+# Adds the new lines of the record. Old lines are never changed.
+name: keep
+on:
+  schedule:
+    # The line of a day is ready at two. The second time is for days on which GitHub leaves the first one out.
+    - cron: '23 2,14 * * *'
+  # The button "Run workflow".
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: keep
+
+jobs:
+  keep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # The second step reads what strangers send, so it does not get the token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        uses: ./.github/keeper
+
+      - name: Save the new lines, and refuse if an old one is different
+        if: steps.look.outputs.added != ''
+        env:
+          TOKEN: ${{ github.token }}
+          ADDED: ${{ steps.look.outputs.added }}
+        run: |
+          git add -- '[0-9][0-9][0-9][0-9].jsonl'
+          git diff --cached --numstat | awk '$2 != 0 { exit 1 }'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet --message "$ADDED"
+          git push --quiet "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:$GITHUB_REF_NAME"
+
+      - name: Open an issue about each thing that does not fit, and turn red until somebody has read it
+        if: ${{ !cancelled() && steps.look.outputs.problems != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROBLEMS: ${{ steps.look.outputs.problems }}
+        run: |
+          mine="repos/$GITHUB_REPOSITORY/issues?creator=github-actions%5Bbot%5D&state=all&per_page=100"
+          known="$RUNNER_TEMP/known.txt"
+          # One that was closed 90 days ago does not count any more: the same title can stand for something worse by now.
+          gh api "$mine" --jq '.[]
+            | select(.user.login == "github-actions[bot]")
+            | select(.state == "open" or (.closed_at | fromdate) > now - 90 * 86400)
+            | .state + " " + .title' > "$known"
+          is() { grep --fixed-strings --line-regexp --quiet -- "$1 $title" "$known"; }
+          red=0
+          for problem in "$PROBLEMS"/*; do
+            title="$(head -n 1 "$problem")"
+            if ! is open && ! is closed; then
+              tail -n +2 "$problem" > "$RUNNER_TEMP/text.md"
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/text.md"
+            fi
+            if [[ "$problem" == *.until_repaired ]] || { [[ "$problem" == *.until_read ]] && ! is closed; }; then
+              echo "::error::$title. The issue in this repository says more."
+              red=1
+            fi
+          done
+          exit "$red"

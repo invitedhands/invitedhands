@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "invitedhands": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/companion/start.mjs",
+        "mcp"
+      ],
+      "env": {
+        "NODE_OPTIONS": "",
+        "NoDefaultCurrentDirectoryInExePath": "1"
+      }
+    }
+  }
+}

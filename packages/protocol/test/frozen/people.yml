@@ -1,0 +1,12 @@
+# A project that says who may work on it and whose AI looks last. Never edit this file.
+version: 1
+enabled: true
+volunteers:
+  only: ["octocat", "Hubot", "mona-lisa"]
+tasks:
+  types: [documentation, bugfix]
+quality:
+  test_profile: npm-test
+  independent_reviews: 1
+  trusted_reviewers: ["boss", "second-in-line"]
+  final_checks: 2

@@ -1,0 +1,35 @@
+{
+  "description": "Adds one line for the assistant when a newly added package belongs to a project that welcomes help. Shows the person one line a month about what became of their help.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/after-install.mjs"
+            ],
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/at-start.mjs"
+            ],
+            "timeout": 2
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="172" height="20" role="img" aria-label="invited hands: welcome">
+  <title>invited hands: welcome</title>
+  <rect width="172" height="20" rx="4" fill="#1f2937"/>
+  <path d="M109 0h59a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4h-59z" fill="#14713a"/>
+  <g transform="translate(6 2.5) scale(.235)">
+    <g stroke="#fff" stroke-width="6.5" stroke-linecap="round" fill="none"><path d="M24 33V19M31.5 32V14.5M39 32V17M46 35V23.5M24 40 17 32.5"/></g>
+    <path d="M20.75 32h28.5v6.5C49.25 47 43.5 52.5 35.5 52.5c-5.5 0-9.2-2.4-11.8-6.6L20 40z" fill="#fff"/>
+  </g>
+  <g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="24" y="14" textLength="78">invited hands</text>
+    <text x="115" y="14" textLength="50">welcome</text>
+  </g>
+</svg>

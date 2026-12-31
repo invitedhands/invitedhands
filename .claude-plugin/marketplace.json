@@ -1,0 +1,12 @@
+{
+  "name": "invitedhands",
+  "owner": { "name": "InvitedHands contributors" },
+  "description": "Help open-source projects that asked for it, with your own AI assistant.",
+  "plugins": [
+    {
+      "name": "invitedhands",
+      "description": "Lets your assistant tell you when a project you use asks for a little help. It asks you before it does anything.",
+      "source": { "source": "npm", "package": "@invitedhands/companion", "version": "0.1.0" }
+    }
+  ]
+}

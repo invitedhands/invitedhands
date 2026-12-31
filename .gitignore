@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+*.tsbuildinfo
+*.log
+.dev.vars
+.env
+.env.*
+*.key.json
+coverage/
+!packages/action/dist/

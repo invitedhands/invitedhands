@@ -1,0 +1,13 @@
+name: Keep the record
+description: Asks the noticeboard for new lines, adds those that fit, and compares a copy with the first repository.
+outputs:
+  added:
+    description: Which lines were added. Empty when there was nothing new.
+  problems:
+    description: >-
+      Folder with one file for each thing that does not fit: the title of the issue in the first line, then its text.
+      The ending says until when the run has to fail: "until_read", "until_repaired", or "news" for not at all.
+      Empty when all is well.
+runs:
+  using: node24
+  main: index.mjs

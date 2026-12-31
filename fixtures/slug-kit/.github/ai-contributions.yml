@@ -1,0 +1,18 @@
+# We welcome careful, AI-assisted help on issues we have approved.
+version: 1
+enabled: true
+tasks:
+  eligible_labels: [ai-contribution-welcome]
+  approvers: [mira-maintainer]
+  types: [bugfix, tests, documentation]
+changes:
+  max_files: 3
+  max_diff_lines: 60
+  protected_paths: ["scripts/**"]
+quality:
+  independent_reviews: 2
+  test_profile: node-test
+submission:
+  mode: verified_only
+  max_pull_requests_per_week: 1
+guidelines: [CONTRIBUTING.md]

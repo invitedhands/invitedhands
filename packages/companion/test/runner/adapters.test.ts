@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { delimiter, isAbsolute } from 'node:path';
+import { type TestContext, test } from 'node:test';
+import { readAccount } from '../../src/adapters/claude-code.ts';
+import { agentEnvironment } from '../../src/adapters/environment.ts';
+import {
+  builtInAdapters,
+  claudeArguments,
+  claudeTools,
+  createClaudeCodeAdapter,
+  isStandardAdapter,
+} from '../../src/adapters/index.ts';
+import type { AgentJob, AgentResult } from '../../src/contracts.ts';
+import { HERE } from '../../src/platform/index.ts';
+import { type FakeConfig, installFake, memory, tempDir } from './helpers.ts';
+
+/** Every executable here is a fake from `fakes/`. No real agent is started and no model is called. */
+
+const HARMLESS = ['--version', '--help'];
+
+const job = (role: AgentJob['role'] = 'implementer'): AgentJob => ({
+  role,
+  project: memory({ 'a.txt': 'x' }),
+  prompt: 'p',
+  marker: 'a'.repeat(32),
+  about: { kind: 'question', form: {} },
+  limits: { wall_clock_ms: 90_000, max_turns: 5, max_cost_usd: null },
+});
+
+async function runFake(t: TestContext, config: FakeConfig, role?: AgentJob['role']): Promise<AgentResult> {
+  const { executable } = installFake(tempDir(t), 'claude', config);
+  return createClaudeCodeAdapter({ test_executable: executable }).start(job(role)).result;
+}
+
+test('Claude Code: a missing answer is reported as missing, and usage as reported by the agent', async (t) => {
+  const result = await runFake(t, { answer: null });
+  assert.deepEqual([result.outcome, result.structured], ['failed', null]);
+  assert.match(result.error!, /without handing in an answer/);
+  assert.equal(result.model, 'fake-model-1');
+  assert.deepEqual(result.usage, {
+    input_tokens: 130,
+    output_tokens: 20,
+    cost_usd_estimate: 0.0123,
+    source: 'reported_by_agent',
+  });
+});
+
+test('Claude Code: its temporary files go when it ends, and it is told to save nothing of the job', async (t) => {
+  for (const behaviour of ['complete', 'malformed']) {
+    const fake = installFake(tempDir(t), 'claude', { behaviour });
+    const adapter = createClaudeCodeAdapter({ test_executable: fake.executable });
+    await adapter.start(job()).result;
+    const { env, args, cwd, found } = fake.calls().find((call) => call.env.CLAUDE_CODE_TMPDIR)!;
+    for (const place of [env.CLAUDE_CODE_TMPDIR!, args[args.indexOf('--mcp-config') + 1]!, cwd])
+      assert.equal(existsSync(place), false, behaviour);
+    // `--restricted` keeps from its AI what lies outside of this folder. Started in `/`, that would be nothing.
+    assert.match(cwd, /[\\/]invitedhands-\w+[\\/]project$/);
+    assert.deepEqual(found, []);
+    assert.ok(args.includes('--no-session-persistence'));
+    for (const name of ['SKIP_PROMPT_HISTORY', 'DISABLE_FILE_CHECKPOINTING', 'DISABLE_AUTO_MEMORY'])
+      assert.equal(env[`CLAUDE_CODE_${name}`], '1', name);
+  }
+});
+
+test('Claude Code: nobody gets a tool of the program, only our three functions', () => {
+  const args = claudeArguments({ max_turns: '1', max_budget_usd: null, functions: '/x/functions.json' });
+  const after = (flag: string): string => args[args.indexOf(flag) + 1]!;
+  assert.equal(after('--tools'), '');
+  assert.deepEqual(claudeTools, [
+    'mcp__project__next_job',
+    'mcp__project__read_project',
+    'mcp__project__hand_in',
+  ]);
+  assert.deepEqual(after('--allowedTools').split(','), claudeTools);
+  for (const flag of ['--restricted', '--strict-mcp-config', '--no-session-persistence'])
+    assert.ok(args.includes(flag), flag);
+  assert.doesNotMatch(args.join(' '), /bypass|dangerous|--bare|--add-dir|Bash|Web|Read|Write/);
+});
+
+test('Claude Code: old versions and versions without a needed flag are refused before anything starts', async (t) => {
+  for (const [config, problem] of [
+    [{ version: '2.1.298' }, /too old/],
+    [{ version: '1.9.999' }, /too old/],
+    [{ version: 'unknown' }, /does not report/],
+    [{ missing_flags: ['--restricted'] }, /does not support --restricted$/],
+    [{ missing_flags: ['--mcp-config'] }, /does not support --mcp-config$/],
+  ] as const) {
+    const fake = installFake(tempDir(t), 'claude', config as FakeConfig);
+    const adapter = createClaudeCodeAdapter({ test_executable: fake.executable });
+    assert.match((await adapter.detect()).problems.join(), problem);
+    assert.equal((await adapter.start(job()).result).outcome, 'failed');
+    assert.equal((await adapter.authStatus()).state, 'unknown');
+    assert.ok(fake.calls().every(({ args }) => HARMLESS.includes(args[0]!)));
+  }
+});
+
+test('Claude Code: the login check keeps the state and drops the account', async (t) => {
+  const fake = installFake(tempDir(t), 'claude');
+  const status = await createClaudeCodeAdapter({ test_executable: fake.executable }).authStatus();
+  assert.deepEqual(status, { state: 'signed_in', method: 'plan' });
+  const email = null;
+  assert.deepEqual(readAccount(1, ''), { state: 'signed_out', method: 'unknown', email });
+  assert.deepEqual(readAccount(0, '{"authMethod":"none"}'), {
+    state: 'signed_out',
+    method: 'unknown',
+    email,
+  });
+  assert.deepEqual(readAccount(0, '{"authMethod":"api_key"}'), {
+    state: 'signed_in',
+    method: 'api_key',
+    email,
+  });
+  assert.deepEqual(readAccount(0, 'not json'), { state: 'signed_in', method: 'unknown', email });
+  assert.deepEqual(readAccount(null, ''), { state: 'unknown', method: 'unknown', email });
+});
+
+test('a program in the workspace cannot pose as one from the search path', async (t) => {
+  const before = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = before;
+  });
+  process.env.PATH = ['.', 'relative/bin', '', before].join(delimiter);
+  const fake = installFake(tempDir(t), 'claude');
+  await createClaudeCodeAdapter({ test_executable: fake.executable }).start(job()).result;
+  for (const call of fake.calls())
+    assert.ok(
+      call.env.PATH!.split(delimiter).every((entry) => isAbsolute(entry)),
+      call.env.PATH,
+    );
+});
+
+test('no shipped adapter claims to be verified, and the risk of work without a person is said', () => {
+  const adapters = builtInAdapters();
+  assert.deepEqual(
+    adapters.map(({ id, support }) => [id, support.attended, support.unattended]),
+    [
+      ['claude-code', 'untested_live', 'untested_live'],
+      ['codex', 'disabled', 'disabled'],
+      ['opencode', 'disabled', 'disabled'],
+    ],
+  );
+  assert.deepEqual(adapters[0]!.support.unattended_logins, ['plan', 'api_key']);
+  assert.match(adapters[0]!.support.limits, /do not say clearly .* could limit your account/);
+  assert.deepEqual(adapters.map(isStandardAdapter), [true, false, false]);
+  for (const { support } of adapters.slice(1))
+    assert.match(
+      support.limits,
+      /^\w+(?: CLI)? cannot work here yet\. .* To ask for it, .*: https:\/\/github\.com\/\S+\/issues$/,
+    );
+  assert.equal(isStandardAdapter({ ...adapters[0]! }), false);
+  assert.equal(isStandardAdapter(createClaudeCodeAdapter({ test_executable: '/x' })), false);
+});
+
+test('on Windows, an agent is told not to look for programs in the project', (t) => {
+  const NAME = 'NoDefaultCurrentDirectoryInExePath';
+  const platform = t.mock.property(HERE, 'platform', 'linux');
+  assert.equal(agentEnvironment(process.execPath, []).env[NAME], undefined);
+  platform.mock.mockImplementation('win32');
+  assert.equal(agentEnvironment(process.execPath, []).env[NAME], '1');
+});

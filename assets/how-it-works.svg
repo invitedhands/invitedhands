@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" role="img" aria-labelledby="t d">
+  <title id="t">How InvitedHands works</title>
+  <desc id="d">You invite help with one label. One volunteer builds the change and three others check it. You get one finished pull request and decide.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; fill: #10301d; font-size: 25px }
+    .h { fill: #fff; font-size: 36px; font-weight: 700 }
+    .s { fill: #c3e3ce }
+    .b { font-weight: 600 }
+    .card { fill: #fff }
+    .way { stroke: #ffc53d; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; fill: none }
+    .tick { stroke: #17803d; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; fill: none }
+  </style>
+  <defs>
+    <g id="hand">
+      <circle r="24" fill="#14532d"/>
+      <g transform="translate(-20.5 -20) scale(.6)">
+        <path d="M24 33V19M31.5 32V14.5M39 32V17M46 35V23.5M24 40 17 32.5" stroke="#fff" stroke-width="6.5" stroke-linecap="round" fill="none"/>
+        <path d="M20.75 32h28.5v6.5C49.25 47 43.5 52.5 35.5 52.5c-5.5 0-9.2-2.4-11.8-6.6L20 40z" fill="#fff"/>
+      </g>
+    </g>
+    <path id="ok" class="tick" d="m0 0 7 7 13-14"/>
+    <g id="pr" stroke="#17803d" stroke-width="4" fill="none" stroke-linecap="round">
+      <circle cx="0" cy="-10" r="5"/><circle cx="0" cy="12" r="5"/><circle cx="20" cy="12" r="5"/>
+      <path d="M0-5V7M20 7V-4q0-6-6-6H9"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="640" rx="32" fill="#14532d"/>
+
+  <text class="h" x="48" y="76">You invite</text>
+  <text class="s" x="48" y="112">With a label</text>
+  <text class="h" x="388" y="76">Volunteers do the work</text>
+  <text class="s" x="388" y="112">with the AI they already use</text>
+  <text class="h" x="872" y="76">You decide</text>
+  <text class="s" x="872" y="112">One finished result</text>
+
+  <rect class="card" x="48" y="152" width="280" height="156" rx="16"/>
+  <circle cx="80" cy="190" r="11" fill="none" stroke="#17803d" stroke-width="4"/>
+  <circle cx="80" cy="190" r="3.5" fill="#17803d"/>
+  <text class="b" x="104" y="199">Fix the dates</text>
+  <text x="68" y="238">Something you want</text>
+  <rect x="68" y="256" width="236" height="34" rx="17" fill="#d6f2df"/>
+  <text x="186" y="280" text-anchor="middle" style="font-size:19px">ai-contribution-welcome</text>
+
+  <text class="s" x="188" y="348" text-anchor="middle">or</text>
+
+  <rect x="72" y="372" width="232" height="40" rx="14" fill="#6fae86"/>
+  <rect x="60" y="384" width="256" height="40" rx="15" fill="#b5dac2"/>
+  <rect class="card" x="48" y="396" width="280" height="156" rx="16"/>
+  <use href="#pr" x="78" y="432"/>
+  <text class="b" x="116" y="441">Pull requests</text>
+  <text x="68" y="482">from strangers that</text>
+  <text x="68" y="514">wait for your time</text>
+
+  <path class="way" d="M336 216h38m-13-13 13 13-13 13M336 474h38m-13-13 13 13-13 13"/>
+
+  <rect x="388" y="152" width="436" height="440" rx="24" fill="#1f7443"/>
+  <rect class="card" x="412" y="176" width="388" height="80" rx="16"/>
+  <use href="#hand" x="452" y="216"/>
+  <text class="b" x="492" y="225">One AI builds it</text>
+
+  <path class="way" d="M452 268v36m-13-13 13 13 13-13"/>
+  <path class="way" d="M768 308v-38m-13 13 13-13 13 13"/>
+  <text class="s" x="610" y="297" text-anchor="middle" style="fill:#fff">If not, it goes back</text>
+
+  <rect class="card" x="412" y="320" width="388" height="248" rx="16"/>
+  <text class="b" x="436" y="360">Three others check it</text>
+  <use href="#hand" x="460" y="402"/>
+  <text x="500" y="411">Is it right?</text>
+  <use href="#hand" x="460" y="462"/>
+  <text x="500" y="471">Is it safe?</text>
+  <use href="#hand" x="460" y="522"/>
+  <text x="500" y="531">Do the tests pass?</text>
+
+  <path class="way" d="M832 352h26m-13-13 13 13-13 13"/>
+
+  <rect class="card" x="872" y="152" width="280" height="310" rx="16"/>
+  <use href="#pr" x="902" y="190"/>
+  <text class="b" x="940" y="199">Fix the dates</text>
+  <use href="#ok" x="896" y="240"/>
+  <text x="930" y="248">AI review</text>
+  <use href="#ok" x="896" y="280"/>
+  <text x="930" y="288">AI security review</text>
+  <use href="#ok" x="896" y="320"/>
+  <text x="930" y="328">Tests pass</text>
+  <use href="#ok" x="896" y="360"/>
+  <text x="930" y="368">Unchanged since</text>
+  <rect x="892" y="394" width="126" height="48" rx="10" fill="#17803d"/>
+  <text class="b" x="955" y="427" text-anchor="middle" style="fill:#fff">Merge</text>
+  <rect x="1030" y="395" width="102" height="46" rx="10" fill="#fff" stroke="#10301d" stroke-width="2"/>
+  <text class="b" x="1081" y="427" text-anchor="middle">Close</text>
+
+  <text x="872" y="514" style="fill:#fff" class="b">Only one waits for you.</text>
+  <text class="s" x="872" y="548">Until you answer,</text>
+  <text class="s" x="872" y="580">nothing new arrives.</text>
+</svg>

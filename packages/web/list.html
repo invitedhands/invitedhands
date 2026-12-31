@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="What volunteers finished for your open-source project, and what waits for you.">
+<title>What waits for you - InvitedHands</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="policy.js" defer></script>
+<script src="words.js" defer></script>
+<script src="list.js" defer></script>
+</head>
+<body>
+<header>
+  <p class="product"><img src="icon.svg" width="32" height="32" alt=""> InvitedHands <span>for maintainers</span></p>
+  <h1>What waits for you</h1>
+  <p class="lead">What volunteers finished for your project, and what they cannot start on yet, with the reason. Everybody can read this list.</p>
+</header>
+
+<noscript><p class="notice">This page needs JavaScript to read the list. The command <code>invitedhands inbox</code> shows the same in a terminal.</p></noscript>
+
+<main id="page" hidden>
+<form id="ask" novalidate autocomplete="off">
+  <div class="field">
+    <label for="repository">Your project on GitHub</label>
+    <input type="text" id="repository" placeholder="owner/name" autocapitalize="off" spellcheck="false" aria-describedby="wrong">
+    <p class="problem" id="wrong" role="alert"></p>
+  </div>
+  <div class="buttons"><button type="submit">Show the list</button></div>
+  <p class="hint">Afterwards the address of this page names your project, so you can keep it as a bookmark. No file in your project yet? Make it on the <a href="index.html">setup page</a>.</p>
+</form>
+
+<p id="state" class="lead" role="status" tabindex="-1"></p>
+<div id="list"></div>
+
+<section class="result" aria-labelledby="not-here">
+  <h2 id="not-here">Not on this page</h2>
+  <p>An issue or a pull request with your label is not here as long as nobody has begun with it. The noticeboard reads it when a volunteer asks for work, and lists it earlier only when something keeps volunteers from starting. <code>invitedhands inbox</code> looks at GitHub itself and names all of them.</p>
+  <p>No volunteer has come to check your pull request? After 7 days your own AI can do it, if your policy names no other number: <code>invitedhands finish owner/name 123</code></p>
+  <p>Reviewers can also leave you private notes. You read them with <code>invitedhands inbox</code>.</p>
+  <p>To compare a pull request with what was verified, or to learn why one that you asked about is not here: <code>invitedhands check https://github.com/owner/name/pull/123</code></p>
+  <p>These are commands of our program. The guide for maintainers says how to install it.</p>
+</section>
+</main>
+
+<footer>
+  <p>This page is only for people who have a project. If you want to help other projects, read the guide for volunteers.</p>
+  <p>This page reads one public list from the noticeboard, which hands out the work, and only when you ask for it. It loads nothing from other websites, sets no cookies and saves nothing.</p>
+</footer>
+</body>
+</html>

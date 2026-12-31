@@ -1,0 +1,12 @@
+{
+  "looked_before": {
+    "all": "Volunteers have checked whether the change is right and whether it is safe, and they accepted it.",
+    "only_safe": "One volunteer has checked whether the change is safe, and accepted it. Nobody has checked yet whether it is right."
+  },
+  "also": {
+    "all": "",
+    "only_safe": "\n\nNobody has checked yet whether the change is right. So check that as well:\n- Does it do what each acceptance criterion asks?\n- Which inputs, states or callers does it get wrong? Consider empty, large, unusual and concurrent ones.\n- Does it break anything that worked before, including public behaviour that others rely on?\n- Would the new or changed tests really fail without the change, or do they only look like it?"
+  },
+  "not_told": "(This did not come with the job.)",
+  "nothing_ran": "(Nobody ran anything.)"
+}

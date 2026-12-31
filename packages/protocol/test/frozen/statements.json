@@ -1,0 +1,197 @@
+{
+ "key": "jRb4jxjJSEirV0SZzoX+czSA5W6ntRxN+N9bD9cdtXs=",
+ "candidate": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+ "said": {
+  "explained": [
+   "Only for empty lists.",
+   "Not for text."
+  ],
+  "tests_are_right": [
+   "adds two"
+  ]
+ },
+ "statements": [
+  {
+   "envelope": {
+    "payloadType": "application/vnd.in-toto+json",
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWdlbnQiOnsiYWRhcHRlciI6ImNsYXVkZS1jb2RlIiwiYWRhcHRlcl92ZXJzaW9uIjoiMS4wLjAiLCJtb2RlbCI6ImRlZmF1bHQiLCJtb2RlbF9jb25maWRlbmNlIjoic2VsZl9yZXBvcnRlZCIsInByb3ZpZGVyIjoiYW50aHJvcGljIn0sImJhc2VsaW5lX2NvbW1pdCI6ImNjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2MiLCJmaW5kaW5ncyI6W10sImZpbmlzaGVkX2F0IjoxODAwMDAwNjAwMDAwLCJpc3N1ZV9yZXByb2R1Y2VkIjoibm90X2FwcGxpY2FibGUiLCJsZWFzZV9pZCI6ImxlYXNlXzEiLCJtb2RlIjoibGl2ZSIsInBlcmZvcm1lZF9ieSI6ImFnZW50IiwicG9saWN5X2RpZ2VzdCI6InNoYTI1NjpiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiIiwicmVjaXBlX2RpZ2VzdCI6bnVsbCwicm9sZSI6ImNvcnJlY3RuZXNzIiwic3RhcnRlZF9hdCI6MTgwMDAwMDAwMDAwMCwic3VtbWFyeSI6Ikl0IGZpdHMuIiwidGFza19kaWdlc3QiOiJzaGEyNTY6YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYSIsInRlc3RfcnVuIjpudWxsLCJ2ZXJkaWN0IjoicGFzcyJ9LCJwcmVkaWNhdGVUeXBlIjoidXJuOmludml0ZWRoYW5kczphdHRlc3RhdGlvbjp2MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIn0sIm5hbWUiOiJjYW5kaWRhdGUifV19",
+    "signatures": [
+     {
+      "keyid": "dev_bd97067e5b3eed471ef45a30c32cb8c7e747bfef",
+      "sig": "FuB8iszmML95mQ6qVupjSjGNSRL3jA5zCTtVS4cbpad2bbW3kRIeHzjpZVEqvMTWmfup8vtgqHRyEKX0dlUGBw=="
+     }
+    ]
+   },
+   "predicate": {
+    "role": "correctness",
+    "mode": "live",
+    "performed_by": "agent",
+    "task_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "baseline_commit": "cccccccccccccccccccccccccccccccccccccccc",
+    "recipe_digest": null,
+    "lease_id": "lease_1",
+    "agent": {
+     "adapter": "claude-code",
+     "adapter_version": "1.0.0",
+     "provider": "anthropic",
+     "model": "default",
+     "model_confidence": "self_reported"
+    },
+    "verdict": "pass",
+    "issue_reproduced": "not_applicable",
+    "findings": [],
+    "test_run": null,
+    "summary": "It fits.",
+    "started_at": 1800000000000,
+    "finished_at": 1800000600000
+   }
+  },
+  {
+   "envelope": {
+    "payloadType": "application/vnd.in-toto+json",
+    "payload": "eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYWNjb3VudCI6MTIzNCwiYWN0aXZpdHkiOnsiZmlsZXNfb3BlbmVkIjo0LCJsb2ciOiJzaGEyNTY6MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMiIsInNlYXJjaGVzIjo1LCJzZW50X2JhY2siOjEsInNob3duIjp7Im9mIjozLCJwYXJ0cyI6Mn19LCJhZ2VudCI6eyJhZGFwdGVyIjoiY2xhdWRlLWNvZGUiLCJhZGFwdGVyX3ZlcnNpb24iOiIxLjAuMCIsIm1vZGVsIjoiZGVmYXVsdCIsIm1vZGVsX2NvbmZpZGVuY2UiOiJzZWxmX3JlcG9ydGVkIiwicHJvdmlkZXIiOiJhbnRocm9waWMifSwiYmFzZWxpbmVfY29tbWl0IjoiY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjYyIsImNoZWNrbGlzdCI6W3siaG9sZHMiOiJ5ZXMiLCJub3RlIjoiIn0seyJob2xkcyI6Im5vIiwibm90ZSI6IlRoZSBvbGQgbmFtZSBpcyBnb25lLiJ9XSwiZWFybGllciI6W3sibm90ZSI6IiIsInN0YXRlIjoic29sdmVkIn0seyJub3RlIjoiTGluZSAyIGlzIHRoZSBzYW1lLiIsInN0YXRlIjoibm90X3NvbHZlZCJ9LHsibm90ZSI6IlRoZSB2YWx1ZSBpcyBhIG51bWJlci4iLCJzdGF0ZSI6Indhc19ub25lIn1dLCJmaW5kaW5ncyI6W3siY2F0ZWdvcnkiOiJpbmplY3Rpb24iLCJsaW5lIjoyLCJwYXRoIjoic3JjL2EuanMiLCJzZXZlcml0eSI6ImhpZ2giLCJzdW1tYXJ5IjoiUnVucyB3aGF0IGEgdmlzaXRvciB0eXBlcy4ifV0sImZpbmlzaGVkX2F0IjoxODAwMDAwNjAwMDAwLCJpc3N1ZV9yZXByb2R1Y2VkIjoieWVzIiwibGVhc2VfaWQiOiJsZWFzZV8xIiwibW9kZSI6ImxpdmUiLCJuZXh0X3N0ZXAiOnsicmVhc29uIjoiSXQgY2hhbmdlcyB0aHJlZSBwYXJ0cyBhdCBvbmNlLiIsInN0ZXAiOiJhc2tfcHJvamVjdCIsIndoeSI6InRvb19sYXJnZSJ9LCJwZXJmb3JtZWRfYnkiOiJhZ2VudCIsInBvbGljeV9kaWdlc3QiOiJzaGEyNTY6YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYiIsInJlY2lwZV9kaWdlc3QiOiJzaGEyNTY6ZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZSIsInJlY29yZCI6eyJkaWdlc3QiOiJzaGEyNTY6MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMSIsIm51bWJlciI6N30sInJvbGUiOiJzZWN1cml0eSIsInN0YXJ0ZWRfYXQiOjE4MDAwMDAwMDAwMDAsInN1bW1hcnkiOiJJdCBmaXRzLiIsInRhc2tfZGlnZXN0Ijoic2hhMjU2OmFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEiLCJ0ZXN0X3J1biI6eyJiYXNlbGluZSI6eyJleGl0X2NvZGUiOjAsImZhaWxlZCI6MCwiZmFpbGVkX3Rlc3RzIjpbXSwib3V0cHV0X2RpZ2VzdCI6InNoYTI1NjpkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkIiwicGFzc2VkIjozLCJza2lwcGVkIjoxLCJ0aW1lZF9vdXQiOmZhbHNlfSwiY2FuZGlkYXRlIjp7ImV4aXRfY29kZSI6MCwiZmFpbGVkIjowLCJmYWlsZWRfdGVzdHMiOltdLCJvdXRwdXRfZGlnZXN0Ijoic2hhMjU2OmRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQiLCJwYXNzZWQiOjMsInNraXBwZWQiOjEsInRpbWVkX291dCI6ZmFsc2V9LCJjb21tYW5kcyI6W3siYmFzZWxpbmUiOiJwYXNzIiwiY2FuZGlkYXRlIjoicGFzcyIsImtpbmQiOiJ0ZXN0IiwicnVuIjoibnBtIHRlc3QiLCJ0ZXN0c19vbmx5IjoiZmFpbCJ9XSwicHJvZmlsZSI6ImN1c3RvbSIsInNhbmRib3giOnsiaW1hZ2VfZGlnZXN0Ijoic2hhMjU2OmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJraW5kIjoiZG9ja2VyIiwibmV0d29yayI6Im5vbmUiLCJzdHJlbmd0aCI6ImNvbnRhaW5lciJ9LCJ0ZXN0c19vbmx5Ijp7ImV4aXRfY29kZSI6MSwiZmFpbGVkIjoxLCJmYWlsZWRfdGVzdHMiOlsibnBtIHRlc3QiXSwib3V0cHV0X2RpZ2VzdCI6InNoYTI1NjpkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkIiwicGFzc2VkIjozLCJza2lwcGVkIjoxLCJ0aW1lZF9vdXQiOmZhbHNlfSwidG9vbF92ZXJzaW9ucyI6eyJub2RlIjoiMjQuMC4wIn19LCJ0b2xkIjpbInNoYTI1Njo0ODNlMTJjZjMzMWM1MjhiN2VjMjYzYmJjOWY4YTUxZDFiYzI3ZDBkYzExNmUwMTdjZTlmMDkzOTVmZTYyNDllIiwic2hhMjU2OmY0ZTI0ZDIxZGZmMWQ5YjJkNmYyYmRhYTcxOGQ3MWFmZmQxMjAyYzBmY2YwZTE5NjZjYzY5Mjk4MzM3MDQ5ZmUiLCJzaGEyNTY6MWMzMzQ5NzlmZDljZjZmM2JlOTA3NTlkYmJlZmNmYzBkZGQ3MDM3MDY4ZDE1MzZlNDVjZGU0MjUzYWE1ODY0MCIsInNoYTI1NjpkMmJjZWJhNWMzNzAyMjBiNTk2ODJiYzg3ZmJhNGQwYzA1MThjMzVmYTcxZTZlODUyMzdiOGNlNzhjMmJiZmY0Il0sInVucmVhZCI6WyJzcmMvYi5qcyJdLCJ2ZXJkaWN0IjoiZmFpbCJ9LCJwcmVkaWNhdGVUeXBlIjoidXJuOmludml0ZWRoYW5kczphdHRlc3RhdGlvbjp2MSIsInN1YmplY3QiOlt7ImRpZ2VzdCI6eyJzaGEyNTYiOiIzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzIn0sIm5hbWUiOiJjYW5kaWRhdGUifV19",
+    "signatures": [
+     {
+      "keyid": "dev_bd97067e5b3eed471ef45a30c32cb8c7e747bfef",
+      "sig": "VGCqKxSsaDyho4dIawi/OfjDg/RXeSf79+5b2mrLbuq47Qp77yG+CRqp2gVdKTFlLOMlmNqiSruvWnqFh03pAQ=="
+     }
+    ]
+   },
+   "predicate": {
+    "role": "security",
+    "mode": "live",
+    "performed_by": "agent",
+    "task_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "policy_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "baseline_commit": "cccccccccccccccccccccccccccccccccccccccc",
+    "recipe_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "lease_id": "lease_1",
+    "agent": {
+     "adapter": "claude-code",
+     "adapter_version": "1.0.0",
+     "provider": "anthropic",
+     "model": "default",
+     "model_confidence": "self_reported"
+    },
+    "verdict": "fail",
+    "issue_reproduced": "yes",
+    "findings": [
+     {
+      "severity": "high",
+      "category": "injection",
+      "path": "src/a.js",
+      "line": 2,
+      "summary": "Runs what a visitor types."
+     }
+    ],
+    "test_run": {
+     "profile": "custom",
+     "sandbox": {
+      "kind": "docker",
+      "strength": "container",
+      "network": "none",
+      "image_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+     },
+     "baseline": {
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 1,
+      "failed_tests": [],
+      "output_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     },
+     "tests_only": {
+      "exit_code": 1,
+      "timed_out": false,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 1,
+      "failed_tests": [
+       "npm test"
+      ],
+      "output_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     },
+     "candidate": {
+      "exit_code": 0,
+      "timed_out": false,
+      "passed": 3,
+      "failed": 0,
+      "skipped": 1,
+      "failed_tests": [],
+      "output_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+     },
+     "commands": [
+      {
+       "kind": "test",
+       "run": "npm test",
+       "baseline": "pass",
+       "tests_only": "fail",
+       "candidate": "pass"
+      }
+     ],
+     "tool_versions": {
+      "node": "24.0.0"
+     }
+    },
+    "summary": "It fits.",
+    "started_at": 1800000000000,
+    "finished_at": 1800000600000,
+    "checklist": [
+     {
+      "holds": "yes",
+      "note": ""
+     },
+     {
+      "holds": "no",
+      "note": "The old name is gone."
+     }
+    ],
+    "earlier": [
+     {
+      "state": "solved",
+      "note": ""
+     },
+     {
+      "state": "not_solved",
+      "note": "Line 2 is the same."
+     },
+     {
+      "state": "was_none",
+      "note": "The value is a number."
+     }
+    ],
+    "next_step": {
+     "step": "ask_project",
+     "why": "too_large",
+     "reason": "It changes three parts at once."
+    },
+    "told": [
+     "sha256:483e12cf331c528b7ec263bbc9f8a51d1bc27d0dc116e017ce9f09395fe6249e",
+     "sha256:f4e24d21dff1d9b2d6f2bdaa718d71affd1202c0fcf0e1966cc69298337049fe",
+     "sha256:1c334979fd9cf6f3be90759dbbefcfc0ddd7037068d1536e45cde4253aa58640",
+     "sha256:d2bceba5c370220b59682bc87fba4d0c0518c35fa71e6e85237b8ce78c2bbff4"
+    ],
+    "unread": [
+     "src/b.js"
+    ],
+    "account": 1234,
+    "record": {
+     "number": 7,
+     "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "activity": {
+     "log": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+     "shown": {
+      "parts": 2,
+      "of": 3
+     },
+     "files_opened": 4,
+     "searches": 5,
+     "sent_back": 1
+    }
+   }
+  }
+ ]
+}

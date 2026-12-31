@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "practice": {
+      "command": "node",
+      "args": ["demo/practice.ts", "assistant"]
+    }
+  }
+}

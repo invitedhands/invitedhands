@@ -1,0 +1,39 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // There is deliberately no account id, no route and no public workers.dev address in this file.
+  // See README.md for what an operator adds before the first deployment.
+  "name": "invitedhands-board",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "directory": "../web",
+    // Everything else is served for free and stays up when the daily request quota is gone.
+    "run_worker_first": ["/v1/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "BOARD", "class_name": "BoardObject" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardObject"] }],
+  // Open tasks, and what we fetch for ourselves. Two, because the free plan gives each run 10 ms.
+  "triggers": { "crons": ["*/15 * * * *", "2-57/5 * * * *"] },
+  "observability": {
+    "enabled": true,
+    // Invocation logs would record addresses and paths of every request. Only our own failure lines are kept.
+    "logs": { "enabled": true, "invocation_logs": false }
+  },
+  "vars": {
+    "BOARD_ORIGIN": "http://127.0.0.1:8787",
+    "BOARD_PUBLIC_KEY": "",
+    "BOARD_OPERATOR_KEY": "",
+    "BOARD_RECIPES": "",
+    "BOARD_SIMULATED": "true",
+    // Our guide promises that this board finds a project by its label. A simulated one never looks.
+    "BOARD_FIND_PROJECTS": "true",
+    // Provisional: what the free plan can probably compute in one request, see README.md. It has to be measured on
+    // Cloudflare itself before the public start. On a paid plan, remove it: then up to 1024 KiB are read.
+    "BOARD_MAX_PULL_REQUEST_KIB": "64"
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "program": "claude",
+  "arguments": [
+    "--print",
+    "--restricted",
+    "--strict-mcp-config",
+    "--mcp-config",
+    "{file}",
+    "--disable-slash-commands",
+    "--no-chrome",
+    "--tools",
+    "",
+    "--allowedTools",
+    "mcp__project__next_job,mcp__project__read_project,mcp__project__hand_in",
+    "--permission-mode",
+    "dontAsk",
+    "--permission-prompts",
+    "none",
+    "--max-turns",
+    "{max_turns}",
+    "--max-budget-usd",
+    "{max_budget_usd}",
+    "--no-session-persistence",
+    "--output-format",
+    "stream-json",
+    "--verbose"
+  ],
+  "left_out_without_a_cost_limit": [
+    "--max-budget-usd",
+    "{max_budget_usd}"
+  ],
+  "file": {
+    "mcpServers": {
+      "project": {
+        "type": "http",
+        "url": "{address on this computer}",
+        "headers": {
+          "Authorization": "Bearer {random key}"
+        }
+      }
+    }
+  },
+  "standard_input": "{prompts/first-message.md}",
+  "current_folder": "{empty folder, deleted after the run}",
+  "environment_passed_on": [
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TZ",
+    "TMPDIR",
+    "SYSTEMROOT",
+    "SYSTEMDRIVE",
+    "WINDIR",
+    "COMSPEC",
+    "PATHEXT",
+    "PROGRAMFILES",
+    "PROGRAMDATA",
+    "TEMP",
+    "TMP",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "USERPROFILE",
+    "HOMEDRIVE",
+    "HOMEPATH",
+    "USERNAME",
+    "USERDOMAIN",
+    "LOGONSERVER",
+    "PATH",
+    "CLAUDE_CONFIG_DIR"
+  ],
+  "environment_set": {
+    "CLAUDE_CODE_DISABLE_CLAUDE_MDS": "1",
+    "CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1",
+    "CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING": "1",
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
+    "CLAUDE_CODE_DISABLE_FILE_MENTIONS": "1",
+    "CLAUDE_CODE_DISABLE_ATTACHMENTS": "1",
+    "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS": "1",
+    "CLAUDE_CODE_DISABLE_ARTIFACT": "1",
+    "DISABLE_AUTOUPDATER": "1",
+    "MAX_MCP_OUTPUT_TOKENS": "60000",
+    "CLAUDE_CODE_TMPDIR": "{empty folder, deleted after the run}"
+  },
+  "jobs": {
+    "change": {
+      "job": "{prompts/implementer.md}",
+      "functions": "{functions/change.json}"
+    },
+    "review": {
+      "job": "{prompts/correctness.md} or {prompts/security.md}",
+      "job_for_existing_pull_requests": "{prompts/correctness-pull-request.md} or …",
+      "job_for_plans": "{prompts/correctness-plan.md} or {prompts/security-plan.md}",
+      "job_for_the_last_part_of_split_work": "{prompts/security-last-part.md}",
+      "question_after_the_review_of_a_later_version": "{prompts/second-look.md}, with {prompts/next-step.json}",
+      "job_for_the_final_check": "{prompts/final.md} or {prompts/final-pull-request.md}",
+      "functions": "{functions/review.json}"
+    },
+    "plan": {
+      "job": "{prompts/planner.md}",
+      "functions": "{functions/plan.json}"
+    }
+  }
+}

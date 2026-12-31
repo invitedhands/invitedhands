@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { looksSensitive } from '../src/index.ts';
+
+test('a hole that is still open is kept out of public work, in the words that people use', () => {
+  for (const text of [
+    'SQL injection in the search',
+    'Path traversal when a file is uploaded',
+    'There is a security hole in the import',
+    'You can bypass the login with an empty name',
+    'The server accepts an empty password',
+    'Error pages leak session cookies',
+    'The log leaks the API token',
+    'XSS in the comment field',
+    'Fix CVE-2026-12345',
+    'Remote code execution through a template',
+    'Cross-site scripting in the profile page',
+    'Prototype pollution when settings are merged',
+    'Heap overflow with a very long name',
+    'Unsafe deserialization of the session file',
+    'A hardcoded password in the installer',
+    'A normal user can become admin',
+  ])
+    assert.ok(looksSensitive(text), text);
+});
+
+test('ordinary work that a maintainer asked for is not mistaken for a hole', () => {
+  for (const text of [
+    'Describe how to report a security issue',
+    'Use dependency injection in the tests',
+    'Document the CSRF token',
+    'Add a "forgot password" link to the login page',
+    'Accept any date format',
+    'Bypass the cache when the file is new',
+    'The upload leaks memory',
+    'Rotate the tokens every month',
+    'Skip the permissions check on Windows, where there are none',
+    'Text overflows the button on small screens',
+    'Redirect the old address to the new page',
+    'Escape the quotes in the template',
+    'Add a page for the admin',
+  ])
+    assert.ok(!looksSensitive(text), text);
+});
+
+test('a very long text is read quickly', () => {
+  const started = performance.now();
+  for (const piece of ['leaks a ', 'bypass the ', 'accepts ', 'security '])
+    looksSensitive(piece.repeat(20_000));
+  assert.ok(performance.now() - started < 1000);
+});
+
+test('a line break, a hyphen, another width or an unseen character hides nothing', () => {
+  for (const text of [
+    'security<br>hole',
+    'security  \nhole',
+    'security\\\nhole',
+    'security-hole',
+    'ｓｅｃｕｒｉｔｙ ｈｏｌｅ',
+    'secu\u200brity hole',
+    'There is a hole in the login.',
+    'Fix CVE-2026-12345',
+  ])
+    assert.ok(looksSensitive(text), JSON.stringify(text));
+});

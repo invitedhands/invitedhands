@@ -1,0 +1,16 @@
+# A project that says what nobody can see in its code. Never edit this file: repositories out there look like it.
+version: 1
+enabled: true
+about:
+  purpose: |
+    Controls infusion pumps in hospitals. Nurses use it on a small screen, often in a hurry.
+  risk: high
+  threats: |
+    Expect patient attackers with money. A wrong dose must never be possible, also when a sensor fails.
+  threat_model: docs/threat-model.md
+  stage: stable
+  priorities: [security, reliability, simplicity]
+  supports: ["Python 3.9 and newer", "No internet for months"]
+  standards: ["IEC 62304", "WCAG 2.2 AA"]
+  not_wanted: ["New dependencies", "Changes to the public names in pump/api.py"]
+  examples: [pump/dose.py, tests/test_dose.py]

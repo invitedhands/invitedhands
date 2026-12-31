@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:invitedhands:schema:release.v1",
+  "title": "Release authorization",
+  "description": "Generated from packages/protocol. The software also enforces rules JSON Schema cannot express, such as path safety and rules that relate two fields.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "urn:invitedhands:release-authorization:v1"
+    },
+    "authorization_id": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "repository": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,100}$"
+        }
+      },
+      "required": [
+        "owner",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "base_branch": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 250
+    },
+    "baseline_commit": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "task_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "candidate_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "evidence_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "submitter_device": {
+      "type": "string",
+      "pattern": "^dev_[0-9a-f]{40}$"
+    },
+    "submitter_login": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+    },
+    "assistant": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9 ._+-]{1,60}(?: \\([A-Za-z0-9 ._+-]{1,60}\\))?$"
+    },
+    "sponsor": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "read_diff": {
+              "type": "boolean",
+              "const": true
+            },
+            "can_explain": {
+              "type": "boolean",
+              "const": true
+            },
+            "will_respond": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "read_diff",
+            "can_explain",
+            "will_respond"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "branch": {
+      "type": "string",
+      "pattern": "^ai-contribution\\/issue-\\d+-[0-9a-f]{12}$"
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "body": {
+      "type": "string",
+      "maxLength": 8000
+    },
+    "no_part_left": {
+      "type": "boolean"
+    },
+    "sign_off": {
+      "type": "string",
+      "enum": [
+        "none",
+        "dco",
+        "cla"
+      ]
+    },
+    "issued_at": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "expires_at": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "schema",
+    "authorization_id",
+    "repository",
+    "issue",
+    "base_branch",
+    "baseline_commit",
+    "task_digest",
+    "candidate_digest",
+    "evidence_digest",
+    "submitter_device",
+    "submitter_login",
+    "assistant",
+    "sponsor",
+    "branch",
+    "title",
+    "body",
+    "no_part_left",
+    "sign_off",
+    "issued_at",
+    "expires_at"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,85 @@
+# This repository's own AI-contribution policy.
+# The format it uses is the proposal alongside this file (README + example + schema).
+version: 1
+
+summary: permissive
+
+# The authoritative human-readable policy. It carries the non-coercion and
+# non-discrimination clause, which has no dedicated field yet (the open
+# "Contributor opt-out / non-discrimination" question), so `exceptions: true`
+# flags that the prose says more than the structured fields below.
+statement: AI_POLICY.md
+guardrailsRef: AGENTS.md
+exceptions: true
+
+status: adopted
+
+# The day this repository was taken over from open-source-ecosystem/ai-policy,
+# and the disclosure format below was added. Commits before it were made under
+# the same rules without a stated format.
+since: "2026-11-26"
+
+# Questions this repository has not settled yet. `models` carries an interim
+# rule below (any model, for now). `allowedUses` is not listed: with a
+# `generated` stance there is nothing for it to exempt.
+undecided: [models]
+
+# The notes add two concerns the shared vocabulary does not have yet; it grows
+# from notes that recur across projects, so they are stated in words only.
+concerns:
+  values: [data-consent, labor-ethics, environmental]
+  notes: >-
+    The language inside a model is the language of a past we are trying to
+    move beyond, and a statistical model produces it faster than people can
+    write. So AI output carries stereotypes forward (retired terminology such
+    as master/slave, gendered defaults, agentic, sports and military
+    metaphors, words whose connotations prejudice has shaped), and people lose
+    the shaping of their own language to the volume of text a model has
+    mediated.
+
+defaults:
+  stance: generated       # AI-generated contributions are allowed
+  disclosure: encouraged  # note AI involvement, but it is not gated on
+  humanReview: required   # the contributor has verified every change
+  accountability: contributor  # and vouches for it as their own
+
+# AI_POLICY.md: "AI can help write a change; it cannot own the decision to
+# propose one or the decision to accept it." Those are two separate fields.
+# How to note AI involvement, when you do: a Co-Authored-By trailer at the end
+# of the commit message, naming the model and its version.
+disclosureFormat:
+  method: [commit-trailer]
+  trailer: "Co-Authored-By:"
+  content: [model]
+  notes: >-
+    For example: Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+autonomousAgents:
+  allowed: false          # an agent may not propose a change on its own
+
+review:
+  aiAssist: permitted     # AI may help a reviewer
+  humanDecision: required # it can never be the acceptance decision
+
+# Nothing needs agreement before it is submitted.
+priorArrangement:
+  appliesTo: []
+
+# No issues are reserved for human-only work.
+newContributors:
+  issuesHumanOnly: false
+
+# No enforcement mechanism beyond the review every change gets anyway.
+enforcement:
+  mechanism: [none]
+
+# No sign-off ceremony (no DCO or CLA).
+signoff: none
+
+# Interim, while `models` is undecided: any model may be used.
+models:
+  policy:
+    openness:
+      weights: any
+      trainingCode: any
+      trainingData: any

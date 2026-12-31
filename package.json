@@ -1,0 +1,36 @@
+{
+  "name": "invitedhands-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Volunteers lend their AI coding assistant to open-source projects that asked for help",
+  "type": "module",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "workspaces": [
+    "packages/protocol",
+    "packages/github",
+    "packages/interop",
+    "packages/board",
+    "packages/companion"
+  ],
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "node tools/check.mjs --only test",
+    "test:docker": "node --test \"packages/*/test/**/*.docker.ts\" \"test/*.docker.ts\"",
+    "schemas": "node tools/generate-schemas.mjs",
+    "demo": "node --disable-warning=ExperimentalWarning demo/index.ts",
+    "practice": "node --disable-warning=ExperimentalWarning demo/practice.ts",
+    "build:action": "node tools/build-action.mjs",
+    "test:workerd": "npm run test:workerd -w packages/board"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "esbuild": "0.28.2"
+  }
+}

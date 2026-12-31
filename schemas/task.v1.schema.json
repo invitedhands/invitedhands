@@ -1,0 +1,1111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:invitedhands:schema:task.v1",
+  "title": "Task envelope",
+  "description": "Generated from packages/protocol. The software also enforces rules JSON Schema cannot express, such as path safety and rules that relate two fields.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "urn:invitedhands:task:v1"
+    },
+    "epoch": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "repository": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^(?!\\.{1,2}$)[A-Za-z0-9._-]{1,100}$"
+        },
+        "host": {
+          "type": "string",
+          "const": "github.com"
+        },
+        "number": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "owner",
+        "name",
+        "host"
+      ],
+      "additionalProperties": false
+    },
+    "origin": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,40}$"
+        },
+        "adapter_version": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "external_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500,
+              "format": "uri"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "authorization": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "policy_file",
+                "platform_record"
+              ]
+            },
+            "reference": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "digest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "kind",
+            "reference",
+            "digest"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "source",
+        "adapter_version",
+        "external_id",
+        "external_url",
+        "authorization"
+      ],
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "content_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "number",
+        "content_digest"
+      ],
+      "additionalProperties": false
+    },
+    "baseline": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 250
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "required": [
+        "branch",
+        "commit"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "type": "number",
+          "const": 1,
+          "description": "Policy format version. Unknown versions disable the policy."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Set to false to pause all work immediately."
+        },
+        "invitation": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "maxLength": 280
+            },
+            "suggested_share_percent": {
+              "description": "The share of their AI use you suggest people give, for example 5. Shown as a suggestion; people choose a number of sessions.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            },
+            "mode": {
+              "default": "voluntary",
+              "description": "license_condition: your own licence makes contributing a condition of use.",
+              "type": "string",
+              "enum": [
+                "voluntary",
+                "license_condition"
+              ]
+            },
+            "condition": {
+              "type": "object",
+              "properties": {
+                "terms": {
+                  "type": "string",
+                  "description": "The licence file in this repository that contains the actual condition."
+                },
+                "contributions_per_month": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "Completed jobs (implementation, review or test run), never tokens or money."
+                },
+                "applies_to": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 140,
+                  "description": "Who must contribute, for example \"commercial use\"."
+                },
+                "alternative_url": {
+                  "description": "Another way to use the software, such as a paid licence.",
+                  "type": "string",
+                  "maxLength": 300,
+                  "pattern": "^[\\x21-\\x7e]+$"
+                },
+                "when_no_work_is_available": {
+                  "default": "waived",
+                  "type": "string",
+                  "const": "waived"
+                }
+              },
+              "required": [
+                "terms",
+                "contributions_per_month",
+                "applies_to",
+                "when_no_work_is_available"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        "volunteers": {
+          "description": "Leave this out to let everybody help who takes part. With it only the people you name can. They have no other rights through it. Your trusted_reviewers and security_reviewers need not be named again.",
+          "type": "object",
+          "properties": {
+            "only": {
+              "minItems": 1,
+              "maxItems": 200,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+              },
+              "description": "The GitHub names of everybody who may write, review or test for you."
+            }
+          },
+          "required": [
+            "only"
+          ],
+          "additionalProperties": false
+        },
+        "tasks": {
+          "type": "object",
+          "properties": {
+            "eligible_labels": {
+              "default": [
+                "ai-contribution-welcome"
+              ],
+              "description": "Applying one of these labels is the consent for that issue.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "eligible_issues": {
+              "default": [],
+              "description": "Issues approved by number, without a label.",
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "approvers": {
+              "default": [],
+              "description": "Accounts whose label counts as approval. Empty means any person who can label issues.",
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+              }
+            },
+            "explicit_opt_in_required": {
+              "default": true,
+              "type": "boolean",
+              "const": true
+            },
+            "types": {
+              "default": [],
+              "description": "The kinds of work volunteers may do on issues with your label. Leave this out if you only want something else from this file, such as checks or the watch.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "bugfix",
+                  "tests",
+                  "documentation",
+                  "improvement"
+                ]
+              }
+            },
+            "type_labels": {
+              "description": "Your own labels for the kinds of work, for example bugfix: [\"kind/bug\"].",
+              "type": "object",
+              "properties": {
+                "bugfix": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "tests": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "documentation": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "improvement": {
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "max_active": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "excluded_labels": {
+              "default": [],
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "require_acceptance_criteria": {
+              "default": true,
+              "description": "Only accept issues with an \"Acceptance criteria\" list.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "eligible_labels",
+            "eligible_issues",
+            "approvers",
+            "explicit_opt_in_required",
+            "types",
+            "max_active",
+            "excluded_labels",
+            "require_acceptance_criteria"
+          ],
+          "additionalProperties": false
+        },
+        "changes": {
+          "type": "object",
+          "properties": {
+            "max_files": {
+              "default": 5,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "max_diff_lines": {
+              "default": 200,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "allowed_paths": {
+              "default": [
+                "**"
+              ],
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "protected_paths": {
+              "default": [],
+              "description": "Files nobody may change. \"migrations\" or \"*.sql\" applies in every folder; naming a folder covers its contents.",
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "max_files",
+            "max_diff_lines",
+            "allowed_paths",
+            "protected_paths"
+          ],
+          "additionalProperties": false
+        },
+        "quality": {
+          "type": "object",
+          "properties": {
+            "independent_reviews": {
+              "default": 2,
+              "description": "How many volunteers review each change. 1 only together with trusted_reviewers: the volunteer then looks for safety, and the final check covers the rest.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "require_independent_test_run": {
+              "default": true,
+              "description": "true: a volunteer who did not write the change runs your tests before you see it. false: no volunteer runs anything, because the tests that your project runs on every pull request are enough for you.",
+              "type": "boolean"
+            },
+            "require_security_review": {
+              "default": true,
+              "type": "boolean",
+              "const": true
+            },
+            "security_reviewers": {
+              "description": "Accounts whose AI does the security review of every change, your own for example. Leave this out to let any volunteer do it. How it is done stands in review_checklist.security and about. They get no other review here, except the final check if they are under trusted_reviewers as well. Work waits until they have time.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+              }
+            },
+            "allow_reviewer_test_overlap": {
+              "default": false,
+              "description": "Allow one person to be both a reviewer and the independent test runner. Labelled in the evidence.",
+              "type": "boolean"
+            },
+            "trusted_reviewers": {
+              "description": "Accounts you trust, your own for example. Their AI has the last look at every change, after everything else has passed, and only then a pull request opens. They get no other review here. Work waits until they have time.",
+              "minItems": 1,
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+              }
+            },
+            "final_checks": {
+              "description": "How many of your trusted reviewers have to agree at the end. Leave this out for one.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "own_checks_after_days": {
+              "description": "If no volunteer comes: after so many days the owner of the project, whoever put the label on and the reviewers you named can finish the checks with their own AI, also for a change that their own AI wrote. The result says so. 0 is right away, never switches it off. Leave this out for 7.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 13
+                },
+                {
+                  "type": "string",
+                  "const": "never"
+                }
+              ]
+            },
+            "suggest_restart_after": {
+              "description": "A change goes back as long as reviewers find something serious. After so many reviews they may also say that it should begin again from your own code, or that you should be asked. never: they cannot. Leave this out for 2.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                {
+                  "type": "string",
+                  "const": "never"
+                }
+              ]
+            },
+            "ask_me_after": {
+              "description": "After so many versions of one change it waits for a word from you, so that one stubborn issue does not use up the help of many people. never: only you end such a change. Leave this out for 10.",
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                },
+                {
+                  "type": "string",
+                  "const": "never"
+                }
+              ]
+            },
+            "on_missing_evidence": {
+              "default": "withhold",
+              "type": "string",
+              "const": "withhold"
+            },
+            "test_profile": {
+              "default": "docs-only",
+              "description": "How to run your tests: a built-in profile, or custom for the commands in test_plan.",
+              "type": "string",
+              "enum": [
+                "docs-only",
+                "node-test",
+                "npm-test",
+                "python-unittest",
+                "python-pytest",
+                "custom"
+              ]
+            }
+          },
+          "required": [
+            "independent_reviews",
+            "require_independent_test_run",
+            "require_security_review",
+            "allow_reviewer_test_overlap",
+            "on_missing_evidence",
+            "test_profile"
+          ],
+          "additionalProperties": false
+        },
+        "submission": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "default": "preview",
+              "description": "preview: nothing is ever submitted. verified_only: one pull request per qualified result.",
+              "type": "string",
+              "enum": [
+                "preview",
+                "verified_only"
+              ]
+            },
+            "max_pull_requests_per_week": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "max_open_pull_requests": {
+              "default": 1,
+              "description": "How many finished pull requests may wait for you at once. While that many are open nothing new starts, so an absence never leaves you with a pile.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "disclose_ai_assistance": {
+              "default": true,
+              "type": "boolean",
+              "const": true
+            },
+            "human_merge_required": {
+              "default": true,
+              "type": "boolean",
+              "const": true
+            },
+            "sign_off": {
+              "default": "none",
+              "description": "What the submitting person must personally certify before a pull request is opened.",
+              "type": "string",
+              "enum": [
+                "none",
+                "dco",
+                "cla"
+              ]
+            },
+            "titles": {
+              "description": "Titles of pull requests and commits, for example bugfix: \"fix: {title} (#{issue})\".",
+              "type": "object",
+              "properties": {
+                "bugfix": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "tests": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "documentation": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "improvement": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              "additionalProperties": false
+            },
+            "credit": {
+              "description": "false: leaves out the one line at the end of a pull request that names us and says that other projects can ask for help, too. Leave this out to keep the line.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "mode",
+            "max_pull_requests_per_week",
+            "max_open_pull_requests",
+            "disclose_ai_assistance",
+            "human_merge_required",
+            "sign_off"
+          ],
+          "additionalProperties": false
+        },
+        "checks": {
+          "description": "Independent checks of pull requests that already exist, whoever made them. Leave this out to keep it off.",
+          "type": "object",
+          "properties": {
+            "eligible_labels": {
+              "default": [
+                "ai-check-welcome"
+              ],
+              "description": "Putting one of these labels on a pull request asks volunteers to check it once.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "pull_requests": {
+              "default": "labelled",
+              "description": "labelled: only those with the label. outside: also every new one by somebody who is not a member of the project. all: also those by members. Bots only with the label.",
+              "type": "string",
+              "enum": [
+                "labelled",
+                "outside",
+                "all"
+              ]
+            },
+            "max_per_week": {
+              "default": 10,
+              "description": "The most checks a week that start without a label.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            },
+            "max_active": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "eligible_labels",
+            "pull_requests",
+            "max_per_week",
+            "max_active"
+          ],
+          "additionalProperties": false
+        },
+        "plans": {
+          "description": "Volunteers may suggest how to split large work. A suggestion changes nothing: you turn it into issues yourself. Leave this out to keep it off.",
+          "type": "object",
+          "properties": {
+            "eligible_labels": {
+              "default": [
+                "ai-plan-welcome"
+              ],
+              "description": "Putting one of these labels on an issue asks volunteers to suggest how to split it into parts.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              }
+            },
+            "max_active": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "eligible_labels",
+            "max_active"
+          ],
+          "additionalProperties": false
+        },
+        "instructions": {
+          "description": "How you want the work done, in your own words. Every agent that works for you gets them.",
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "bugfix": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "tests": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "documentation": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "improvement": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "reviews": {
+              "description": "Only for the people and agents who review.",
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "additionalProperties": false
+        },
+        "about": {
+          "description": "What nobody can see in your code: what it is for, what is at stake and what you care about. Everybody who plans, writes or reviews for you gets it, so that the work fits a club website as well as a hospital.",
+          "type": "object",
+          "properties": {
+            "purpose": {
+              "description": "What the project is for, who uses it and where it runs, in your own words.",
+              "type": "string",
+              "maxLength": 1000
+            },
+            "risk": {
+              "description": "low: little happens if it breaks, so simple beats thorough. normal: as if you left it out. high: much is at stake, and skilled attackers with time and money are expected.",
+              "type": "string",
+              "enum": [
+                "low",
+                "normal",
+                "high"
+              ]
+            },
+            "threats": {
+              "description": "Who might attack it and what must never happen. This file is public, so name no weakness that is still open.",
+              "type": "string",
+              "maxLength": 2000
+            },
+            "threat_model": {
+              "description": "A threat model that you already have, such as docs/threat-model.md.",
+              "type": "string"
+            },
+            "stage": {
+              "description": "experiment: may change completely. growing: new things are welcome. stable: nothing that works may break. maintenance: only repairs, as small as possible.",
+              "type": "string",
+              "enum": [
+                "experiment",
+                "growing",
+                "stable",
+                "maintenance"
+              ]
+            },
+            "priorities": {
+              "description": "What wins when two goals conflict, the most important first.",
+              "minItems": 1,
+              "maxItems": 7,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "security",
+                  "privacy",
+                  "reliability",
+                  "compatibility",
+                  "performance",
+                  "accessibility",
+                  "simplicity"
+                ]
+              }
+            },
+            "supports": {
+              "description": "What it has to keep working on, such as \"Node 20 and newer\" or \"no internet\".",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "standards": {
+              "description": "Rules it has to meet, such as \"WCAG 2.2 AA\" or \"GDPR\".",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "not_wanted": {
+              "description": "What you would turn down however well it is done, such as \"new dependencies\".",
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "examples": {
+              "description": "Files that show how you like it. New work follows them.",
+              "minItems": 1,
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "review_checklist": {
+          "description": "Statements that must be true for every change. Reviewers answer each one; a \"no\" stops it.",
+          "type": "object",
+          "properties": {
+            "correctness": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "security": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "cra": {
+          "description": "true: help with the Cyber Resilience Act of the EU. The security review of every change to code also answers seven questions based on that law, and the answers stay in the pull request. This says neither that the law applies to you nor that your project complies. Leave this out to keep it off.",
+          "type": "boolean"
+        },
+        "watch": {
+          "description": "true: the computers of people who help you look at new versions of your packages and say when one looks unusual, because somebody may have taken over your account. It uses public data and no AI, and writes nothing anywhere. Switching it off again takes 14 days, and everybody who watches sees it. Leave this out to keep it off.",
+          "type": "boolean"
+        },
+        "test_plan": {
+          "type": "object",
+          "properties": {
+            "image": {
+              "description": "The container image with your tools. For test_profile: custom.",
+              "type": "string",
+              "maxLength": 300,
+              "pattern": "^(?:docker\\.io|ghcr\\.io|quay\\.io|gcr\\.io|mcr\\.microsoft\\.com|public\\.ecr\\.aws|registry\\.gitlab\\.com)(?:\\/[a-z0-9]+(?:[._-]+[a-z0-9]+)*){1,6}(?::[\\w.-]{1,128})?@sha256:[0-9a-f]{64}$"
+            },
+            "prepare": {
+              "description": "Fetches dependencies. Only these commands can reach the public package registries.",
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "tests": {
+              "description": "Your tests. One of them has to fail without a bug fix and pass with it.",
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "checks": {
+              "description": "Linters, type checks, security scanners. What passed before a change must pass after it.",
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "timeout_minutes": {
+              "description": "How long all your tests and checks together may take, once through. They run up to three times: before the change, with its new tests only, and with all of it.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            }
+          },
+          "additionalProperties": false
+        },
+        "guidelines": {
+          "default": [],
+          "description": "Existing files that contributors should follow, such as CONTRIBUTING.md.",
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "enabled",
+        "invitation",
+        "tasks",
+        "changes",
+        "quality",
+        "submission",
+        "guidelines"
+      ],
+      "additionalProperties": false
+    },
+    "policy_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "bugfix",
+        "tests",
+        "documentation",
+        "improvement",
+        "pull_request",
+        "plan"
+      ]
+    },
+    "pull_request": {
+      "type": "object",
+      "properties": {
+        "head_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "author": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "head_commit",
+        "author"
+      ],
+      "additionalProperties": false
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "since": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "last": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "files": {
+                  "maxItems": 600,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 240
+                  }
+                },
+                "more": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "files",
+                "more"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "goal",
+        "since",
+        "last"
+      ],
+      "additionalProperties": false
+    },
+    "own_checks": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "people": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "people"
+      ],
+      "additionalProperties": false
+    },
+    "acceptance_criteria": {
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "untrusted": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 20000
+        }
+      },
+      "required": [
+        "title",
+        "body"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema",
+    "epoch",
+    "repository",
+    "origin",
+    "issue",
+    "baseline",
+    "policy",
+    "policy_digest",
+    "type",
+    "acceptance_criteria",
+    "untrusted"
+  ],
+  "additionalProperties": false
+}

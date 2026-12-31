@@ -1,0 +1,532 @@
+{
+ "note": "Real answers of registry.npmjs.org, read on 2026-12-28, without email addresses and without everything that the signs do not need. The bad versions are gone from npm; only the time at which they came out is still there.",
+ "axios": {
+  "name": "axios",
+  "maintainers": [
+   {
+    "name": "jasonsaayman"
+   }
+  ],
+  "time": {
+   "1.13.1": "2025-10-28T18:55:32.544Z",
+   "1.13.2": "2025-11-04T20:01:20.058Z",
+   "1.13.3": "2026-01-25T14:21:38.842Z",
+   "1.13.4": "2026-01-27T18:18:38.613Z",
+   "1.13.5": "2026-02-08T11:05:13.696Z",
+   "0.30.3": "2026-02-18T17:19:20.081Z",
+   "1.13.6": "2026-02-27T15:35:51.983Z",
+   "1.14.0": "2026-03-27T19:01:40.915Z",
+   "1.14.1": "2026-03-31T00:21:58.168Z"
+  },
+  "versions": {
+   "1.13.1": {
+    "_npmUser": {
+     "name": "jasonsaayman"
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.4",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.6"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.13.2": {
+    "_npmUser": {
+     "name": "jasonsaayman"
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.4",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.6"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.13.3": {
+    "_npmUser": {
+     "name": "jasonsaayman"
+    },
+    "dist": {},
+    "dependencies": {
+     "form-data": "^4.0.4",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.6"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.13.4": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:9061ef30-3132-49f4-b28c-9338d192a1a9"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.4",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.6"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.13.5": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:9061ef30-3132-49f4-b28c-9338d192a1a9"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.5",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.11"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "0.30.3": {
+    "_npmUser": {
+     "name": "jasonsaayman"
+    },
+    "dist": {},
+    "dependencies": {
+     "form-data": "^4.0.4",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.4"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.13.6": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:9061ef30-3132-49f4-b28c-9338d192a1a9"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.5",
+     "proxy-from-env": "^1.1.0",
+     "follow-redirects": "^1.15.11"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   },
+   "1.14.0": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:9061ef30-3132-49f4-b28c-9338d192a1a9"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "form-data": "^4.0.5",
+     "proxy-from-env": "^2.1.0",
+     "follow-redirects": "^1.15.11"
+    },
+    "repository": {
+     "url": "git+https://github.com/axios/axios.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "mzabriskie"
+     },
+     {
+      "name": "nickuraltsev"
+     },
+     {
+      "name": "emilyemorehouse"
+     },
+     {
+      "name": "jasonsaayman"
+     }
+    ]
+   }
+  }
+ },
+ "keyv": {
+  "name": "keyv",
+  "maintainers": [
+   {
+    "name": "lukechilds"
+   },
+   {
+    "name": "jaredwray"
+   }
+  ],
+  "time": {
+   "5.5.5": "2025-12-04T02:30:22.703Z",
+   "5.6.0": "2026-01-21T00:39:26.982Z",
+   "6.0.0-alpha.1": "2026-02-26T01:42:47.983Z",
+   "6.0.0-alpha.2": "2026-03-04T03:02:30.618Z",
+   "6.0.0-alpha.3": "2026-03-22T21:15:33.075Z",
+   "6.0.0-beta.1": "2026-06-08T16:22:51.951Z",
+   "6.0.0-beta.3": "2026-06-11T20:27:58.257Z",
+   "6.0.0-beta.4": "2026-06-18T22:27:55.297Z",
+   "6.0.0-rc.1": "2026-08-03T19:21:08.158Z",
+   "6.0.0": "2026-08-04T09:35:00.763Z"
+  },
+  "versions": {
+   "5.5.5": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "dependencies": {
+     "@keyv/serialize": "^1.1.1"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "jaredwray"
+     },
+     {
+      "name": "lukechilds"
+     }
+    ]
+   },
+   "5.6.0": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "dependencies": {
+     "@keyv/serialize": "^1.1.1"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "jaredwray"
+     },
+     {
+      "name": "lukechilds"
+     }
+    ]
+   },
+   "6.0.0-alpha.1": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "dependencies": {
+     "@keyv/serialize": "^6.0.0-alpha.1"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "jaredwray"
+     },
+     {
+      "name": "lukechilds"
+     }
+    ]
+   },
+   "6.0.0-alpha.2": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "dependencies": {
+     "@keyv/serialize": "^6.0.0-alpha.2"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "jaredwray"
+     },
+     {
+      "name": "lukechilds"
+     }
+    ]
+   },
+   "6.0.0-alpha.3": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "jaredwray"
+     },
+     {
+      "name": "lukechilds"
+     }
+    ]
+   },
+   "6.0.0-beta.1": {
+    "_npmUser": {
+     "name": "jaredwray"
+    },
+    "dist": {},
+    "dependencies": {
+     "hookified": "^2.0.1"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "lukechilds"
+     },
+     {
+      "name": "jaredwray"
+     }
+    ]
+   },
+   "6.0.0-beta.3": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:44895d15-56f4-4394-8da2-e21e6fc3a734"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "hookified": "^3.0.0"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "lukechilds"
+     },
+     {
+      "name": "jaredwray"
+     }
+    ]
+   },
+   "6.0.0-beta.4": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:44895d15-56f4-4394-8da2-e21e6fc3a734"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "hookified": "^3.0.0"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "lukechilds"
+     },
+     {
+      "name": "jaredwray"
+     }
+    ]
+   },
+   "6.0.0-rc.1": {
+    "_npmUser": {
+     "name": "GitHub Actions",
+     "trustedPublisher": {
+      "id": "github",
+      "oidcConfigId": "oidc:44895d15-56f4-4394-8da2-e21e6fc3a734"
+     }
+    },
+    "dist": {
+     "attestations": {}
+    },
+    "dependencies": {
+     "hookified": "^3.0.2"
+    },
+    "repository": {
+     "url": "git+https://github.com/jaredwray/keyv.git",
+     "type": "git"
+    },
+    "maintainers": [
+     {
+      "name": "lukechilds"
+     },
+     {
+      "name": "jaredwray"
+     }
+    ]
+   }
+  }
+ },
+ "plain-crypto-js": {
+  "name": "plain-crypto-js",
+  "maintainers": [],
+  "time": {
+   "0.0.1-security.0": "2026-03-31T04:26:33.055Z",
+   "4.2.0": "2026-03-30T05:57:32.867Z",
+   "4.2.1": "2026-03-30T23:59:12.278Z"
+  },
+  "versions": {
+   "0.0.1-security.0": {
+    "_npmUser": {
+     "name": "npm"
+    },
+    "dist": {},
+    "repository": "npm/security-holder",
+    "maintainers": []
+   }
+  }
+ }
+}

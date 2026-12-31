@@ -1,0 +1,62 @@
+{
+  "digest": "sha256:c3a0ec6e255cadd8998f43da6b7a42f48f61447d720fb5a84f7c3994e40b107f",
+  "policy": {
+    "version": 1,
+    "enabled": true,
+    "invitation": {
+      "mode": "voluntary"
+    },
+    "volunteers": {
+      "only": [
+        "octocat",
+        "Hubot",
+        "mona-lisa"
+      ]
+    },
+    "tasks": {
+      "eligible_labels": [
+        "ai-contribution-welcome"
+      ],
+      "eligible_issues": [],
+      "approvers": [],
+      "explicit_opt_in_required": true,
+      "types": [
+        "documentation",
+        "bugfix"
+      ],
+      "max_active": 1,
+      "excluded_labels": [],
+      "require_acceptance_criteria": true
+    },
+    "changes": {
+      "max_files": 5,
+      "max_diff_lines": 200,
+      "allowed_paths": [
+        "**"
+      ],
+      "protected_paths": []
+    },
+    "quality": {
+      "independent_reviews": 1,
+      "require_independent_test_run": true,
+      "require_security_review": true,
+      "allow_reviewer_test_overlap": false,
+      "trusted_reviewers": [
+        "boss",
+        "second-in-line"
+      ],
+      "final_checks": 2,
+      "on_missing_evidence": "withhold",
+      "test_profile": "npm-test"
+    },
+    "submission": {
+      "mode": "preview",
+      "max_pull_requests_per_week": 1,
+      "max_open_pull_requests": 1,
+      "disclose_ai_assistance": true,
+      "human_merge_required": true,
+      "sign_off": "none"
+    },
+    "guidelines": []
+  }
+}

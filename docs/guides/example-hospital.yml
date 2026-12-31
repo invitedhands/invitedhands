@@ -1,0 +1,23 @@
+# Software in a hospital. A lot is at stake.
+version: 1
+enabled: true
+
+about:
+  purpose: "Shows nurses who gets which medicine. They are often in a hurry."
+  risk: high
+  threats: "Expect patient attackers with money. A wrong dose must never be shown."
+  stage: stable
+  priorities: [security, reliability]
+  supports: ["No internet for days"]
+
+tasks:
+  types: [documentation, tests, bugfix]
+changes:
+  max_files: 3
+  max_diff_lines: 100
+quality:
+  test_profile: python-unittest
+  independent_reviews: 3
+  trusted_reviewers: [octocat, hubot]
+submission:
+  mode: verified_only

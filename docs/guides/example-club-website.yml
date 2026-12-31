@@ -1,0 +1,17 @@
+# The website of a club. Not much happens if something goes wrong.
+version: 1
+enabled: true
+
+about:
+  purpose: "The website of a football club. Parents look up the next match on their phones."
+  risk: low
+  stage: growing
+  priorities: [simplicity, accessibility]
+  not_wanted: ["New dependencies"]
+
+tasks:
+  types: [documentation, bugfix, improvement]
+quality:
+  test_profile: node-test
+submission:
+  mode: verified_only

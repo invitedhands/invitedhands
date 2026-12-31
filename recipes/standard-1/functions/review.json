@@ -1,0 +1,297 @@
+[
+  {
+    "name": "next_job",
+    "description": "Gives you your job: what to do, the rules and everything you need to know about it. A long job comes in several parts, and then the answer says so. Ask for all of them before you begin.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The number of the part, from 1. Leave it out for the first one."
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_only": true
+  },
+  {
+    "name": "read_project",
+    "description": "Shows the project that the job is about. Ask for exactly one of these: `files`, `folder`, `find` or `name`. It knows nothing but the public files of this project.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ],
+          "description": "Which state of the project: `before` or `after` the change. If you leave it out, you get the state that you have to judge or to change."
+        },
+        "files": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "description": "The whole names of up to 20 files, as they stand in the job or in an answer of this function."
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "The whole name of a folder, to get the names in it. An empty text is the top of the project."
+        },
+        "find": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Words to look for in the files, exactly as they are written there. This is no pattern."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Letters in the name of a file or in the names of its folders, to find files by their name. This is no pattern."
+        },
+        "below": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "With `find` or `name`: the whole name of a folder, to look only in there."
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000,
+          "description": "Where to go on: with `files` the first line to show of the first file, with `folder` or `name` the number of the first name."
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_only": true
+  },
+  {
+    "name": "hand_in",
+    "description": "Takes your finished answer. If something is missing, it says where, and you hand in the whole answer again. After a review there can be one more question.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ]
+        },
+        "issue_reproduced": {
+          "type": "string",
+          "enum": [
+            "yes",
+            "no",
+            "not_applicable",
+            "not_attempted"
+          ]
+        },
+        "findings": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "critical",
+                  "high",
+                  "medium",
+                  "low",
+                  "info"
+                ]
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "correctness",
+                  "edge_case",
+                  "compatibility",
+                  "scope",
+                  "tests",
+                  "injection",
+                  "authorization",
+                  "data_exposure",
+                  "dependency",
+                  "filesystem_or_network",
+                  "licensing",
+                  "maintainability",
+                  "other"
+                ]
+              },
+              "path": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 240
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "line": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 600
+              },
+              "already_there": {
+                "description": "`true` if the flaw was in the project before this change and the change does not make it worse. Name the file, and the line if the change touches that file. In doubt, leave this out.",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "severity",
+              "category",
+              "path",
+              "line",
+              "summary"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "checklist": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "holds": {
+                "type": "string",
+                "enum": [
+                  "yes",
+                  "no",
+                  "not_applicable"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "number",
+              "holds",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "earlier": {
+          "description": "Leave this out, unless a question after your review asks for it: one entry for each problem of others, by its number.",
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "number": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "solved",
+                  "not_solved",
+                  "was_none"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "number",
+              "state",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "next_step": {
+          "description": "Leave this out, unless a question after your review asks for it.",
+          "type": "object",
+          "properties": {
+            "step": {
+              "type": "string",
+              "enum": [
+                "repair",
+                "start_over",
+                "ask_project"
+              ]
+            },
+            "why": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "tests_do_not_fit",
+                    "unclear_issue",
+                    "too_large",
+                    "reviewers_disagree",
+                    "something_else_first",
+                    "other"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "step",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        }
+      },
+      "required": [
+        "verdict",
+        "issue_reproduced",
+        "findings",
+        "checklist",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  }
+]
