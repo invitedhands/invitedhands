@@ -25,7 +25,13 @@ async function play(t: TestContext, name: string) {
   assert.deepEqual(readdirSync(dirname(file)).sort(), ['log', 'page.txt'], 'the copy of the project is gone');
   const pages = text.split(/^(?=TRIAL "|THE RESULT)/m);
   const logs = pages.flatMap((page) => /log: (.+)\n/.exec(page)?.[1] ?? []);
-  return { stdout, text, pages, logs: logs.map((log) => readFileSync(log, 'utf8')) };
+  // On Windows the folder for temporary files is in the home folder, which the page does not name.
+  const read = (log: string) =>
+    readFileSync(
+      log.replace('[local folder]', () => homedir()),
+      'utf8',
+    );
+  return { stdout, text, pages, logs: logs.map(read) };
 }
 
 test('one command plays all three jobs without an AI, and says of each whether it was good', async (t) => {

@@ -184,6 +184,12 @@ const refuses = (name: string, needs: Behaviour, ...outcomes: AgentResult['outco
   },
 });
 
+/**
+ * On Windows, ending a program means starting others, and the checks that run side by side wait for each other while
+ * that happens. On a busy computer that adds up.
+ */
+const TO_CANCEL_MS = process.platform === 'win32' ? 60_000 : 15_000;
+
 /** Independent of each other and mostly waiting. */
 const RUNS: Check[] = [
   {
@@ -216,7 +222,7 @@ const RUNS: Check[] = [
       const subject = await setUp('hang');
       const agent = subject.adapter.start(jobFor());
       await new Promise((resolve) => setTimeout(resolve, 700));
-      await within(15_000, agent.cancel());
+      await within(TO_CANCEL_MS, agent.cancel());
       const result = await agent.result;
       expect(result.outcome === 'cancelled', `the outcome was ${result.outcome}`);
       await allGone(subject);

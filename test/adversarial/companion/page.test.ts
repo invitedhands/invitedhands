@@ -60,10 +60,12 @@ function contextFor(home: string, over: Partial<Deps> = {}): Context {
     line: async () => assert.fail('nobody is here'),
     close: () => undefined,
   };
+  const cwd = join(home, 'work');
+  mkdirSync(cwd, { recursive: true });
   const deps: Deps = {
     env: environment(home),
     platform: process.platform,
-    cwd: home,
+    cwd,
     home,
     terminal: new Terminal(new PassThrough(), new PassThrough(), prompter),
     stdin: new PassThrough(),
@@ -309,7 +311,7 @@ test('a model cannot answer for the person through the arguments, and never lear
   assert.equal(JSON.stringify(ctx.configs.load()), before);
 
   // The one page that is left, for people with a project of their own.
-  const folder = join(person.home, 'project');
+  const folder = join(ctx.deps.cwd, 'project');
   mkdirSync(join(folder, '.git'), { recursive: true });
   await ask('open_project_setup', { folder });
   assert.equal(opened.length, 1, 'control: the page was opened');

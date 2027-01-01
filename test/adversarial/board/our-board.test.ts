@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync } from 'node:fs';
-import { devNull } from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { type Settings, settingsFrom } from '../../../packages/board/src/config.ts';
@@ -133,7 +132,7 @@ test('a folder of a deleted board, or a copy of an old one, takes nothing from t
 test('the key that can stop and start a board cannot get into the public project', (t) => {
   // Only the published list counts, also in a download without the folder of Git, and never the settings of this computer.
   const project = newFolder('ignored-', (remove) => t.after(remove));
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' };
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const git = (...args: string[]) => spawnSync('git', args, { cwd: project, env }).status;
   assert.equal(git('init', '--quiet'), 0);
   copyFileSync(path.join(ROOT, '.gitignore'), path.join(project, '.gitignore'));

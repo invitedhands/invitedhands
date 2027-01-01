@@ -17,8 +17,10 @@ const BEGIN = /^Continue\. Nothing starts/;
 
 /** A person on Linux who started the page with a command. Only there the login of `gh` is used. */
 async function byCommand(t: TestContext, person: Person, byPerson = true, over: Partial<Deps> = {}) {
-  const deps = { ...person.deps(), platform: 'linux' as const, ...over };
-  const page = await openPage(new Context(deps), undefined, undefined, byPerson);
+  const { platform = 'linux', ...rest } = over;
+  const ctx = new Context({ ...person.deps(), ...rest });
+  ctx.deps.platform = platform;
+  const page = await openPage(ctx, undefined, undefined, byPerson);
   t.after(() => page.close());
   return { page, browser: await Browser.open(page.freshLink()) };
 }

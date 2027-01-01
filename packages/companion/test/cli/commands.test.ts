@@ -55,7 +55,7 @@ test('a report of a mistake can say which version it was', async (t) => {
   for (const args of ['--version', '-v', 'version'])
     assert.deepEqual(await piped(person, args), { code: 0, text: `invitedhands ${version}\n` });
   assert.match((await piped(person, 'help')).text, /invitedhands --version/);
-  const here = `version ${version}, on linux ${process.arch}`;
+  const here = `version ${version}, on ${process.platform} ${process.arch}`;
   assert.match((await piped(person, 'doctor', '--offline')).text, new RegExp(`^OK: InvitedHands: ${here}\n`));
   assert.ok((await piped(person, 'doctor', '--offline', '--json')).text.includes(here));
   assert.ok(!existsSync(person.paths.configDir) && !existsSync(person.paths.stateDir), 'nothing is written');

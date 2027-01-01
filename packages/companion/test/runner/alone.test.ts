@@ -132,7 +132,10 @@ test('Claude Code works without a person with a known login, and with a key only
 test('without a person, a warning about the allowance ends the job, whatever the person chose for themselves', async (t) => {
   const events = [{ type: 'rate_limit_event', rate_limit_info: { status: 'allowed_warning' } }];
   const work = async (attended: boolean): Promise<Outcome> => {
-    const { executable } = installFake(tempDir(t), 'claude', { events });
+    // Without a person the assistant must be ended. Windows takes a moment for that, in which a quick one could still
+    // hand in an answer, and that would count. So that one hands in nothing.
+    const fake: FakeConfig = attended ? { events } : { events, behaviour: 'hang' };
+    const { executable } = installFake(tempDir(t), 'claude', fake);
     const adapter = createClaudeCodeAdapter({ test_executable: executable, ignore_allowance_warning: true });
     return runReview(t, { role: 'correctness', adapter, options: { attended, config: withPlan(true) } });
   };

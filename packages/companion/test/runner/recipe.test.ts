@@ -32,7 +32,7 @@ test('the published recipe folder is current: node packages/companion/src/runner
   const root = join(RECIPES, name);
   const present = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
-    .map((entry) => relative(root, join(entry.parentPath, entry.name)));
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
   assert.deepEqual(present.sort(), [...files.keys()].sort());
   for (const [path, text] of files) assert.equal(readFileSync(join(root, path), 'utf8'), text, path);
 });

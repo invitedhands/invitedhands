@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { Context, type Deps } from '../../src/context.ts';
 import { openToRead } from '../../src/flow/to-read.ts';
 import { MODERN } from '../../src/mcp/server.ts';
+import { NO_MODES } from '../system.ts';
 import {
   afterReading,
   content,
@@ -209,7 +210,11 @@ test('a result is sent only after a second yes, and can be read in full first', 
   const { world, person } = await reviewWaiting(t);
   const opened: { file: string; text: string; mode: number }[] = [];
   const openText = async (file: string): Promise<boolean> =>
-    opened.push({ file, text: readFileSync(file, 'utf8'), mode: statSync(file).mode & 0o077 }) > 0;
+    opened.push({
+      file,
+      text: readFileSync(file, 'utf8'),
+      mode: NO_MODES ? 0 : statSync(file).mode & 0o077,
+    }) > 0;
   const program = new Program(person, { deps: { openText } });
   program.answers.push(/Yes, start/, /show exactly what would be sent/, /No, throw/);
   const reply = await program.call('next_session');

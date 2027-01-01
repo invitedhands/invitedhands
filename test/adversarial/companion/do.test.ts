@@ -51,8 +51,9 @@ test('a job is only ever shown and uploaded as one of the project that it is for
     return { ...rest, out: given.join() === args.join() ? out : out.replaceAll(repository, 'octo/other') };
   };
   // Opened by a command of the person on Linux, the only case in which the page uses `gh`.
-  const deps = { ...world.person.deps(undefined, { gh }), platform: 'linux' as const };
-  const page = await openPage(new Context(deps), undefined, undefined, true);
+  const ctx = new Context(world.person.deps(undefined, { gh }));
+  ctx.deps.platform = 'linux';
+  const page = await openPage(ctx, undefined, undefined, true);
   t.after(() => page.close());
   const browser = await Browser.open(page.freshLink());
   const begin = async (project: string, what: string): Promise<void> => {

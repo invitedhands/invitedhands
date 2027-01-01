@@ -11,7 +11,10 @@ import { parseArgs } from 'node:util';
 
 /** These change something for their whole process before they load our code. */
 const NEVER_SHARED = ['packages/companion/test/cli/local-time.test.ts'];
-const TOGETHER = 12;
+const WINDOWS = process.platform === 'win32';
+const TOGETHER = WINDOWS ? 6 : 12;
+const TEST_TIMEOUT = WINDOWS ? 300_000 : 120_000;
+const GROUP_MINUTES = WINDOWS ? 12 : 5;
 const IN_MEMORY = '/dev/shm';
 /** Many times what the tests ever have there. */
 const ROOM = 2 ** 30;
@@ -80,7 +83,7 @@ function runGroup(files, env) {
   return new Promise((resolve) => {
     const child = spawn(
       process.execPath,
-      ['--test', '--test-isolation=none', '--test-timeout=120000', '--test-reporter=spec', ...files],
+      ['--test', '--test-isolation=none', `--test-timeout=${TEST_TIMEOUT}`, '--test-reporter=spec', ...files],
       { env, stdio: ['ignore', 'pipe', 'pipe'] },
     );
     let said = '';
@@ -89,12 +92,11 @@ function runGroup(files, env) {
     child.stderr.setEncoding('utf8').on('data', (text) => (said += text));
     child.on('error', (error) => (said += String(error)));
     // If a child process leaks an open handle after a test finishes, Node's per-test timeout won't kill the process.
-    const minutes = process.platform === 'win32' ? 10 : 5;
     const limit = setTimeout(() => {
       timedOut = true;
-      said += `\n[run-tests.mjs] group timed out after ${minutes} minutes: ${files.join(', ')}\n`;
+      said += `\n[run-tests.mjs] group timed out after ${GROUP_MINUTES} minutes: ${files.join(', ')}\n`;
       child.kill('SIGKILL');
-    }, minutes * 60_000);
+    }, GROUP_MINUTES * 60_000);
     child.on('close', (code) => {
       clearTimeout(limit);
       const passed = Number(/^ℹ pass (\d+)$/m.exec(said)?.[1] ?? 0);

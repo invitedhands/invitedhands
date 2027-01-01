@@ -208,7 +208,7 @@ test('two different lines for one day stop everything, until the person goes on 
   assert.equal(store.lines().length, 2, 'what this computer knew stays');
   const { first: said } = await howItGoes(new Context(person.deps()));
   assert.match(said.join(' '), /two different versions/);
-  const proof = `${recordFolder(person.paths)}/two-versions.json`;
+  const proof = path.join(recordFolder(person.paths), 'two-versions.json');
   assert.ok(text.includes(`nothing in it is about you: ${proof}`));
   assert.equal(JSON.parse(readFileSync(proof, 'utf8')).length, 2);
 

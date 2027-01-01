@@ -1,6 +1,8 @@
 import { type ChildProcess, spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path/win32';
 import { HERE, partOfWindows, windowsFolder } from './computer.ts';
+import { bareEnvironment } from './environment.ts';
 
 /**
  * Everything that `processes.ts` can reach. Volunteers may change that file but not this one, so whatever starts or ends
@@ -49,11 +51,7 @@ const start: Start = (file, args) => {
   const cwd = windows ? windowsFolder(HERE) : '/';
   const env = windows
     ? {
-        SYSTEMROOT: cwd,
-        WINDIR: cwd,
-        SystemDrive: cwd.slice(0, 2),
-        ComSpec: `${cwd}\\System32\\cmd.exe`,
-        PATH: `${cwd}\\System32;${cwd}\\System32\\Wbem;${cwd}\\System32\\WindowsPowerShell\\v1.0`,
+        ...bareEnvironment(join(cwd, 'nonexistent'), HERE),
         PSModulePath: `${cwd}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
       }
     : {};
@@ -62,7 +60,7 @@ const start: Start = (file, args) => {
     env,
     stdio: ['ignore', 'pipe', 'ignore'],
     windowsHide: true,
-    timeout: 20_000,
+    timeout: 30_000,
     maxBuffer: 64 * 1024 * 1024,
   });
   return status === 0 ? stdout.toString('utf8') : null;

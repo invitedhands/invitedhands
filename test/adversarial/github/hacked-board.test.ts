@@ -8,7 +8,7 @@ import {
   generateKey,
   POLICY_PATH,
 } from '@invitedhands/protocol';
-import { type KeptLine, nextLine, recordDay, signLine } from '@invitedhands/protocol/record';
+import { type KeptLine, nextLine, signLine } from '@invitedhands/protocol/record';
 import {
   BASE,
   BOARD,
@@ -31,7 +31,8 @@ import {
 
 const board = (await generateKey()).key;
 const RULES = 'quality: {independent_reviews: 3, trusted_reviewers: [the-maintainer]}\n';
-const THIS_YEAR = `${recordDay(Date.now()).slice(0, 4)}.jsonl`;
+const RECORD_YEAR = '2026';
+const RECORD_FILE = `${RECORD_YEAR}.jsonl`;
 const START = 'version: 1\nenabled: true\ntasks: {types: [documentation]}\n';
 /** A commit that somebody made in their own copy. GitHub shows it below the name of the project as well. */
 const COPY = 'd'.repeat(40);
@@ -148,8 +149,8 @@ async function check(evidence: Evidence, told: Told = {}): Promise<PullCheckResu
     fetch: (async (address: string, init?: RequestInit) => {
       const { host, pathname, searchParams } = new URL(address);
       if (host === 'raw.githubusercontent.com')
-        return new Response(pathname.endsWith(`/${THIS_YEAR}`) ? told.published : null, {
-          status: pathname.endsWith(`/${THIS_YEAR}`) ? 200 : 404,
+        return new Response(pathname.endsWith(`/${RECORD_FILE}`) ? told.published : null, {
+          status: pathname.endsWith(`/${RECORD_FILE}`) ? 200 : 404,
         });
       const found = answer(pathname, searchParams.get('ref')) as { content?: string } | null;
       const raw = new Headers(init?.headers).get('accept')?.includes('raw') && found?.content;
@@ -287,7 +288,7 @@ test('a report about a merged pull request does not leave out its first commits'
 async function threeLines(key = board, of = '012'): Promise<[KeptLine, KeptLine, KeptLine]> {
   const lines: KeptLine[] = [];
   for (const [n, sign] of [...of].entries()) {
-    const day = `${THIS_YEAR.slice(0, 4)}-01-0${n + 1}`;
+    const day = `${RECORD_YEAR}-01-0${n + 1}`;
     lines.push(await signLine(key, nextLine(lines.at(-1) ?? null, day, `sha256:${sign.repeat(64)}`)));
   }
   return lines as [KeptLine, KeptLine, KeptLine];
