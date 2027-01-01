@@ -271,8 +271,8 @@ test('an objection whose author was blocked asks for another last look, without 
   const work = await w.mustClaim(maya, ['final'], PICK);
   w.github.outage = 'down';
   await w.submitReview(maya, work, { verdict: 'fail' });
-  await w.admin({ action: 'revoke_owner', login: 'maya' });
   w.github.outage = null;
+  await w.admin({ action: 'revoke_owner', login: 'maya' });
   await w.review(noor, 'final');
   // Two people are on the list. Both looks that the gate asks for now can only come from people who still take part.
   assert.equal(w.state(task), 'independent_review');

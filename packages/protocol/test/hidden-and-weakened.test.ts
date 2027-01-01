@@ -264,3 +264,24 @@ test('the body of a private key is found without its first line', async () => {
     assert.equal(found.status, expected, body);
   }
 });
+
+test('a marker that moves between tests named by a table or in Ruby is found', async () => {
+  for (const [path, open, close] of [
+    ['test/a.test.js', (name: string) => `it.each([1, 2])('${name}', (n) => {`, '});'],
+    [
+      'test/a.test.js',
+      (name: string) => ['test.each`', '  a', `  $\{1}`, `\`('${name}', () => {`].join('\n'),
+      '});',
+    ],
+    ['spec/a_spec.rb', (name: string) => `it "${name}" do`, 'end'],
+  ] as const) {
+    const marker = path.endsWith('.rb') ? '  skip "later"' : '  this.skip();';
+    const file = (first: string[], second: string[]): string =>
+      [open('one'), ...first, '  check(1)', close, open('two'), ...second, '  check(2)', close, ''].join(
+        '\n',
+      );
+    assert.match(await weakened(file([marker], []), file([], [marker]), path), /skip/, path);
+    const edited = file([marker], []).replace('check(1)', 'check(3)');
+    assert.equal(await weakened(file([marker], []), edited, path), '', `control: ${path}`);
+  }
+});

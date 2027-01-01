@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { digestOf, type Evidence, generateKey, toldIn } from '@invitedhands/protocol';
-import { type Confirmation, confirmSigners, notVolunteers } from '../src/confirm.ts';
+import { type Confirmation, type ConfirmOptions, confirmSigners, notVolunteers } from '../src/confirm.ts';
 import {
   BOARD,
   bundleOf,
   certified,
   DECIDED,
+  HEAD,
   type Pages,
   pages,
   signer,
@@ -40,6 +41,8 @@ interface Case {
   labelled?: { by: string; days: number; app?: object; name?: string } | null;
   opened?: { by: string; days: number };
   change?: (github: Pages) => void;
+  /** For a task about a pull request: what GitHub shows about it. */
+  pull?: ConfirmOptions['pull'] | 'not shown';
 }
 async function confirm({
   by = 'maintainer',
@@ -54,8 +57,13 @@ async function confirm({
   labelled = { by: 'maintainer', days: 8 },
   opened = { by: 'reporter', days: 30 },
   change = () => {},
+  pull,
 }: Case = {}): Promise<Confirmation> {
-  const task = await taskFor({ own_checks: { from: DECIDED - DAY, people } }, rules);
+  const about = pull && {
+    type: 'pull_request' as const,
+    pull_request: { head_commit: HEAD, author: 'dana' },
+  };
+  const task = await taskFor({ own_checks: { from: DECIDED - DAY, people }, ...about }, rules);
   task.policy.tasks.approvers = approvers;
   task.policy_digest = await digestOf(task.policy);
   const [author, reviewer, other] = [await signer('dana'), await signer(by), await signer(second)];
@@ -97,7 +105,8 @@ async function confirm({
   );
   change(github);
   const ask = async (path: string): Promise<unknown> => github.get(path) ?? null;
-  return confirmSigners(evidence, { board: BOARD, gone_counts: false, until: DECIDED, ask });
+  const shown = pull === 'not shown' ? undefined : pull;
+  return confirmSigners(evidence, { board: BOARD, gone_counts: false, until: DECIDED, ask, pull: shown });
 }
 const earlierBy = (writers: string[]): Evidence['earlier'] => ({
   versions: writers.length,
@@ -296,5 +305,31 @@ test('what GitHub does not show is not confirmed', async () => {
   for (const page of [ISSUE, `${ISSUE}/events?per_page=100&page=1`]) {
     const { result, problems } = await confirm({ change: (github) => void github.delete(page) });
     assert.deepEqual([result, problems], ['unconfirmed', ['GitHub does not show who asked for this work']]);
+  }
+});
+
+test('only a pull request that the policy itself asks about needs no label', async () => {
+  const standing = (mode: string) => `checks: {pull_requests: ${mode}}\n`;
+  const ask = (mode: string, pull: Case['pull']) =>
+    confirm({ by: 'org', rules: standing(mode), labelled: null, pull });
+  const outside = { draft: false, author_kind: 'outside' } as const;
+  const member = { draft: false, author_kind: 'member' } as const;
+  for (const [mode, pull] of [
+    ['outside', outside],
+    ['all', outside],
+    ['all', member],
+  ] as const)
+    assert.equal((await ask(mode, pull)).result, 'confirmed', `${mode} ${pull.author_kind}`);
+  for (const [name, mode, pull] of [
+    ['labelled only', 'labelled', outside],
+    ['a member', 'outside', member],
+    ['a bot', 'all', { draft: false, author_kind: 'bot' }],
+    ['a draft', 'all', { draft: true, author_kind: 'outside' }],
+    ['draft not shown', 'all', { author_kind: 'outside' }],
+    ['author not shown', 'all', { draft: false }],
+    ['nothing shown', 'all', 'not shown'],
+  ] as const) {
+    const { result, problems } = await ask(mode, pull);
+    assert.deepEqual([result, problems], ['unconfirmed', [LATE]], name);
   }
 });

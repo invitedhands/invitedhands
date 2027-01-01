@@ -198,7 +198,10 @@ function wrongSigners(
       notes,
       summary: DOES_NOT_FIT,
     });
-  if (!renamed || who.author !== null) return null;
+  if (who.author !== null) return null;
+  // Without the proof of the writer, the name in the certificate is all that ties the opener to the change.
+  const other = user !== null && user.login.toLowerCase() !== certificate.submitter_login.toLowerCase();
+  if (!renamed && !other) return null;
   const opened = `opened by ${user!.login}, not by ${certificate.submitter_login}`;
   return result('altered', [opened], head.sha);
 }

@@ -14,6 +14,7 @@ const PERSON = '__typename login ... on User { databaseId }';
 const EVENTS = `createdAt
       author { __typename login }
       labelEvents: timelineItems(last: 100, itemTypes: [LABELED_EVENT]) {
+        pageInfo { hasPreviousPage }
         nodes { __typename ... on LabeledEvent { createdAt label { name } actor { ${PERSON} } intent { intentId } } }
       }`;
 /** The same for both, because their numbers come from one row. */
@@ -52,6 +53,7 @@ const Labelled = z
     createdAt: time,
     author: actor,
     labelEvents: z.object({
+      pageInfo: z.object({ hasPreviousPage: z.boolean() }),
       nodes: z.array(
         z.object({
           __typename: z.literal('LabeledEvent'),
@@ -88,6 +90,7 @@ export function toApprovalFacts(repository: unknown, asked: number): ApprovalFac
     project_id: databaseId,
     owner: person(owner)[0] ?? null,
     assignable: assignableUsers.nodes.flatMap(person),
+    labelled_truncated: issues.some((issue) => issue?.labelEvents.pageInfo.hasPreviousPage === true),
     labelled: issues.flatMap((issue) =>
       (issue?.labelEvents.nodes ?? []).flatMap((event) => {
         const by_template =

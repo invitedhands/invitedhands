@@ -293,6 +293,30 @@ test('a connected computer pays for a request before its body is read', async ()
   assert.equal((await send(alice, '{')).status, 400);
 });
 
+test('wrong signatures that arrive at the same time are limited like ones that arrive in turn', async () => {
+  const w = await World.create();
+  const handle = createHandler(w.service, { now: () => w.now, clientAddress: () => '192.0.2.9' });
+  const burst = () =>
+    Promise.all(
+      Array.from({ length: 60 }, async () => {
+        const answer = await handle(new Request(`${w.config.origin}/v1/devices/me`));
+        return answer.status;
+      }),
+    );
+  const got = await burst();
+  assert.equal(got.filter((status) => status === 401).length, 30);
+  assert.equal(got.filter((status) => status === 429).length, 30);
+
+  // A good signature gives its place back.
+  w.now += MINUTE;
+  const alice = await w.person('alice');
+  const good = createHandler(w.service, { now: () => w.now, clientAddress: () => '192.0.2.10' });
+  for (let i = 0; i < 60; i++) {
+    const request = await w.sign(alice.key, 'GET', '/v1/tasks/none');
+    assert.equal((await good(request)).status, 404);
+  }
+});
+
 test('an address is forgotten by the first maintenance after it no longer counts, whatever counted it', async (t) => {
   const seen = new Set<WindowLimiter>();
   const { add } = WindowLimiter.prototype;
@@ -316,7 +340,7 @@ test('an address is forgotten by the first maintenance after it no longer counts
   }
   await handle(await w.sign(null, 'POST', '/v1/repositories', REPO));
   await handle(await w.sign(key, 'POST', '/v1/devices', await w.enrolment('mallory', key)));
-  assert.equal(seen.size, 4, 'visitors, wrong signatures, new projects and proofs of an account');
+  assert.equal(seen.size, 5, 'visitors, signed and wrong signatures, new projects and proofs of an account');
   w.now += 10 * MINUTE;
   for (const limiter of seen) assert.ok(limiter.size > 0, 'control: nobody else came');
   await w.service.maintain();

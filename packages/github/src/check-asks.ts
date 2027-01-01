@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { CheckError } from './check-result.ts';
 import { type Confirmation, confirmSigners, NewerForm } from './confirm.ts';
 import { readCapped } from './http.ts';
+import { authorKind } from './parts.ts';
 import { findInRecord, type RecordPlace } from './record-line.ts';
 import { settingsFiles, settingsOf } from './settings.ts';
 
@@ -38,7 +39,9 @@ const PullSchema = z.object({
   body: z.string().nullable(),
   /** Set by GitHub. */
   created_at: z.iso.datetime().optional(),
-  user: z.object({ login: z.string(), id: z.int().optional() }).nullable(),
+  user: z.object({ login: z.string(), id: z.int().optional(), type: z.string().optional() }).nullable(),
+  draft: z.boolean().optional(),
+  author_association: z.string().optional(),
   /** While it can still be merged, every proof has to be there. One that is closed can be opened again. */
   merged: z.boolean().optional(),
   /**
@@ -123,10 +126,13 @@ const RULES_CHANGED =
   'the project has other rules now than when this pull request was opened, and it follows the older ones';
 const TOO_OLD = 'the evidence has a form that this version of the check does not know; try a newer one';
 
+/** The board sent something signed, and it does not hold up. Unlike no answer at all, that is never passed over. */
+export class InvalidAnswer extends CheckError {}
+
 /** An answer of the board that this version does not understand is no proof of anything. */
 export function evidenceIn(body: unknown): Evidence {
   const { success, data } = EvidenceSchema.safeParse(body);
-  if (!success) throw new CheckError(TOO_OLD);
+  if (!success) throw new InvalidAnswer(TOO_OLD);
   return data;
 }
 
@@ -137,6 +143,15 @@ const withoutSlash = (address: string): string => {
   let end = address.length;
   while (end > 0 && address[end - 1] === '/') end -= 1;
   return address.slice(0, end);
+};
+
+/** For comparing two ways to write one address: scheme and host in small letters, no default port, no last slash. */
+const comparable = (address: string): string => {
+  try {
+    return withoutSlash(new URL(address).href);
+  } catch {
+    return withoutSlash(address);
+  }
 };
 
 export class CheckAsks {
@@ -156,7 +171,7 @@ export class CheckAsks {
     this.repo = `${API}/repos/${target.owner}/${target.name}`;
     this.service = withoutSlash(options.board);
     const { record } = options;
-    this.record = record && withoutSlash(record.board) === this.service ? record : null;
+    this.record = record && comparable(record.board) === comparable(this.service) ? record : null;
   }
 
   private async get(
@@ -284,15 +299,23 @@ export class CheckAsks {
   /** Whether GitHub shows the accounts that signed. `recipes`: the approved setups, where a certificate names them. */
   confirm(
     evidence: Evidence,
-    { merged, created_at }: Pull,
+    { merged, created_at, draft, user, author_association }: Pull,
     recipes?: readonly string[],
   ): Promise<Confirmation> {
     const ask = (path: string): Promise<unknown> => this.look(path);
     // One that was there before was opened long before anybody could check it.
     const until = evidence.task.pull_request ? Date.now() : created_at ? Date.parse(created_at) : 0;
-    const about = { board: this.service, gone_counts: merged === true, until, ask, recipes };
+    const author_kind =
+      author_association === undefined
+        ? undefined
+        : authorKind({
+            author: user && { __typename: user.type ?? '', login: user.login },
+            authorAssociation: author_association,
+          });
+    const pull = { draft, author_kind };
+    const about = { board: this.service, gone_counts: merged === true, until, ask, recipes, pull };
     return confirmSigners(evidence, about).catch((error: unknown) => {
-      throw error instanceof NewerForm ? new CheckError(TOO_OLD) : error;
+      throw error instanceof NewerForm ? new InvalidAnswer(TOO_OLD) : error;
     });
   }
 
@@ -332,7 +355,7 @@ export class CheckAsks {
       async (envelope, key) =>
         (await isNewerCertificate(envelope, key)) || (await isNewerReport(envelope, key)) || null,
     );
-    if (isNewer) throw new CheckError(TOO_OLD);
+    if (isNewer) throw new InvalidAnswer(TOO_OLD);
     return null;
   }
 

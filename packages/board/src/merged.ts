@@ -10,6 +10,7 @@ import {
   objection,
   oneLine,
   type Policy,
+  PROTECTED_BARE_NAMES,
   type Predicate,
   type ReviewRole,
   shorten,
@@ -48,11 +49,12 @@ const NOT_A_NOTE = `names a flaw in a file that this change does not touch. Its 
 const NO_FILE = `names a flaw without a file. It could be in code that is merged already, and ${PUBLIC} name the file of this change that it is in`;
 
 /** What looks like a file in a text by an assistant. "e.g." does, too, and then a sentence is only seen by fewer people. */
+const BARE_NAMES: ReadonlySet<string> = new Set(PROTECTED_BARE_NAMES);
 const filesIn = (text: string): string[] =>
   text
     .split(/[\s,;()"'`]+/)
     .map((word) => word.replace(/(:\d+(-\d+)?)*[.:!?]*$/, ''))
-    .filter((word) => /[/\\]|\.\w/.test(word));
+    .filter((word) => /[/\\]|\.\w/.test(word) || BARE_NAMES.has(word));
 
 /**
  * Whether this is, or could be, about more than the change itself. "The other caller breaks" also names another file,

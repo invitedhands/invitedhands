@@ -63,7 +63,8 @@ for (const remark of [...result.objections, ...result.remarks])
     `- ${remark.what}. The reviewer wrote: ${quoted([placeOf(remark) ?? [], remark.text].flat().join(': '))}`,
   );
 if (result.done.length > 0) console.log(`- ${line(result.done.join(' '))}`);
-for (const problem of result.problems) console.log(`- ${line(problem)}`);
+for (const problem of result.problems)
+  console.log(`::${passed ? 'warning' : 'error'} title=AI contribution check::${line(problem)}`);
 // Nobody reads the log of a green check, so GitHub shows these next to it.
 for (const note of result.notes) console.log(`::warning title=Look at these files::${line(note)}`);
 if (result.head_commit) console.log(`Checked commit ${result.head_commit}`);

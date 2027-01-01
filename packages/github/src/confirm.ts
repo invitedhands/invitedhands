@@ -9,7 +9,7 @@ import {
 } from '@invitedhands/protocol';
 import { z } from 'zod';
 import { decideAgain, namedRecipes, type OpenedStatement, openEvidence } from './evidence.ts';
-import { ownProblems } from './own-people.ts';
+import { type AskedPull, ownProblems } from './own-people.ts';
 import { GistSchema, isProof, textOfGist } from './proof.ts';
 
 /**
@@ -203,11 +203,40 @@ const reasons = (signed: readonly Signed[]): string[] => [
   ),
 ];
 
-/** With the name of today, because every rule that names accounts means the ones that have the name now. */
+/**
+ * With the name of today, because every rule that names accounts means the ones that have the name now. Without a
+ * proof there is no name at all: the stand-in holds a colon, which no login and no name in a policy can. It goes by the
+ * signed account number, so that one account with two computers stays one, and by the computer where there is none.
+ */
 const asCounted = ({ statement, found }: Signed): CountedAttestation => ({
   ...statement,
-  by: found.state === 'confirmed' ? { ...statement.by, owner: found.login.toLowerCase() } : statement.by,
+  by:
+    found.state === 'confirmed'
+      ? { ...statement.by, owner: found.login.toLowerCase() }
+      : found.state === 'gone'
+        ? { ...statement.by, owner: `gone:${statement.item.proof?.account ?? statement.by.device_id}` }
+        : statement.by,
 });
+
+const isImplementer = ({ statement }: Signed): boolean => statement.assigned_role === 'implementer';
+/** Running the tests is no review. */
+const isReview = ({ statement }: Signed): boolean =>
+  statement.assigned_role !== 'implementer' && statement.assigned_role !== 'test_run';
+
+/**
+ * A stand-in name would make one account look like two: a review without proof by an account that is confirmed with
+ * another one, or a review by the account of the writer while one of the two has no proof.
+ */
+function countsTwice(one: Signed, all: readonly Signed[]): boolean {
+  if (isImplementer(one)) return false;
+  const account = one.statement.item.proof?.account;
+  return all.some(
+    (other) =>
+      other.statement.item.proof?.account === account &&
+      ((one.found.state === 'gone' && other.found.state === 'confirmed') ||
+        (isImplementer(other) && (one.found.state === 'gone' || other.found.state === 'gone'))),
+  );
+}
 
 /** One entry for each account, however often it signed. */
 const onePerAccount = (signed: readonly Signed[]): Signed[] => [
@@ -249,6 +278,8 @@ export interface ConfirmOptions {
    */
   until: number;
   ask: AskGitHub;
+  /** What GitHub shows about the pull request. Left out where there is none. */
+  pull?: AskedPull | undefined;
   /**
    * The setups that the board approved, from its signed certificate. Left out where there is none: then the setups that
    * the statements name are taken as given.
@@ -265,7 +296,7 @@ const NOTHING = { signers: null, reported: null, author: null, tested: false, ow
 
 export async function confirmSigners(
   evidence: Evidence,
-  { board, gone_counts, until, ask, recipes }: ConfirmOptions,
+  { board, gone_counts, until, ask, recipes, pull }: ConfirmOptions,
 ): Promise<Confirmation> {
   if (evidence.attestations.length > MOST_STATEMENTS) {
     const problems = [`there are more than ${MOST_STATEMENTS} statements, too many to look up`];
@@ -280,26 +311,51 @@ export async function confirmSigners(
   if (wrong.length > 0) return { result: 'misfit', problems: wrong, ...NOTHING };
   if (evidence.gate.decision !== 'qualified') return aboutObjections(signed);
 
-  const counts = ({ found }: Signed): boolean =>
-    found.state === 'confirmed' || (gone_counts && found.state === 'gone');
+  const counts = (one: Signed): boolean =>
+    (one.found.state === 'confirmed' || (gone_counts && one.found.state === 'gone')) &&
+    !countsTwice(one, signed);
   const counted = signed.filter(counts);
-  // A merged change keeps its result when somebody leaves, but not when GitHub confirms nobody at all.
-  if (!signed.some(({ found }) => found.state === 'confirmed'))
+  // A merged change keeps its result when somebody leaves, but not when GitHub confirms nobody at all, or no reviewer.
+  const confirmed = signed.filter(({ found }) => found.state === 'confirmed');
+  if (confirmed.length === 0 || (gone_counts && signed.some(isReview) && !confirmed.some(isReview)))
     return { result: 'unconfirmed', problems: reasons(signed), ...NOTHING };
   // Only the board knows which setups it approved, and a wrong one is no invented person.
   const gate = decideAgain(evidence, counted.map(asCounted), recipes ?? namedRecipes(opened));
   if (gate?.decision !== 'qualified' || gate.simulated)
-    return notQualified(gate, reasons(signed.filter((one) => !counts(one))));
-  const checks = gate.reviewers.filter(({ own }) => own);
+    // A proof that is gone takes away the name that a rule may ask for.
+    return notQualified(gate, reasons(signed.filter((one) => !counts(one) || one.found.state === 'gone')));
+  const reviewers = asTheBoardSays(evidence, gate.reviewers, counted);
+  const checks = reviewers.filter(({ own }) => own);
   const unclear = await ownProblems(
     evidence,
-    { checks, reviewers: gate.reviewers, late: checks.some(isLate) },
+    { checks, reviewers, late: checks.some(isLate) },
     until,
     ask,
+    pull,
   );
   if (unclear.length > 0)
     return { result: 'unconfirmed', problems: unclear, summary: OWN_UNCLEAR, ...NOTHING };
-  return whoDidIt(evidence, gate, { signed, counted });
+  return whoDidIt(evidence, { ...gate, reviewers }, { signed, counted });
+}
+
+/**
+ * Without its proof, a check that the board calls the project's own stays one. Its word can take trust away here, and
+ * never adds any.
+ */
+function asTheBoardSays(
+  { task }: Evidence,
+  reviewers: Gate['reviewers'],
+  counted: readonly Signed[],
+): Gate['reviewers'] {
+  const people = new Set(task.own_checks?.people.map((name) => name.toLowerCase()));
+  const theirs = new Set(
+    counted
+      .filter(
+        ({ statement, found }) => found.state === 'gone' && people.has(statement.item.owner.toLowerCase()),
+      )
+      .map((one) => asCounted(one).by.owner),
+  );
+  return reviewers.map((one) => (theirs.has(one.owner) ? { ...one, own: true as const } : one));
 }
 
 /** Somebody objected. It says who only when GitHub confirms every one of them. */

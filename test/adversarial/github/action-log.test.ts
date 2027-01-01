@@ -22,14 +22,14 @@ import {
 const board = (await generateKey()).key;
 
 /** The log for a pull request to which one of two reviewers objects like this. */
-async function logFor(t: TestContext, finding: Finding): Promise<string> {
+async function logFor(t: TestContext, finding: Finding, changed = false): Promise<string> {
   const [ann, bob] = (await team('ann', 'bob')).slice(1);
   const pull_request = { head_commit: HEAD, author: 'dana' };
   const rules = 'checks: {}\n';
   const evidence = await reported(
     board,
     await bundleOf({
-      seats: [ann!, { ...bob!, signed: { verdict: 'fail', findings: [finding] } }],
+      seats: [ann!, changed ? bob! : { ...bob!, signed: { verdict: 'fail', findings: [finding] } }],
       task: await taskFor(
         {
           type: 'pull_request',
@@ -38,7 +38,7 @@ async function logFor(t: TestContext, finding: Finding): Promise<string> {
         },
         rules,
       ),
-      gate: { decision: 'changes_requested' },
+      gate: { decision: changed ? 'qualified' : 'changes_requested' },
     }),
     { pull_request: 5 },
   );
@@ -50,7 +50,7 @@ async function logFor(t: TestContext, finding: Finding): Promise<string> {
   writeFileSync(event, JSON.stringify({ pull_request: { number: 5, head: { ref: 'fix' } } }));
   writeFileSync(
     network,
-    `const github = ${JSON.stringify(github)}, evidence = ${JSON.stringify(evidence)};
+    `const github = ${JSON.stringify(github)}, evidence = ${JSON.stringify(changed ? { ...evidence, decided_at: 2 } : evidence)};
     globalThis.fetch = async (address) => {
       const { host, pathname } = new URL(address);
       const found = host === 'verify.example' ? evidence : github[pathname];
@@ -68,8 +68,8 @@ async function logFor(t: TestContext, finding: Finding): Promise<string> {
       },
     },
   );
-  assert.equal(status, 0, stderr);
-  assert.match(stdout, /Objections\. One of two reviews found a problem/, 'control');
+  assert.equal(status, changed ? 1 : 0, stderr);
+  if (!changed) assert.match(stdout, /Objections\. One of two reviews found a problem/, 'control');
   return stdout;
 }
 
@@ -81,4 +81,17 @@ test('a reviewer cannot put colours or hidden characters into the log, and their
   });
   assert.doesNotMatch(log.replaceAll('\n', ''), /[\p{Cc}\p{Cf}]/u);
   assert.match(log, /The reviewer wrote: "[^"]*, line 3: It sends the settings away\.\s*' Read on\."$/m);
+});
+
+test('a signed report that does not hold up fails the check, and the reason is shown next to it', async (t) => {
+  // Objections still stand when the rest cannot be read, so this report claims none.
+  const minor = {
+    severity: 'low',
+    category: 'other',
+    path: 'docs/a.md',
+    line: 1,
+    summary: 'Small.',
+  } as const;
+  const log = await logFor(t, minor, true);
+  assert.match(log, /^::error title=AI contribution check::/m);
 });

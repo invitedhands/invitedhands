@@ -337,3 +337,46 @@ test('each text and account is asked for once, and only a few at the same time',
   assert.equal(lookups.length, new Set(lookups).size);
   assert.ok(most <= 8, `${most} at once`);
 });
+
+test('a merged change needs at least one reviewer whom GitHub confirms, not only its writer', async () => {
+  const { result, problems } = await confirm(
+    {},
+    (github) => {
+      github.delete(gistPath(ann));
+      github.delete(gistPath(bob));
+    },
+    { gone_counts: true },
+  );
+  assert.deepEqual(
+    [result, problems],
+    [
+      'unconfirmed',
+      [
+        'the proof of `ann` is not at GitHub, or not any more',
+        'the proof of `bob` is not at GitHub, or not any more',
+      ],
+    ],
+  );
+});
+
+test('a proof that is gone never stands for an account that the policy names', async () => {
+  const task = await taskFor({}, 'quality: {trusted_reviewers: [cem]}\n');
+  const cem = await signer('cem');
+  const last = [...(await team('ann', 'bob')), { by: cem, role: 'final' as const }];
+  for (const remove of [gistPath, userPath]) {
+    const { result } = await confirm({ task, seats: last }, (github) => void github.delete(remove(cem)), {
+      gone_counts: true,
+    });
+    assert.equal(result, 'unconfirmed');
+  }
+});
+
+test('one account does not count twice because one of its proofs is gone', async () => {
+  const carol = await signer('carol');
+  const second = { ...carol, proof: { ...carol.proof, account: ann.proof.account } };
+  const made = await seats({}, {}, { by: second, says: { owner: 'carol' } });
+  const { result } = await confirm(made, (github) => void github.delete(gistPath(carol)), {
+    gone_counts: true,
+  });
+  assert.notEqual(result, 'confirmed');
+});

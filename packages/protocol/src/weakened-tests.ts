@@ -96,6 +96,12 @@ const SWITCHES_OFF: ReadonlySet<string> = new Set([
 const OWNERS = [
   /\b(?:it|test|specify|describe|context|suite)\b[^\n('"`]{0,40}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
   /\b(?:def|fn|func|function|fun|void)\s+(?<name>\w{1,200})/,
+  // A table of cases stands between the word and the name: `it.each([…])('name', …)`.
+  /\b(?:it|test|describe)(?:\s*\.\s*\w{1,20}){0,3}\s*\.\s*each\b[^\n]{0,300}?[)`]\s{0,20}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+  // The same when the table ends on a line of its own.
+  /^\s{0,40}[\]}`]\s{0,10}\)\s{0,10}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+  // Ruby: `it "name" do`.
+  /^\s*(?:RSpec\.)?[xf]?(?:it|test|specify|example|scenario|describe|context|feature)\s+(['"])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1[^\n]{0,200}?(?:\bdo\b|\{)/,
 ];
 /** A line of this kind belongs to the test that follows it. */
 const ABOVE_ITS_TEST = /^\s*(?:@|#\[|\[)/;
@@ -164,7 +170,7 @@ function marksIn(sides: readonly Side[], rule: Weakening): Mark[] {
 
 /**
  * Whether a marker stands somewhere new, although there are no more of them than before. It is the old one when it
- * belongs to the same test, or when it stays in its block and the lines do not tell which test that is.
+ * belongs to the same test, or when it stays in its block and the lines did not tell which test it belonged to.
  */
 function movedMark(removed: readonly Side[], added: readonly Side[], rule: Weakening): boolean {
   const open = marksIn(added, rule);
@@ -181,24 +187,17 @@ function movedMark(removed: readonly Side[], added: readonly Side[], rule: Weake
     if (old) taken.add(old);
     return !old;
   });
-  const inBlock = new Map<string, { named: number; unnamed: number }>();
-  for (const old of before) {
-    if (taken.has(old)) continue;
-    const key = JSON.stringify([old.text, old.hunk]);
-    const count = inBlock.get(key) ?? { named: 0, unnamed: 0 };
-    count[old.owner === null ? 'unnamed' : 'named']++;
-    inBlock.set(key, count);
-  }
-  // Those with a name can only take one without, so they come first.
-  return [...rest.filter(({ owner }) => owner !== null), ...rest.filter(({ owner }) => owner === null)].some(
-    (now) => {
-      const count = inBlock.get(JSON.stringify([now.text, now.hunk]));
-      if (count && count.unnamed > 0) count.unnamed--;
-      else if (count && now.owner === null && count.named > 0) count.named--;
-      else return true;
-      return false;
-    },
-  );
+  // Only one whose test is not known can be any other one in the same block.
+  const unnamed = new Map<string, number>();
+  const blockOf = ({ text, hunk }: Mark): string => JSON.stringify([text, hunk]);
+  for (const old of before)
+    if (!taken.has(old) && old.owner === null)
+      unnamed.set(blockOf(old), (unnamed.get(blockOf(old)) ?? 0) + 1);
+  return rest.some((now) => {
+    const left = unnamed.get(blockOf(now)) ?? 0;
+    unnamed.set(blockOf(now), left - 1);
+    return left <= 0;
+  });
 }
 
 /** Comments that begin a line. A test inside one no longer runs. What stands behind the end of one is code again. */

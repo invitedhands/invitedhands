@@ -54,15 +54,32 @@ const IMPROVEMENT_LABELS: ReadonlySet<string> = new Set([
   ...['improvement', 'enhancement', 'feature', 'refactor', 'refactoring', 'performance', 'cleanup'],
 ]);
 
-/** Words stay the same when a line breaks between them, or when they are written in another width. */
+/** Cyrillic and Greek letters that look like these Latin ones. */
+const LOOK_ALIKE: Readonly<Record<string, string>> = Object.fromEntries(
+  [
+    ['\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501', 'aeopcyxijsd'],
+    ['\u0410\u0415\u041e\u0420\u0421\u0423\u0425\u0406\u0408\u0405\u0500', 'AEOPCYXIJSD'],
+    ['\u03b1\u03b5\u03b9\u03ba\u03bc\u03bd\u03bf\u03c1\u03c4\u03c7', 'aeikuvoptx'],
+    ['\u0391\u0395\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7', 'AEIKMNOPTX'],
+  ].flatMap(([letters, latin]) => [...letters!].map((letter, at) => [letter, latin![at]!])),
+);
+const LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join('')}]`, 'g');
+const ENTITY = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi;
+
+/** Words stay the same when a line breaks between them, or when they are written in another width or alphabet. */
 export function looksSensitive(text: string): boolean {
   const plain = text
     .normalize('NFKC')
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+    .replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]!)
     .replace(/<br\s*\/?>|\\(?=\r?\n)/gi, ' ')
     .replace(/\s+/g, ' ');
   // Both, because a name such as CVE-2026-1 needs its hyphens and "security-hole" must lose its.
-  return SENSITIVE.test(plain) || SENSITIVE.test(plain.replace(/\p{Pd}+/gu, ' ').replace(/ +/g, ' '));
+  const spaced = plain
+    .replace(ENTITY, ' ')
+    .replace(/[\p{Pd}/_.:,;|\\]+/gu, ' ')
+    .replace(/\s+/g, ' ');
+  return SENSITIVE.test(plain) || SENSITIVE.test(spaced);
 }
 
 /** Entities and markup can hide characters and words from a check of the raw text, so both forms are read. */

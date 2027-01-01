@@ -509,6 +509,7 @@ export class FakeGitHub implements GitHubReader {
       labelled: label_events.flatMap(({ label, actor }) =>
         actor === null ? [] : [{ label, by: account(actor) }],
       ),
+      labelled_truncated: false,
     };
   }
 
