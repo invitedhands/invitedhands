@@ -34,9 +34,14 @@ test('the usage lines and examples in the help are complete too', () => {
 
 test('whoever only uses the program is not told to load what its developers need', () => {
   for (const file of ['README.md', 'docs/guides/supporters.md']) {
-    const lines = readFileSync(ROOT + file, 'utf8').match(/npm ci\b[^`\n]*/g) ?? [];
-    assert.ok(lines.length > 0, file);
+    const text = readFileSync(ROOT + file, 'utf8');
+    const lines = text.match(/npm ci\b[^`\n]*/g) ?? [];
+    // The demo runs from a clone. The guide for volunteers installs the package from npm.
+    if (file === 'README.md') assert.ok(lines.length > 0, file);
     for (const line of lines) assert.match(line, / --omit=dev$/, `${file}: 350 MB more`);
+    const installs = text.match(/npm install\b[^`\n]*/g) ?? [];
+    if (file !== 'README.md') assert.ok(installs.length > 0, file);
+    for (const line of installs) assert.match(line, / --ignore-scripts\b/, `${file}: runs install scripts`);
   }
 });
 

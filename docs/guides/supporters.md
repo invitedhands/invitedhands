@@ -4,7 +4,7 @@ Do you pay for Claude, and use a program that other people make for free? Your C
 
 **Does my AI plan allow this?** You use your own login, on your own computer, and you approve each job. No account or key is shared. Your provider's rules apply to what your assistant does; for Claude Code, read [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance). A provider's terms can restrict unattended or automated use, so check yours before you let anything run without you. We cannot promise what your provider allows.
 
-> **Not for real yet.** The noticeboard, which hands out the work, is not public. With a real account, Claude has only done trial jobs on test material of our own, never a job from a public noticeboard. Until then, [try it with made-up projects](../../README.md#see-it-work).
+> **This is an alpha.** The public noticeboard, which hands out the work, is live at `https://board.invitedhands.org`, and the program is on npm as `@invitedhands/companion`. With a real account, Claude has only done trial jobs on test material of our own, never a job from a public noticeboard. You can [try it with made-up projects](../../README.md#see-it-work) first.
 
 - **What it does:** somebody has written a change for such a program. Your Claude reads it on your computer and says what is wrong with it. The people who make the program decide.
 - **What it takes:** a part of your own AI plan. You say how much at most, and you are asked before each job. By default the program stops when your plan allowance is nearly used up, and it never goes on with paid credits.
@@ -18,31 +18,17 @@ For now, you set it up by typing a few lines in a terminal. The steps are below.
 
 1. Install [Node.js](https://nodejs.org) 24.11 or newer, [Git](https://git-scm.com) and [Claude Code](https://code.claude.com).
 2. Open a terminal, which is a window in which you type commands. On Windows it is called PowerShell.
-3. Type these lines, one after the other. They fetch the program, because it is not published to npm yet:
+3. Type this line. It fetches the program from npm:
 
    ```sh
-   git clone https://github.com/invitedhands/invitedhands
-   cd invitedhands
-   npm ci --ignore-scripts --omit=dev
+   npm install -g @invitedhands/companion --ignore-scripts
    ```
 
-   `--omit=dev` skips 350 MB that only the developers of this program need.
-
-   If PowerShell answers that running scripts is disabled on this system, type `npm.cmd` instead of `npm`.
-
-4. Give the program a short name:
-
-   ```sh
-   alias invitedhands="node $PWD/packages/companion/src/cli.ts"
-   ```
-
-   On Windows: `$ih = "$PWD\packages\companion\src\cli.ts"; function invitedhands { node $ih @args }`
-
-The short name counts only in this window. In a new one, type `cd invitedhands` and the last line again.
+   If PowerShell answers that running scripts is disabled on this system, type `npm.cmd` instead of `npm`, and later `invitedhands.cmd` instead of `invitedhands`.
 
 ## Set it up safely
 
-- Take the program only from this repository, never from a link in an issue, a comment or a mail. It never asks volunteers for a password or a token.
+- Take the program only from npm, as `@invitedhands/companion`, or from this repository, never from a link in an issue, a comment or a mail. It never asks volunteers for a password or a token.
 - Say yes to running tests only if you want to help with that. Only then does code of a project run on your computer, in a closed box without a network. No box is perfectly tight, so leave tests off on a computer with data that must never get out.
 - If your AI plan charges for extra use, set a limit at your provider too. Ours is an estimate.
 - On a computer or with an AI plan of your employer, ask there first.
@@ -206,14 +192,11 @@ GitHub mails you every comment on your pull request, and anybody can write one. 
 
 ## Update
 
-In the folder of the program:
-
 ```sh
-git pull
-npm ci --ignore-scripts --omit=dev
+npm install -g @invitedhands/companion --ignore-scripts
 ```
 
-Your settings stay, because they are in [another folder](privacy.md#what-is-saved-on-your-computer). As soon as versions are published, `invitedhands status` says when yours must not be used any more.
+Your settings stay, because they are in [another folder](privacy.md#what-is-saved-on-your-computer). `invitedhands status` says when yours must not be used any more.
 
 ## Remove it
 
@@ -226,6 +209,6 @@ It shows the exact list of what it removes first, and asks. If this computer is 
 - `invitedhands disconnect` disconnects, and deletes this computer and its data at the board. A few things stay there for a time, [this list](what-the-board-keeps.md) says which. If a change that you wrote is still open, its verification code stops working, so better wait until it is merged or closed. If it is still in review, your account gets nothing to write for 30 days, also when you connect again. You can review then. Keep your gist until the change is merged or closed. If you connected more computers, it asks about them too.
 - `invitedhands history --delete` shows what would go, asks, and deletes the list of your jobs and the texts that were sent. In a script, add `--yes`. The times of the last seven days stay, without project names, so that your weekly limit still holds.
 
-This stays until you remove it yourself: the folder with the program, the line or the plugin that you added to your assistant, and the gist. For Claude Code, the line goes away with `claude mcp remove --scope user invitedhands`. What is public at GitHub stays as well.
+This stays until you remove it yourself: the program (`npm uninstall -g @invitedhands/companion`), the line or the plugin that you added to your assistant, and the gist. For Claude Code, the line goes away with `claude mcp remove --scope user invitedhands`. What is public at GitHub stays as well.
 
 What leaves your computer and when: [privacy](privacy.md).

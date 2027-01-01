@@ -24,7 +24,7 @@ Think of a helper in an empty room. Papers of the project come in through one sl
 **Three dangers remain, and none of them is the AI:**
 
 1. **Somebody writes to you.** This is the easiest trick of all. The pull request carries your name, so GitHub mails you every comment on it. One could say "please run this command to confirm your contribution". **We never write to you to make you run a command, install something, sign in somewhere or send a code. You never have to do any of that, whoever asks.** You do not have to answer comments at all.
-2. **Our own program is attacked.** Like every program that you install, it can do on your computer whatever you can do. A false version of it would get past all of the above. That is the worst case, and so we guard it most: no version installs itself, and you can compare each one with the public source. Later each one also carries a signature with a key that is not kept at GitHub. Today nothing has been signed or published, and one person holds everything that is needed for it.
+2. **Our own program is attacked.** Like every program that you install, it can do on your computer whatever you can do. A false version of it would get past all of the above. That is the worst case, and so we guard it most: an update takes only a signed version, after seven days, and you can compare each one with the public source. Each one also carries a signature with a key that is not kept at GitHub. Today one person holds everything that is needed to publish one.
 3. **A mistake that nobody knows yet,** in our program, in the program of your AI, or in the closed box. Every lock can have one. That is why there are several behind each other, and one switch that stops the work for everybody.
 
 **What can go wrong without harm to your computer:** a bad change goes out under your name. Its first line says that AI did every step and that nobody read it. And a project could ask your AI for something forbidden, which its maker might hold against your account. After the first refusal your computer takes no more work from that project.
@@ -177,7 +177,7 @@ A maintainer can split an issue into parts and set their order. Later, volunteer
 | **Compromise of an app or OAuth login** | We have neither. The board's GitHub token has no permissions | design | An attacker who has it can use up its request limit |
 | **Denial of service** | Limits on size, rate and leases; everything expires; nothing is released when unsure | `constants.ts`; board | One object serves everyone, and the free plan has a daily limit. An attack stops the service, but it releases nothing |
 | **Abuse of a donor's plan** | Limits on jobs and time are enforced on the donor's computer. A job that the provider refused goes to nobody else, and that project is off this computer | companion, `given-back.ts` | The money limit is an estimate. A maintainer can approve useless work, or work that the provider forbids: the first volunteer still meets it |
-| **Compromised installer or update** | Two runtime dependencies, exact versions, no install scripts. Updates by themselves are switched off. When they are on, a version needs a signature that GitHub does not have, and seven days | repository settings; `program/lines.ts`, `update.ts` | The worst case. See [what has to be true of releases](#if-our-service-or-our-program-is-hacked) |
+| **Compromised installer or update** | Two runtime dependencies, exact versions, no install scripts. An update by itself needs a signature that GitHub does not have, and waits seven days | repository settings; `program/lines.ts`, `update.ts` | The worst case. See [what has to be true of releases](#if-our-service-or-our-program-is-hacked) |
 | **Requests to internal addresses** | Fixed hosts; redirects are not followed when reading. Downloads for the tests go through a network from which only the proxy can be reached | `graphql.ts`, `check.ts`, `fork.ts`; sandbox (tested) | – |
 | **A project brings its own programs** | Programs are started by their full path and never through a shell. On Windows, where the current folder comes first, that search is switched off, and programs and shortcuts are left out of the folders for agents and people | `platform/programs.ts`, `platform/environment.ts`, `agent-files.ts` (tested on Linux) | Not tried on a real Windows computer |
 
@@ -212,7 +212,7 @@ Whoever takes over a maintainer's account controls everything in the first colum
 
 ### When the maintainer lets their own AI work
 
-This part (`do`) is built and switched off. An attacker who has only the maintainer's GitHub account can write issues for this AI and put labels on them. They cannot get anything out of the computer, because the AI has no commands and no network, and nothing goes up without a yes at the computer to the whole change.
+This part (`do`) is on. An attacker who has only the maintainer's GitHub account can write issues for this AI and put labels on them. They cannot get anything out of the computer, because the AI has no commands and no network, and nothing goes up without a yes at the computer to the whole change.
 
 They can also rewrite the project, so that the AI builds on it. The maintainer's computer remembers the main branch and its last commit, and asks "Was this you?" when that history is gone or another branch is the main one. It does not notice commits that are only added, or anything from before the first use.
 
@@ -245,15 +245,15 @@ It cannot open files, start programs, sign for somebody else's device or write t
 
 **A release of our program** can do everything that the person can do. No lock on that computer helps. What has to be true of our releases:
 
-1. **No update installs itself today.** The program can do it, and that is switched off until two keys are made. Then it takes only a version that was signed with a key that GitHub does not have, and makes it on this computer from the public source. It never starts "the newest version" of anything, and plugins name an exact version.
+1. **An update installs itself only if it is signed.** The program takes only a version that was signed with a key that GitHub does not have, and makes it on this computer from the public source. It never starts "the newest version" of anything, and plugins name an exact version.
 2. **No stored key can publish.** A person publishes each version by hand and confirms it at npm with a second factor, which is not on the computer with our signing key. Once the package exists, npm is told to [refuse tokens](https://docs.npmjs.com/requiring-2fa-for-package-publishing-and-settings-modification), and no workflow may publish there. So a stolen GitHub account gives no way to npm. The price: npm shows no proof of origin for our package. Point 4 takes its place.
 3. **A stolen GitHub account is not enough.** Each version needs a signature with a key that GitHub does not have. A second key on paper is for the day when the first one is lost or stolen. Both belong to one person, so this keeps out an attacker and not yet that person. Later, reviews from outside do.
-4. **Everybody can check** that a package was built from the public source. Our own updates do it before they install, once they are switched on.
+4. **Everybody can check** that a package was built from the public source. Our own updates do it before they install.
 5. **A new version waits seven days,** counted by each computer from the moment when it saw it, so that others notice a bad one first. An urgent repair waits as well.
 6. **A hole is closed by ending the old version.** One signed line does that, and within about an hour no volunteer work starts with it any more. Warnings go on. Our service can neither sign such a line nor a version.
 7. As few foreign packages as possible, with exact versions and without install scripts. Today there are two.
 
-Built today: 1, 3, 5, 6 and 7, but no key exists, and nothing has been signed or published yet. 2 begins with the first version. One person publishes with their own login, so it keeps out an attacker and not that person. For 4 there is a command with which everybody can compare a package with the source.
+Built today: 1, 3, 5, 6 and 7. The two keys exist, and version 0.1.0 is signed and published on npm. One person still holds both signing keys. 2 is the rule from that first version on. One person publishes with their own login, so it keeps out an attacker and not that person. For 4 there is a command with which everybody can compare a package with the source.
 
 **What a signature does not cover:** the first installation, and an update that the person or their assistant program installs by hand. Both come from GitHub or npm as they are. Whoever holds our GitHub account can also keep the list of versions back, as long as our board does not give it out as well. The program says so after three days without an answer, and starts no volunteer work after thirty.
 
