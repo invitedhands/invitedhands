@@ -448,6 +448,8 @@ export function createHandler({ board }: BoardService, options: HandlerOptions =
   const now = options.now ?? Date.now;
   const anonymous = board.limiters.make(options.anonymousPerMinute ?? 120, MINUTE);
   const rejected = board.limiters.make(30, MINUTE);
+  // Signed requests of one address that are not known to be good. As many as one device may make.
+  const attempts = board.limiters.make(LIMITS.requestsPerMinute, MINUTE);
   // By device, and counted before a body is looked at: the store only counts what gets as far as to it.
   const devices = board.limiters.make(LIMITS.requestsPerMinute, MINUTE);
   const tooMany = (): ApiError => new ApiError('rate_limited', say('wait_one_minute'));
@@ -461,12 +463,26 @@ export function createHandler({ board }: BoardService, options: HandlerOptions =
     const signs = ['signature', 'signature-input'].some((name) => request.headers.has(name));
     const open = route.auth === 'none' || (route.auth === 'any' && !signs);
     if (open ? !anonymous.take(address, now()) : !rejected.fits(address, now(), 1)) throw tooMany();
+    // Counted now and given back after a good signature, so that requests at the same time cannot all pass.
+    const arrived = now();
+    if (!open && !attempts.take(address, arrived)) throw tooMany();
+    const giveBack = (): void => {
+      // A new minute has forgotten it already.
+      if (!open && Math.floor(now() / MINUTE) === Math.floor(arrived / MINUTE))
+        attempts.add(address, arrived, -1);
+    };
+    const refused = (): void => {
+      if (!open && !rejected.take(address, now())) throw tooMany();
+    };
     const counted = !open && route.auth !== 'operator';
     // Only looks: before the signature is checked, anybody could claim to be this device.
     const claimed = counted ? readSignatureInput(request.headers)?.deviceId : undefined;
-    if (claimed && !devices.fits(claimed, now(), 1)) throw tooMany();
+    if (claimed && !devices.fits(claimed, now(), 1)) {
+      giveBack();
+      throw tooMany();
+    }
     const body = await readBody(request, route.limit ?? BODY_LIMITS.small).catch((error: unknown) => {
-      if (!open) rejected.take(address, now());
+      refused();
       throw error;
     });
     const signed: SignedRequest = { method: request.method, url, headers: request.headers, body };
@@ -474,9 +490,12 @@ export function createHandler({ board }: BoardService, options: HandlerOptions =
     const caller = open
       ? NOBODY
       : await authenticate(board, signed).catch((error: unknown) => {
-          if (error instanceof ApiError) rejected.take(address, now());
+          // A failure of our own is not held against whoever asks.
+          if (error instanceof ApiError) refused();
+          else giveBack();
           throw error;
         });
+    giveBack();
     if (counted && !devices.take(caller.device_id, now())) throw tooMany();
     const result = await route.run({
       board,

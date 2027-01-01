@@ -1,3 +1,20 @@
+/** Protected files that an ending from the usual list does not give away. Text about a change is searched for them. */
+export const PROTECTED_BARE_NAMES: readonly string[] = [
+  ...['Justfile', 'Pipfile', 'BUILD', 'BUILD.bazel', 'WORKSPACE', 'WORKSPACE.bazel', 'MODULE.bazel'],
+  ...['Earthfile', 'Tiltfile', 'SConstruct', 'SConscript', 'wscript', 'PKGBUILD', 'configure', 'Cakefile'],
+  ...['gradlew', 'mvnw', 'Taskfile', 'Package.resolved', 'Directory.Build.props', 'meson.build', 'build.zig'],
+];
+/** Endings of protected files that are not common among other files. */
+export const PROTECTED_ENDINGS: readonly string[] = [
+  'bzl',
+  'csproj',
+  'fsproj',
+  'vbproj',
+  'gradle',
+  'cmake',
+  'mk',
+];
+
 /** Files that run by themselves, grant authority, steer other agents, or change what gets installed. */
 const PROTECTED_FILES = [
   // Every dot file: Git, CI, editors, agents, credentials and tool settings.

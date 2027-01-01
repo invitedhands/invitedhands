@@ -79,3 +79,15 @@ test('files without a usual ending, and names with unseen marks, are found', () 
   }
   assert.equal(namesOtherFile('The license reads process.env and calls list.sum().', OWN), false);
 });
+
+test('protected files without a usual ending are found', () => {
+  for (const name of [
+    ...['Justfile', 'Pipfile', 'Pipfile.lock', 'BUILD', 'BUILD.bazel', 'WORKSPACE', 'WORKSPACE.bazel'],
+    ...['MODULE.bazel', 'Earthfile', 'Tiltfile', 'SConstruct', 'SConscript', 'wscript', 'PKGBUILD'],
+    ...['configure', 'Cakefile', 'gradlew', 'mvnw', 'Taskfile', 'Package.resolved'],
+    ...['Directory.Build.props', 'meson.build', 'build.zig', 'defs.bzl', 'App.csproj'],
+  ]) {
+    assert.equal(namesOtherFile(`The same flaw is in ${name} today.`, OWN), true, name);
+    assert.equal(namesOtherFile(`See ${name}.`, [name]), false, name);
+  }
+});

@@ -13051,6 +13051,144 @@ var init_later = __esm({
   }
 });
 
+// packages/protocol/src/protected.ts
+var PROTECTED_BARE_NAMES, PROTECTED_ENDINGS, PROTECTED_FILES, PROTECTED_FOLDERS, PLATFORM_PROTECTED_FOLDERS, PLATFORM_PROTECTED_PATHS, WRITTEN_BY_PROGRAMS;
+var init_protected = __esm({
+  "packages/protocol/src/protected.ts"() {
+    "use strict";
+    PROTECTED_BARE_NAMES = [
+      ...["Justfile", "Pipfile", "BUILD", "BUILD.bazel", "WORKSPACE", "WORKSPACE.bazel", "MODULE.bazel"],
+      ...["Earthfile", "Tiltfile", "SConstruct", "SConscript", "wscript", "PKGBUILD", "configure", "Cakefile"],
+      ...["gradlew", "mvnw", "Taskfile", "Package.resolved", "Directory.Build.props", "meson.build", "build.zig"]
+    ];
+    PROTECTED_ENDINGS = [
+      "bzl",
+      "csproj",
+      "fsproj",
+      "vbproj",
+      "gradle",
+      "cmake",
+      "mk"
+    ];
+    PROTECTED_FILES = [
+      // Every dot file: Git, CI, editors, agents, credentials and tool settings.
+      ".*",
+      // CI, publishing and review rules.
+      ...["*-pipelines.y*ml", "appveyor.y*ml", "action.y*ml", "mkdocs.y*ml", "lefthook*.y*ml"],
+      ...["Jenkinsfile*", "CODEOWNERS", "cloudbuild.y*ml", "buildspec*.y*ml", "bitrise.y*ml", "renovate.json*"],
+      // Deployment and infrastructure.
+      ...["vercel.json", "netlify.toml", "wrangler.toml", "wrangler.json*", "firebase.json", "serverless.y*ml"],
+      ...["*.tf", "*.tfvars", "Procfile", "Vagrantfile", "app.y*ml", "fly.toml"],
+      // Instructions to agents, and rules about AI from other projects.
+      ...["AGENTS*.md", "CLAUDE*.md", "GEMINI*.md", "opencode.json*", "*ai-policy*", "*ai_policy*"],
+      ...["SKILL.md", "mcp.json", "hooks.json"],
+      ...[
+        "AGENT.md",
+        "WARP.md",
+        "QWEN*.md",
+        "CRUSH*.md",
+        "crush.json",
+        "firebender.json",
+        "replit.md",
+        "*.code-workspace"
+      ],
+      // Keys.
+      ...["*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ecdsa*", "id_ed25519*"],
+      // Settings that tools load and run, such as jest.config.js.
+      ...["*.config", "*.config.*", "*.conf.?s", "*.conf.?js", "tsconfig*.json", "jsconfig*.json", "conf.py"],
+      // JavaScript.
+      ...["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-*.yaml", "bunfig.toml", "bun.lock*"],
+      ...["package.yaml", "package.json5", "shrinkwrap.yaml", "jsr.json*", "import_map.json", "bower.json"],
+      ...["deno.json*", "*.lock", "gulpfile.*", "Gruntfile.*", "jest.setup.*", "vitest.workspace.*"],
+      ...["turbo.json", "nx.json", "project.json", "angular.json", "lerna.json"],
+      // Python.
+      ...[
+        "pyproject.toml",
+        "setup.py",
+        "setup.cfg",
+        "*requirements*.txt",
+        "*requirements*.in",
+        "constraints*.txt"
+      ],
+      ...["Pipfile*", "tox.ini", "pytest.ini", "noxfile.py", "conftest.py", "*.pth", "pip.conf"],
+      ...["pixi.toml", "sitecustomize.py", "usercustomize.py", "environment.y*ml", "MANIFEST.in", "tasks.py"],
+      // Rust, Go, C and C++.
+      ...["Cargo.toml", "build.rs", "go.mod", "go.sum", "go.work*", "CMakeLists.txt", "*.cmake", "meson.build"],
+      ...["configure", "configure.ac", "Makefile", "Makefile.*", "GNUmakefile", "*.mk", "Justfile"],
+      ...["BUILD", "BUILD.bazel", "WORKSPACE", "WORKSPACE.bazel", "MODULE.bazel", "*.bzl", "SConstruct"],
+      ...["build.zig*", "Taskfile.y*ml", "Earthfile", "Tiltfile"],
+      // Other programs that run tasks: mage, rake, doit, jake, fab, waf, Cake, danger, melos, phing, robo, ninja, premake.
+      ...["magefile.go", "*.rake", "dodo.py", "Jakefile*", "fabfile.py", "wscript", "*.cake", "Cakefile"],
+      ...[
+        "dangerfile*",
+        "melos.yaml",
+        "moon.y*ml",
+        "phing.xml",
+        "RoboFile.php",
+        "*.ninja",
+        "premake*.lua",
+        "xmake.lua"
+      ],
+      // Java, Kotlin, Scala, .NET, Swift, Dart, Ruby, PHP, Elixir and Nix.
+      ...["*.sbt", "project/*.scala", "pubspec.yaml", "Podfile*"],
+      ...["pom.xml", "mvnw*", "gradlew*", "*.gradle*", "gradle.properties", "*.*proj", "*.sln*"],
+      ...["Directory.*.props", "Directory.*.targets", "Package.swift", "Package.resolved"],
+      ...["Cartfile*", "paket.*", "gems.rb", "gems.locked", "Brewfile*"],
+      ...["Gemfile*", "Rakefile", "*.gemspec", "composer.json", "mix.exs", "*.nix", "mise*.toml"],
+      ...["stack.yaml", "*.cabal", "cabal.project*", "project.clj", "deps.edn", "dune-project", "build.xml"],
+      ...["conanfile.*", "vcpkg*.json", "global.json", "rust-toolchain*"],
+      // Linters and scanners. One line in such a file can switch off the rule that would object.
+      ...["ruff.toml", "mypy.ini", "pylintrc", "bandit.y*ml", "biome.json*", "tslint.json", "clippy.toml"],
+      ...["rustfmt.toml", "deny.toml", "golangci.y*ml", "phpunit*.xml*", "phpstan*.neon*", "psalm*.xml*"],
+      ...["phpcs*.xml*", "checkstyle*.xml", "pmd*.xml", "spotbugs*.xml", "detekt*.y*ml", "semgrep*.y*ml"],
+      ...["sonar-project.properties", "gitleaks.toml", "osv-scanner.toml", "trivy*.y*ml", "codecov.y*ml"],
+      // The same for smaller languages and package managers. Nobody knows all of them.
+      ...["packages.lock.json", "*.lockfile", "*.lockb", "libs.versions.toml", "ivy*.xml", "*.nuspec"],
+      ...["conda-lock.y*ml", "uv.toml", "poetry.toml", "hatch.toml", "requirements.y*ml", "DESCRIPTION"],
+      ...["renv/activate.R", "cpanfile*", "Build.PL", "Project.toml", "Manifest.toml", "shard.yml"],
+      ...["dub.json", "dub.sdl", "dub.selections.json", "gleam.toml", "elm*.json", "haxelib.json", "bb.edn"],
+      ...["opam", "*.opam", "*.rockspec", "*.podspec*", "*.nimble", "rescript.json", "bsconfig.json"],
+      ...["spago.*", "packages.dhall", "lakefile.*", "lake-manifest.json", "lean-toolchain"],
+      ...["foundry.toml", "remappings.txt", "soldeer.toml", "Move.toml", "Scarb.toml", "Nargo.toml"],
+      ...["Anchor.toml", "Packages/manifest.json", "Chart.yaml", "galaxy.yml"],
+      ...["PKGBUILD", "snapcraft.y*ml", "debian/rules", "debian/control"],
+      // People pipe it from the internet into their shell.
+      ...["install.sh", "install.ps1"],
+      // Containers.
+      ...["Dockerfile", "Dockerfile.*", "*.Dockerfile", "Containerfile", "Containerfile.*", "*compose*.y*ml"],
+      // Legal and security statements.
+      ...["LICENSE*", "LICENCE*", "COPYING*", "NOTICE", "NOTICE.md", "NOTICE.txt"],
+      // Whoever changes the address in one of these hears of every hole first.
+      // Only the forms of a page: `security.ts` is code like any other.
+      ...["SECURITY", "SECURITY.md", "SECURITY.markdown", "SECURITY.rst", "SECURITY.adoc", "SECURITY.org"],
+      ...["SECURITY.txt", "SECURITY.html", "SECURITY_CONTACTS*", "security-insights.y*ml"]
+    ];
+    PROTECTED_FOLDERS = [
+      ".*",
+      "node_modules",
+      "vendor",
+      "gradle",
+      "buildSrc",
+      "magefiles",
+      "jakelib",
+      "fabfile"
+    ];
+    PLATFORM_PROTECTED_FOLDERS = PROTECTED_FOLDERS.map((name) => `**/${name}/**`);
+    PLATFORM_PROTECTED_PATHS = [
+      ...PROTECTED_FILES.map((name) => `**/${name}`),
+      // Lists of packages. A folder of this name can also hold pages about what a product must do.
+      ...["**/requirements/**/*.txt", "**/requirements/**/*.in"],
+      ...PLATFORM_PROTECTED_FOLDERS
+    ];
+    WRITTEN_BY_PROGRAMS = [
+      // One by one, and only lists of packages: a pattern such as `*-lock.*` or `*.min.*` would also fit code.
+      ...["**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.y*ml", "**/packages.lock.json"],
+      ...["**/conda-lock.y*ml", "**/*.lockfile", "**/.terraform.lock.hcl", "**/Package.resolved"],
+      ...["**/*.lock", "**/*.lockb", "**/go.sum"]
+    ];
+  }
+});
+
 // packages/protocol/src/text.ts
 function hidesText(line5) {
   if (PLAIN.test(line5)) return false;
@@ -13074,6 +13212,7 @@ var andList, HIDDEN, HIDDEN_RUNS, PLAIN, EMOJI, JOINING, JOINERS, hidesProse, EN
 var init_text = __esm({
   "packages/protocol/src/text.ts"() {
     "use strict";
+    init_protected();
     andList = (parts) => parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
     HIDDEN = /[\p{Cc}\u2028\u2029\p{Default_Ignorable_Code_Point}]/u;
     HIDDEN_RUNS = new RegExp(`${HIDDEN.source}+`, "gu");
@@ -13082,7 +13221,11 @@ var init_text = __esm({
     JOINING = "[\\p{Script=Arabic}\\p{Script=Syriac}\\p{Script=Mongolian}\\p{Script=Devanagari}\\p{Script=Bengali}\\p{Script=Gurmukhi}\\p{Script=Gujarati}\\p{Script=Oriya}\\p{Script=Tamil}\\p{Script=Telugu}\\p{Script=Kannada}\\p{Script=Malayalam}\\p{Script=Sinhala}]";
     JOINERS = new RegExp(`(?<=${JOINING})[\\u200c\\u200d](?=${JOINING})`, "gu");
     hidesProse = (text2) => text2.replace(JOINERS, "").split("\n").some(hidesText);
-    ENDINGS = "[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql|html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto";
+    ENDINGS = [
+      "[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql",
+      "html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto",
+      ...PROTECTED_ENDINGS
+    ].join("|");
     LETTER = "[\\p{L}\\p{N}_.@+~$%-]";
     FILE_NAME = new RegExp(
       `(?<!${LETTER}|/)(?:${LETTER}|/)*[\\p{L}\\p{N}_-]\\.(?:${ENDINGS})(?![\\p{L}\\p{N}])`,
@@ -13092,7 +13235,8 @@ var init_text = __esm({
     KNOWN_NAMES = [
       "Makefile|GNUmakefile|Dockerfile(?:\\.[\\w-]+)?|Containerfile|Jenkinsfile|Gemfile|Rakefile|Procfile|Vagrantfile",
       "LICENSE|LICENCE|COPYING|CODEOWNERS|go\\.(?:mod|sum)",
-      "\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)"
+      "\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)",
+      ...PROTECTED_BARE_NAMES.map((name) => name.replaceAll(".", "\\."))
     ].join("|");
     KNOWN_FILE = new RegExp(
       `(?<!${LETTER}|/)_{0,3}((?:${LETTER}+/)*(?:${KNOWN_NAMES}))(?![\\p{L}\\p{N}]|[.-][\\p{L}\\p{N}])`,
@@ -21209,10 +21353,11 @@ var init_issue_text = __esm({
 
 // packages/protocol/src/eligibility.ts
 function looksSensitive(text2) {
-  const plain3 = text2.normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(/\s+/g, " ");
-  return SENSITIVE.test(plain3) || SENSITIVE.test(plain3.replace(new RegExp("\\p{Pd}+", "gu"), " ").replace(/ +/g, " "));
+  const plain3 = text2.normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]).replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(/\s+/g, " ");
+  const spaced = plain3.replace(ENTITY, " ").replace(/[\p{Pd}/_.:,;|\\]+/gu, " ").replace(/\s+/g, " ");
+  return SENSITIVE.test(plain3) || SENSITIVE.test(spaced);
 }
-var SENSITIVE, TEMPLATE_MS;
+var SENSITIVE, LOOK_ALIKE, LOOK_ALIKES, ENTITY, TEMPLATE_MS;
 var init_eligibility = __esm({
   "packages/protocol/src/eligibility.ts"() {
     "use strict";
@@ -21233,6 +21378,16 @@ var init_eligibility = __esm({
       ].map((words) => `\\b(?:${words})\\b`).join("|"),
       "i"
     );
+    LOOK_ALIKE = Object.fromEntries(
+      [
+        ["\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501", "aeopcyxijsd"],
+        ["\u0410\u0415\u041E\u0420\u0421\u0423\u0425\u0406\u0408\u0405\u0500", "AEOPCYXIJSD"],
+        ["\u03B1\u03B5\u03B9\u03BA\u03BC\u03BD\u03BF\u03C1\u03C4\u03C7", "aeikuvoptx"],
+        ["\u0391\u0395\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A7", "AEIKMNOPTX"]
+      ].flatMap(([letters, latin]) => [...letters].map((letter, at) => [letter, latin[at]]))
+    );
+    LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join("")}]`, "g");
+    ENTITY = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi;
     TEMPLATE_MS = 2 * 6e4;
   }
 });
@@ -22720,130 +22875,6 @@ var init_commands = __esm({
   }
 });
 
-// packages/protocol/src/protected.ts
-var PROTECTED_FILES, PROTECTED_FOLDERS, PLATFORM_PROTECTED_FOLDERS, PLATFORM_PROTECTED_PATHS, WRITTEN_BY_PROGRAMS;
-var init_protected = __esm({
-  "packages/protocol/src/protected.ts"() {
-    "use strict";
-    PROTECTED_FILES = [
-      // Every dot file: Git, CI, editors, agents, credentials and tool settings.
-      ".*",
-      // CI, publishing and review rules.
-      ...["*-pipelines.y*ml", "appveyor.y*ml", "action.y*ml", "mkdocs.y*ml", "lefthook*.y*ml"],
-      ...["Jenkinsfile*", "CODEOWNERS", "cloudbuild.y*ml", "buildspec*.y*ml", "bitrise.y*ml", "renovate.json*"],
-      // Deployment and infrastructure.
-      ...["vercel.json", "netlify.toml", "wrangler.toml", "wrangler.json*", "firebase.json", "serverless.y*ml"],
-      ...["*.tf", "*.tfvars", "Procfile", "Vagrantfile", "app.y*ml", "fly.toml"],
-      // Instructions to agents, and rules about AI from other projects.
-      ...["AGENTS*.md", "CLAUDE*.md", "GEMINI*.md", "opencode.json*", "*ai-policy*", "*ai_policy*"],
-      ...["SKILL.md", "mcp.json", "hooks.json"],
-      ...[
-        "AGENT.md",
-        "WARP.md",
-        "QWEN*.md",
-        "CRUSH*.md",
-        "crush.json",
-        "firebender.json",
-        "replit.md",
-        "*.code-workspace"
-      ],
-      // Keys.
-      ...["*.pem", "*.key", "*.p12", "*.pfx", "id_rsa*", "id_ecdsa*", "id_ed25519*"],
-      // Settings that tools load and run, such as jest.config.js.
-      ...["*.config", "*.config.*", "*.conf.?s", "*.conf.?js", "tsconfig*.json", "jsconfig*.json", "conf.py"],
-      // JavaScript.
-      ...["package.json", "package-lock.json", "npm-shrinkwrap.json", "pnpm-*.yaml", "bunfig.toml", "bun.lock*"],
-      ...["package.yaml", "package.json5", "shrinkwrap.yaml", "jsr.json*", "import_map.json", "bower.json"],
-      ...["deno.json*", "*.lock", "gulpfile.*", "Gruntfile.*", "jest.setup.*", "vitest.workspace.*"],
-      ...["turbo.json", "nx.json", "project.json", "angular.json", "lerna.json"],
-      // Python.
-      ...[
-        "pyproject.toml",
-        "setup.py",
-        "setup.cfg",
-        "*requirements*.txt",
-        "*requirements*.in",
-        "constraints*.txt"
-      ],
-      ...["Pipfile*", "tox.ini", "pytest.ini", "noxfile.py", "conftest.py", "*.pth", "pip.conf"],
-      ...["pixi.toml", "sitecustomize.py", "usercustomize.py", "environment.y*ml", "MANIFEST.in", "tasks.py"],
-      // Rust, Go, C and C++.
-      ...["Cargo.toml", "build.rs", "go.mod", "go.sum", "go.work*", "CMakeLists.txt", "*.cmake", "meson.build"],
-      ...["configure", "configure.ac", "Makefile", "Makefile.*", "GNUmakefile", "*.mk", "Justfile"],
-      ...["BUILD", "BUILD.bazel", "WORKSPACE", "WORKSPACE.bazel", "MODULE.bazel", "*.bzl", "SConstruct"],
-      ...["build.zig*", "Taskfile.y*ml", "Earthfile", "Tiltfile"],
-      // Other programs that run tasks: mage, rake, doit, jake, fab, waf, Cake, danger, melos, phing, robo, ninja, premake.
-      ...["magefile.go", "*.rake", "dodo.py", "Jakefile*", "fabfile.py", "wscript", "*.cake", "Cakefile"],
-      ...[
-        "dangerfile*",
-        "melos.yaml",
-        "moon.y*ml",
-        "phing.xml",
-        "RoboFile.php",
-        "*.ninja",
-        "premake*.lua",
-        "xmake.lua"
-      ],
-      // Java, Kotlin, Scala, .NET, Swift, Dart, Ruby, PHP, Elixir and Nix.
-      ...["*.sbt", "project/*.scala", "pubspec.yaml", "Podfile*"],
-      ...["pom.xml", "mvnw*", "gradlew*", "*.gradle*", "gradle.properties", "*.*proj", "*.sln*"],
-      ...["Directory.*.props", "Directory.*.targets", "Package.swift", "Package.resolved"],
-      ...["Cartfile*", "paket.*", "gems.rb", "gems.locked", "Brewfile*"],
-      ...["Gemfile*", "Rakefile", "*.gemspec", "composer.json", "mix.exs", "*.nix", "mise*.toml"],
-      ...["stack.yaml", "*.cabal", "cabal.project*", "project.clj", "deps.edn", "dune-project", "build.xml"],
-      ...["conanfile.*", "vcpkg*.json", "global.json", "rust-toolchain*"],
-      // Linters and scanners. One line in such a file can switch off the rule that would object.
-      ...["ruff.toml", "mypy.ini", "pylintrc", "bandit.y*ml", "biome.json*", "tslint.json", "clippy.toml"],
-      ...["rustfmt.toml", "deny.toml", "golangci.y*ml", "phpunit*.xml*", "phpstan*.neon*", "psalm*.xml*"],
-      ...["phpcs*.xml*", "checkstyle*.xml", "pmd*.xml", "spotbugs*.xml", "detekt*.y*ml", "semgrep*.y*ml"],
-      ...["sonar-project.properties", "gitleaks.toml", "osv-scanner.toml", "trivy*.y*ml", "codecov.y*ml"],
-      // The same for smaller languages and package managers. Nobody knows all of them.
-      ...["packages.lock.json", "*.lockfile", "*.lockb", "libs.versions.toml", "ivy*.xml", "*.nuspec"],
-      ...["conda-lock.y*ml", "uv.toml", "poetry.toml", "hatch.toml", "requirements.y*ml", "DESCRIPTION"],
-      ...["renv/activate.R", "cpanfile*", "Build.PL", "Project.toml", "Manifest.toml", "shard.yml"],
-      ...["dub.json", "dub.sdl", "dub.selections.json", "gleam.toml", "elm*.json", "haxelib.json", "bb.edn"],
-      ...["opam", "*.opam", "*.rockspec", "*.podspec*", "*.nimble", "rescript.json", "bsconfig.json"],
-      ...["spago.*", "packages.dhall", "lakefile.*", "lake-manifest.json", "lean-toolchain"],
-      ...["foundry.toml", "remappings.txt", "soldeer.toml", "Move.toml", "Scarb.toml", "Nargo.toml"],
-      ...["Anchor.toml", "Packages/manifest.json", "Chart.yaml", "galaxy.yml"],
-      ...["PKGBUILD", "snapcraft.y*ml", "debian/rules", "debian/control"],
-      // People pipe it from the internet into their shell.
-      ...["install.sh", "install.ps1"],
-      // Containers.
-      ...["Dockerfile", "Dockerfile.*", "*.Dockerfile", "Containerfile", "Containerfile.*", "*compose*.y*ml"],
-      // Legal and security statements.
-      ...["LICENSE*", "LICENCE*", "COPYING*", "NOTICE", "NOTICE.md", "NOTICE.txt"],
-      // Whoever changes the address in one of these hears of every hole first.
-      // Only the forms of a page: `security.ts` is code like any other.
-      ...["SECURITY", "SECURITY.md", "SECURITY.markdown", "SECURITY.rst", "SECURITY.adoc", "SECURITY.org"],
-      ...["SECURITY.txt", "SECURITY.html", "SECURITY_CONTACTS*", "security-insights.y*ml"]
-    ];
-    PROTECTED_FOLDERS = [
-      ".*",
-      "node_modules",
-      "vendor",
-      "gradle",
-      "buildSrc",
-      "magefiles",
-      "jakelib",
-      "fabfile"
-    ];
-    PLATFORM_PROTECTED_FOLDERS = PROTECTED_FOLDERS.map((name) => `**/${name}/**`);
-    PLATFORM_PROTECTED_PATHS = [
-      ...PROTECTED_FILES.map((name) => `**/${name}`),
-      // Lists of packages. A folder of this name can also hold pages about what a product must do.
-      ...["**/requirements/**/*.txt", "**/requirements/**/*.in"],
-      ...PLATFORM_PROTECTED_FOLDERS
-    ];
-    WRITTEN_BY_PROGRAMS = [
-      // One by one, and only lists of packages: a pattern such as `*-lock.*` or `*.min.*` would also fit code.
-      ...["**/package-lock.json", "**/npm-shrinkwrap.json", "**/pnpm-lock.y*ml", "**/packages.lock.json"],
-      ...["**/conda-lock.y*ml", "**/*.lockfile", "**/.terraform.lock.hcl", "**/Package.resolved"],
-      ...["**/*.lock", "**/*.lockb", "**/go.sum"]
-    ];
-  }
-});
-
 // packages/protocol/src/check-path.ts
 function isOrdinary(path) {
   if (/(?:^|\/)\./.test(path) || matchesAny(PLATFORM_PROTECTED_FOLDERS, path)) return false;
@@ -23943,23 +23974,16 @@ function movedMark(removed2, added2, rule) {
     if (old) taken.add(old);
     return !old;
   });
-  const inBlock = /* @__PURE__ */ new Map();
-  for (const old of before) {
-    if (taken.has(old)) continue;
-    const key = JSON.stringify([old.text, old.hunk]);
-    const count4 = inBlock.get(key) ?? { named: 0, unnamed: 0 };
-    count4[old.owner === null ? "unnamed" : "named"]++;
-    inBlock.set(key, count4);
-  }
-  return [...rest.filter(({ owner }) => owner !== null), ...rest.filter(({ owner }) => owner === null)].some(
-    (now) => {
-      const count4 = inBlock.get(JSON.stringify([now.text, now.hunk]));
-      if (count4 && count4.unnamed > 0) count4.unnamed--;
-      else if (count4 && now.owner === null && count4.named > 0) count4.named--;
-      else return true;
-      return false;
-    }
-  );
+  const unnamed = /* @__PURE__ */ new Map();
+  const blockOf = ({ text: text2, hunk }) => JSON.stringify([text2, hunk]);
+  for (const old of before)
+    if (!taken.has(old) && old.owner === null)
+      unnamed.set(blockOf(old), (unnamed.get(blockOf(old)) ?? 0) + 1);
+  return rest.some((now) => {
+    const left = unnamed.get(blockOf(now)) ?? 0;
+    unnamed.set(blockOf(now), left - 1);
+    return left <= 0;
+  });
 }
 function stripInlineCommentsAndStrings(code, hashIsCode) {
   const out = [];
@@ -24259,7 +24283,13 @@ var init_weakened_tests = __esm({
     ]);
     OWNERS = [
       /\b(?:it|test|specify|describe|context|suite)\b[^\n('"`]{0,40}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
-      /\b(?:def|fn|func|function|fun|void)\s+(?<name>\w{1,200})/
+      /\b(?:def|fn|func|function|fun|void)\s+(?<name>\w{1,200})/,
+      // A table of cases stands between the word and the name: `it.each([…])('name', …)`.
+      /\b(?:it|test|describe)(?:\s*\.\s*\w{1,20}){0,3}\s*\.\s*each\b[^\n]{0,300}?[)`]\s{0,20}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+      // The same when the table ends on a line of its own.
+      /^\s{0,40}[\]}`]\s{0,10}\)\s{0,10}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+      // Ruby: `it "name" do`.
+      /^\s*(?:RSpec\.)?[xf]?(?:it|test|specify|example|scenario|describe|context|feature)\s+(['"])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1[^\n]{0,200}?(?:\bdo\b|\{)/
     ];
     ABOVE_ITS_TEST = /^\s*(?:@|#\[|\[)/;
     COMMENTS = /^[ \t]*\/\*[\s\S]*?\*\/|^[ \t]*(?:\*\/|(?:\/\/|#|\*|\/\*)(?:[^\n]*?\*\/|.*$))/gm;
@@ -26796,11 +26826,17 @@ async function eventsOf(place, ask) {
   }
   return null;
 }
+function asksByPolicy({ task }, pull) {
+  const wanted = task.policy.checks?.pull_requests;
+  if (task.pull_request === void 0 || wanted === void 0 || wanted === "labelled") return false;
+  if (pull?.draft !== false || pull.author_kind === void 0 || pull.author_kind === "bot") return false;
+  return wanted === "all" || pull.author_kind !== "member";
+}
 async function ownProblems(evidence, {
   checks,
   reviewers = checks,
   late
-}, until, ask) {
+}, until, ask, pull) {
   if (checks.length === 0 && reviewers.length === 0) return [];
   const { task } = evidence;
   const { owner, name } = task.repository;
@@ -26813,7 +26849,7 @@ async function ownProblems(evidence, {
     return ["GitHub does not show who asked for this work"];
   const issue2 = found === null ? null : IssueSchema.parse(found);
   const labels2 = issue2 === null || events === null ? [] : labelsThatAsk(evidence, issue2, events);
-  const by_policy = labels2.length === 0 && (task.policy.tasks.eligible_issues.includes(task.issue.number) || task.pull_request !== void 0);
+  const by_policy = labels2.length === 0 && (task.policy.tasks.eligible_issues.includes(task.issue.number) || asksByPolicy(evidence, pull));
   const waits = (ownChecksAfter(task.policy) ?? Number.POSITIVE_INFINITY) * DAY2;
   const starts = issue2 === null ? [] : by_policy ? [issue2.created_at] : labels2.map(({ at }) => at);
   const { trusted_reviewers: trusted = [], security_reviewers: secure = [] } = task.policy.quality;
@@ -26947,8 +26983,17 @@ var reasons = (signed) => [
 ];
 var asCounted = ({ statement, found }) => ({
   ...statement,
-  by: found.state === "confirmed" ? { ...statement.by, owner: found.login.toLowerCase() } : statement.by
+  by: found.state === "confirmed" ? { ...statement.by, owner: found.login.toLowerCase() } : found.state === "gone" ? { ...statement.by, owner: `gone:${statement.item.proof?.account ?? statement.by.device_id}` } : statement.by
 });
+var isImplementer = ({ statement }) => statement.assigned_role === "implementer";
+var isReview = ({ statement }) => statement.assigned_role !== "implementer" && statement.assigned_role !== "test_run";
+function countsTwice(one, all) {
+  if (isImplementer(one)) return false;
+  const account = one.statement.item.proof?.account;
+  return all.some(
+    (other) => other.statement.item.proof?.account === account && (one.found.state === "gone" && other.found.state === "confirmed" || isImplementer(other) && (one.found.state === "gone" || other.found.state === "gone"))
+  );
+}
 var onePerAccount = (signed) => [
   ...new Map(signed.map((one) => [asCounted(one).by.owner, one])).values()
 ];
@@ -26971,7 +27016,7 @@ function sharedKeys(opened) {
 var MOST_STATEMENTS = 32;
 var AT_ONCE = 4;
 var NOTHING = { signers: null, reported: null, author: null, tested: false, own: NONE_OWN };
-async function confirmSigners(evidence, { board, gone_counts, until, ask, recipes }) {
+async function confirmSigners(evidence, { board, gone_counts, until, ask, recipes, pull }) {
   if (evidence.attestations.length > MOST_STATEMENTS) {
     const problems2 = [`there are more than ${MOST_STATEMENTS} statements, too many to look up`];
     return { result: "unconfirmed", problems: problems2, ...NOTHING };
@@ -26984,23 +27029,35 @@ async function confirmSigners(evidence, { board, gone_counts, until, ask, recipe
   const wrong = reasons(signed.filter(({ found }) => found.state === "misfit"));
   if (wrong.length > 0) return { result: "misfit", problems: wrong, ...NOTHING };
   if (evidence.gate.decision !== "qualified") return aboutObjections2(signed);
-  const counts = ({ found }) => found.state === "confirmed" || gone_counts && found.state === "gone";
+  const counts = (one) => (one.found.state === "confirmed" || gone_counts && one.found.state === "gone") && !countsTwice(one, signed);
   const counted = signed.filter(counts);
-  if (!signed.some(({ found }) => found.state === "confirmed"))
+  const confirmed = signed.filter(({ found }) => found.state === "confirmed");
+  if (confirmed.length === 0 || gone_counts && signed.some(isReview) && !confirmed.some(isReview))
     return { result: "unconfirmed", problems: reasons(signed), ...NOTHING };
   const gate = decideAgain(evidence, counted.map(asCounted), recipes ?? namedRecipes(opened));
   if (gate?.decision !== "qualified" || gate.simulated)
-    return notQualified(gate, reasons(signed.filter((one) => !counts(one))));
-  const checks = gate.reviewers.filter(({ own: own2 }) => own2);
+    return notQualified(gate, reasons(signed.filter((one) => !counts(one) || one.found.state === "gone")));
+  const reviewers = asTheBoardSays(evidence, gate.reviewers, counted);
+  const checks = reviewers.filter(({ own: own2 }) => own2);
   const unclear = await ownProblems(
     evidence,
-    { checks, reviewers: gate.reviewers, late: checks.some(isLate) },
+    { checks, reviewers, late: checks.some(isLate) },
     until,
-    ask
+    ask,
+    pull
   );
   if (unclear.length > 0)
     return { result: "unconfirmed", problems: unclear, summary: OWN_UNCLEAR, ...NOTHING };
-  return whoDidIt(evidence, gate, { signed, counted });
+  return whoDidIt(evidence, { ...gate, reviewers }, { signed, counted });
+}
+function asTheBoardSays({ task }, reviewers, counted) {
+  const people3 = new Set(task.own_checks?.people.map((name) => name.toLowerCase()));
+  const theirs = new Set(
+    counted.filter(
+      ({ statement, found }) => found.state === "gone" && people3.has(statement.item.owner.toLowerCase())
+    ).map((one) => asCounted(one).by.owner)
+  );
+  return reviewers.map((one) => theirs.has(one.owner) ? { ...one, own: true } : one);
 }
 function aboutObjections2(signed) {
   const against = signed.filter(({ statement }) => objection(statement.predicate) !== null);
@@ -27166,6 +27223,87 @@ async function readCapped(response, limit) {
     }
     text2 += decoder2.decode(value, { stream: true });
   }
+}
+
+// packages/github/src/parts.ts
+init_src();
+init_zod();
+var PartErrors = external_exports.array(external_exports.object({ type: external_exports.string().optional(), path: external_exports.array(external_exports.unknown()).optional() })).optional();
+var isPossibleRepo = ({ owner, name }) => RepoRefSchema.safeParse({ owner, name }).success;
+var actor = external_exports.object({ __typename: external_exports.string(), login: external_exports.string() }).nullable();
+var time4 = external_exports.string().transform((text2, ctx) => {
+  const value = Date.parse(text2);
+  if (Number.isNaN(value)) ctx.addIssue({ code: "custom", message: "invalid time" });
+  return value;
+});
+var pullState = external_exports.enum(["OPEN", "CLOSED", "MERGED"]).transform((state) => ({ OPEN: "open", CLOSED: "closed", MERGED: "merged" })[state]);
+var entry = external_exports.object({ oid: external_exports.string(), type: external_exports.string(), mode: external_exports.int() });
+var textEntry = entry.extend({
+  object: external_exports.object({
+    __typename: external_exports.string(),
+    byteSize: external_exports.int().optional(),
+    isBinary: external_exports.boolean().nullish(),
+    isTruncated: external_exports.boolean().optional(),
+    text: external_exports.string().nullish()
+  }).nullable()
+}).nullable();
+var DiscussionNode = external_exports.object({
+  number: external_exports.int(),
+  locked: external_exports.boolean(),
+  title: external_exports.string(),
+  body: external_exports.string(),
+  bodyHTML: external_exports.string(),
+  authorAssociation: external_exports.string(),
+  createdAt: time4,
+  lastEditedAt: time4.nullable(),
+  author: actor,
+  editor: actor,
+  assignedActors: external_exports.object({
+    totalCount: external_exports.int(),
+    nodes: external_exports.array(external_exports.object({ __typename: external_exports.string(), login: external_exports.string().optional() }).nullable())
+  }),
+  labels: external_exports.object({ totalCount: external_exports.int(), nodes: external_exports.array(external_exports.object({ name: external_exports.string() })) }),
+  labelEvents: external_exports.object({
+    pageInfo: external_exports.object({ hasPreviousPage: external_exports.boolean() }),
+    nodes: external_exports.array(
+      external_exports.object({
+        __typename: external_exports.enum(["LabeledEvent", "UnlabeledEvent"]),
+        createdAt: time4,
+        label: external_exports.object({ name: external_exports.string() }),
+        actor: actor.optional(),
+        intent: external_exports.unknown().optional()
+      })
+    )
+  }),
+  renames: external_exports.object({ nodes: external_exports.array(external_exports.object({ createdAt: time4, actor })) }),
+  transfers: external_exports.object({ nodes: external_exports.array(external_exports.unknown()) })
+});
+var RepositoryNode = external_exports.object({
+  databaseId: ProjectNumberSchema,
+  name: external_exports.string(),
+  visibility: external_exports.string(),
+  isArchived: external_exports.boolean(),
+  isDisabled: external_exports.boolean(),
+  isLocked: external_exports.boolean(),
+  isFork: external_exports.boolean(),
+  hasPullRequestsEnabled: external_exports.boolean(),
+  pullRequestCreationPolicy: external_exports.string().nullable(),
+  owner: external_exports.object({ login: external_exports.string() }),
+  licenseInfo: external_exports.object({ spdxId: external_exports.string().nullable() }).nullable(),
+  repositoryTopics: external_exports.object({ nodes: external_exports.array(external_exports.object({ topic: external_exports.object({ name: external_exports.string() }) })) }),
+  defaultBranchRef: external_exports.object({
+    name: external_exports.string(),
+    target: external_exports.looseObject({ __typename: external_exports.literal("Commit"), oid: external_exports.string(), policy: textEntry })
+  })
+});
+var MEMBER = /* @__PURE__ */ new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+function authorKind({
+  author,
+  authorAssociation
+}) {
+  if (author === null) return void 0;
+  if (author.__typename !== "User") return "bot";
+  return MEMBER.has(authorAssociation) ? "member" : "outside";
 }
 
 // packages/protocol/src/record.ts
@@ -27383,7 +27521,9 @@ var PullSchema = external_exports.object({
   body: external_exports.string().nullable(),
   /** Set by GitHub. */
   created_at: external_exports.iso.datetime().optional(),
-  user: external_exports.object({ login: external_exports.string(), id: external_exports.int().optional() }).nullable(),
+  user: external_exports.object({ login: external_exports.string(), id: external_exports.int().optional(), type: external_exports.string().optional() }).nullable(),
+  draft: external_exports.boolean().optional(),
+  author_association: external_exports.string().optional(),
   /** While it can still be merged, every proof has to be there. One that is closed can be opened again. */
   merged: external_exports.boolean().optional(),
   /**
@@ -27442,9 +27582,11 @@ var TreeSchema = external_exports.object({
 var isLoopback = (address) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(address).hostname);
 var RULES_CHANGED = "the project has other rules now than when this pull request was opened, and it follows the older ones";
 var TOO_OLD = "the evidence has a form that this version of the check does not know; try a newer one";
+var InvalidAnswer = class extends CheckError {
+};
 function evidenceIn(body) {
   const { success: success2, data } = EvidenceSchema.safeParse(body);
-  if (!success2) throw new CheckError(TOO_OLD);
+  if (!success2) throw new InvalidAnswer(TOO_OLD);
   return data;
 }
 var API = "https://api.github.com";
@@ -27452,6 +27594,13 @@ var withoutSlash = (address) => {
   let end = address.length;
   while (end > 0 && address[end - 1] === "/") end -= 1;
   return address.slice(0, end);
+};
+var comparable = (address) => {
+  try {
+    return withoutSlash(new URL(address).href);
+  } catch {
+    return withoutSlash(address);
+  }
 };
 var CheckAsks = class {
   target;
@@ -27469,7 +27618,7 @@ var CheckAsks = class {
     this.repo = `${API}/repos/${target.owner}/${target.name}`;
     this.service = withoutSlash(options.board);
     const { record: record2 } = options;
-    this.record = record2 && withoutSlash(record2.board) === this.service ? record2 : null;
+    this.record = record2 && comparable(record2.board) === comparable(this.service) ? record2 : null;
   }
   async get(address, github, { missing = [], anonymous = false } = {}) {
     const { request } = this;
@@ -27568,12 +27717,17 @@ var CheckAsks = class {
     return (await this.get(address, true, { missing, anonymous: true })).body;
   }
   /** Whether GitHub shows the accounts that signed. `recipes`: the approved setups, where a certificate names them. */
-  confirm(evidence, { merged, created_at }, recipes) {
+  confirm(evidence, { merged, created_at, draft, user, author_association }, recipes) {
     const ask = (path) => this.look(path);
     const until = evidence.task.pull_request ? Date.now() : created_at ? Date.parse(created_at) : 0;
-    const about2 = { board: this.service, gone_counts: merged === true, until, ask, recipes };
+    const author_kind = author_association === void 0 ? void 0 : authorKind({
+      author: user && { __typename: user.type ?? "", login: user.login },
+      authorAssociation: author_association
+    });
+    const pull = { draft, author_kind };
+    const about2 = { board: this.service, gone_counts: merged === true, until, ask, recipes, pull };
     return confirmSigners(evidence, about2).catch((error2) => {
-      throw error2 instanceof NewerForm ? new CheckError(TOO_OLD) : error2;
+      throw error2 instanceof NewerForm ? new InvalidAnswer(TOO_OLD) : error2;
     });
   }
   /** In the demonstration the accounts are pretend. */
@@ -27602,7 +27756,7 @@ var CheckAsks = class {
       body,
       async (envelope, key) => await isNewerCertificate(envelope, key) || await isNewerReport(envelope, key) || null
     );
-    if (isNewer) throw new CheckError(TOO_OLD);
+    if (isNewer) throw new InvalidAnswer(TOO_OLD);
     return null;
   }
   /** Whether this line stands in the public record. Null when this check knows no record of this board. */
@@ -27822,7 +27976,9 @@ function wrongSigners({ pull: { user, head }, certificate, notes, renamed }, who
       notes,
       summary: DOES_NOT_FIT
     });
-  if (!renamed || who.author !== null) return null;
+  if (who.author !== null) return null;
+  const other = user !== null && user.login.toLowerCase() !== certificate.submitter_login.toLowerCase();
+  if (!renamed && !other) return null;
   const opened = `opened by ${user.login}, not by ${certificate.submitter_login}`;
   return result("altered", [opened], head.sha);
 }
@@ -27993,7 +28149,8 @@ var checkedSummary = (tested, aside, by) => {
 var RefusalSchema = external_exports.object({ error: SaidSchema });
 var findReport = (asks, pull) => readReport(asks, pull).catch((error2) => {
   const reason = error2 instanceof CheckError ? error2.message : "its answer could not be read";
-  return result("no_code", [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
+  const status = error2 instanceof InvalidAnswer ? "unknown" : "no_code";
+  return result(status, [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
 });
 async function readReport(asks, pull) {
   const { owner, name, number: number5 } = asks.target;
@@ -28016,7 +28173,8 @@ async function readReport(asks, pull) {
 async function judgeReport(asks, pull, report, body, elsewhere2 = []) {
   const head = pull.head.sha;
   const { certificate: _, ...bundle } = AnswerSchema.parse(body);
-  if (report.evidence_digest !== await digestOf(bundle)) throw new CheckError(NOT_VALID);
+  if (report.evidence_digest !== await digestOf(bundle).catch(() => null))
+    throw new InvalidAnswer(NOT_VALID);
   const evidence = evidenceIn(body);
   const { checks, only_in_file, opened } = await checksAgain(evidence);
   const said = (wanted) => [
@@ -28082,78 +28240,6 @@ async function whoReviewed(asks, pull, report, evidence) {
   );
   return reviewed && who.result === "confirmed" ? OWN_REVIEW : who;
 }
-
-// packages/github/src/parts.ts
-init_src();
-init_zod();
-var PartErrors = external_exports.array(external_exports.object({ type: external_exports.string().optional(), path: external_exports.array(external_exports.unknown()).optional() })).optional();
-var isPossibleRepo = ({ owner, name }) => RepoRefSchema.safeParse({ owner, name }).success;
-var actor = external_exports.object({ __typename: external_exports.string(), login: external_exports.string() }).nullable();
-var time4 = external_exports.string().transform((text2, ctx) => {
-  const value = Date.parse(text2);
-  if (Number.isNaN(value)) ctx.addIssue({ code: "custom", message: "invalid time" });
-  return value;
-});
-var pullState = external_exports.enum(["OPEN", "CLOSED", "MERGED"]).transform((state) => ({ OPEN: "open", CLOSED: "closed", MERGED: "merged" })[state]);
-var entry = external_exports.object({ oid: external_exports.string(), type: external_exports.string(), mode: external_exports.int() });
-var textEntry = entry.extend({
-  object: external_exports.object({
-    __typename: external_exports.string(),
-    byteSize: external_exports.int().optional(),
-    isBinary: external_exports.boolean().nullish(),
-    isTruncated: external_exports.boolean().optional(),
-    text: external_exports.string().nullish()
-  }).nullable()
-}).nullable();
-var DiscussionNode = external_exports.object({
-  number: external_exports.int(),
-  locked: external_exports.boolean(),
-  title: external_exports.string(),
-  body: external_exports.string(),
-  bodyHTML: external_exports.string(),
-  authorAssociation: external_exports.string(),
-  createdAt: time4,
-  lastEditedAt: time4.nullable(),
-  author: actor,
-  editor: actor,
-  assignedActors: external_exports.object({
-    totalCount: external_exports.int(),
-    nodes: external_exports.array(external_exports.object({ __typename: external_exports.string(), login: external_exports.string().optional() }).nullable())
-  }),
-  labels: external_exports.object({ totalCount: external_exports.int(), nodes: external_exports.array(external_exports.object({ name: external_exports.string() })) }),
-  labelEvents: external_exports.object({
-    pageInfo: external_exports.object({ hasPreviousPage: external_exports.boolean() }),
-    nodes: external_exports.array(
-      external_exports.object({
-        __typename: external_exports.enum(["LabeledEvent", "UnlabeledEvent"]),
-        createdAt: time4,
-        label: external_exports.object({ name: external_exports.string() }),
-        actor: actor.optional(),
-        intent: external_exports.unknown().optional()
-      })
-    )
-  }),
-  renames: external_exports.object({ nodes: external_exports.array(external_exports.object({ createdAt: time4, actor })) }),
-  transfers: external_exports.object({ nodes: external_exports.array(external_exports.unknown()) })
-});
-var RepositoryNode = external_exports.object({
-  databaseId: ProjectNumberSchema,
-  name: external_exports.string(),
-  visibility: external_exports.string(),
-  isArchived: external_exports.boolean(),
-  isDisabled: external_exports.boolean(),
-  isLocked: external_exports.boolean(),
-  isFork: external_exports.boolean(),
-  hasPullRequestsEnabled: external_exports.boolean(),
-  pullRequestCreationPolicy: external_exports.string().nullable(),
-  owner: external_exports.object({ login: external_exports.string() }),
-  licenseInfo: external_exports.object({ spdxId: external_exports.string().nullable() }).nullable(),
-  repositoryTopics: external_exports.object({ nodes: external_exports.array(external_exports.object({ topic: external_exports.object({ name: external_exports.string() }) })) }),
-  defaultBranchRef: external_exports.object({
-    name: external_exports.string(),
-    target: external_exports.looseObject({ __typename: external_exports.literal("Commit"), oid: external_exports.string(), policy: textEntry })
-  })
-});
 
 // packages/github/src/check.ts
 function parsePullRequestUrl(text2) {
@@ -28228,7 +28314,8 @@ for (const remark of [...result2.objections, ...result2.remarks])
     `- ${remark.what}. The reviewer wrote: ${quoted([placeOf(remark) ?? [], remark.text].flat().join(": "))}`
   );
 if (result2.done.length > 0) console.log(`- ${line4(result2.done.join(" "))}`);
-for (const problem2 of result2.problems) console.log(`- ${line4(problem2)}`);
+for (const problem2 of result2.problems)
+  console.log(`::${passed ? "warning" : "error"} title=AI contribution check::${line4(problem2)}`);
 for (const note of result2.notes) console.log(`::warning title=Look at these files::${line4(note)}`);
 if (result2.head_commit) console.log(`Checked commit ${result2.head_commit}`);
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `status=${result2.status}

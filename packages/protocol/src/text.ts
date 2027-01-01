@@ -1,4 +1,5 @@
 /** Handling of text written by strangers: what a reader can see, and how to show it without surprises. */
+import { PROTECTED_BARE_NAMES, PROTECTED_ENDINGS } from './protected.ts';
 
 /** "a, b and c". */
 export const andList = (parts: readonly string[]): string =>
@@ -47,8 +48,11 @@ export function shorten(text: string, max: number): string {
     .trimEnd()}…`;
 }
 
-const ENDINGS =
-  '[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql|html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto';
+const ENDINGS = [
+  '[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql',
+  'html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto',
+  ...PROTECTED_ENDINGS,
+].join('|');
 const LETTER = '[\\p{L}\\p{N}_.@+~$%-]';
 /** Whatever stands around it, such as a dash, a star or a line number. Only a letter or a digit after it makes another word. */
 const FILE_NAME = new RegExp(
@@ -61,6 +65,7 @@ const KNOWN_NAMES = [
   'Makefile|GNUmakefile|Dockerfile(?:\\.[\\w-]+)?|Containerfile|Jenkinsfile|Gemfile|Rakefile|Procfile|Vagrantfile',
   'LICENSE|LICENCE|COPYING|CODEOWNERS|go\\.(?:mod|sum)',
   '\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)',
+  ...PROTECTED_BARE_NAMES.map((name) => name.replaceAll('.', '\\.')),
 ].join('|');
 const KNOWN_FILE = new RegExp(
   `(?<!${LETTER}|/)_{0,3}((?:${LETTER}+/)*(?:${KNOWN_NAMES}))(?![\\p{L}\\p{N}]|[.-][\\p{L}\\p{N}])`,

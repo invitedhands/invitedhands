@@ -33,6 +33,18 @@ test('while GitHub is away, a block by name alone is not reported as done', asyn
   assert.deepEqual(blocked(w), []);
 });
 
+test('while GitHub is away, the name is blocked as well as the account that had it here', async () => {
+  const w = await World.create();
+  const alice = await w.person('alice');
+  const revoke = () =>
+    w.send(w.keys.operator, 'POST', '/v1/admin', { action: 'revoke_owner', login: 'alice' });
+  w.github.outage = 'rate limit';
+  assert.equal((await revoke()).status, 409);
+  assert.deepEqual(blocked(w), [`github:${w.accountOf(alice)}`, 'login:alice']);
+  w.github.outage = null;
+  assert.equal((await revoke()).status, 200);
+});
+
 test('a pause of all work holds for reviews, for giving back and for pull requests', async () => {
   const w = await World.create();
   await w.candidate();

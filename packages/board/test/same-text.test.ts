@@ -121,8 +121,8 @@ async function setAside(): Promise<Scene> {
   const work = await w.mustClaim(maya, ['security']);
   w.github.outage = 'down';
   await w.submitReview(maya, work, { verdict: 'fail' });
-  await w.admin({ action: 'revoke_owner', login: 'maya' });
   w.github.outage = null;
+  await w.admin({ action: 'revoke_owner', login: 'maya' });
   await reviews(w, [
     ['ann', 'correctness'],
     ['sam', 'security'],

@@ -14,7 +14,7 @@ const labeled = (minutes: number, actor: object | null, more: object = {}) => ({
   ...{ __typename: 'LabeledEvent', createdAt: at(minutes), label: { name: 'plan-wanted' }, actor },
   ...more,
 });
-const answered = (events: object[], more: object = {}) => ({
+const answered = (events: object[], more: object = {}, older = false) => ({
   data: {
     repository: {
       databaseId: 42,
@@ -23,7 +23,7 @@ const answered = (events: object[], more: object = {}) => ({
       i0: {
         createdAt: at(0),
         author: { __typename: 'User', login: 'reporter' },
-        labelEvents: { nodes: events },
+        labelEvents: { pageInfo: { hasPreviousPage: older }, nodes: events },
       },
       ...more,
     },
@@ -62,6 +62,7 @@ test('who has a say comes with account numbers, and only people do', async () =>
     project_id: 42,
     owner: { login: 'Org', id: 1 },
     assignable: [{ login: 'maya', id: 7 }],
+    labelled_truncated: false,
     labelled: [
       { label: 'plan-wanted', by: { login: 'maya', id: 7 } },
       // Two minutes later nobody but a person who may label can have done it.
@@ -108,6 +109,7 @@ test('the fake answers in the same shape', async () => {
     project_id: 1,
     owner: null,
     assignable: [maya],
+    labelled_truncated: false,
     labelled: [{ label: 'plan-wanted', by: zoe }],
   });
   repo.owned_by_person = true;
@@ -121,4 +123,10 @@ test('the fake answers in the same shape', async () => {
   assert.deepEqual((await github.approvalFacts(REPO, { issues: [11, 12], login: 'zoe' }))!.labelled, [
     { label: 'plan-wanted', by: zoe },
   ]);
+});
+
+test('it is said when an issue has older label events than were read', async () => {
+  const { sent, facts } = ask(answered([labeled(5, user('maya', 7))], {}, true));
+  assert.equal((await facts)!.labelled_truncated, true);
+  assert.match(sent[0]!.query, /pageInfo \{ hasPreviousPage \}/);
 });

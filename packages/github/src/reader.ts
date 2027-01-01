@@ -123,6 +123,8 @@ export interface ApprovalFacts {
    * opened one, and without those by bots and agents.
    */
   labelled: { label: string; by: { login: string; id: number } }[];
+  /** Some issue has older label events than were read, so that list can be short. */
+  labelled_truncated: boolean;
 }
 
 /** One part of a large issue. */

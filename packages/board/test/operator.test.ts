@@ -110,8 +110,8 @@ test('an objection outlives the person who made it: one more review of that kind
   const review = await w.mustClaim(secure, ['security']);
   w.github.outage = 'down';
   await w.submitReview(secure, review, { verdict: 'fail' });
-  await w.admin({ action: 'revoke_owner', login: secure.login });
   w.github.outage = null;
+  await w.admin({ action: 'revoke_owner', login: secure.login });
   assert.equal((await w.status(author, task)).state, 'independent_review');
 
   await w.submitReview(correct, await w.mustClaim(correct, ['correctness']));
@@ -151,6 +151,8 @@ test('an objection whose author is gone is mentioned to the maintainer, and leav
     const work = await w.mustClaim(maya, ['security']);
     w.github.outage = 'down';
     await w.submitReview(maya, work, { verdict: 'fail' });
+    // A block wants the number of the account, so GitHub is back for that.
+    if (blocked) w.github.outage = null;
     if (blocked) await w.admin({ action: 'revoke_owner', login: 'maya' });
     else await w.send(maya.key, 'DELETE', '/v1/devices/me');
     w.github.outage = null;

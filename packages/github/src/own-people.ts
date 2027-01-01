@@ -1,4 +1,10 @@
-import { type Evidence, ownChecksAfter, type Predicate, securityReviewers } from '@invitedhands/protocol';
+import {
+  type Evidence,
+  type IssueSnapshot,
+  ownChecksAfter,
+  type Predicate,
+  securityReviewers,
+} from '@invitedhands/protocol';
 import { z } from 'zod';
 
 /**
@@ -63,6 +69,21 @@ async function eventsOf(place: string, ask: AskGitHub): Promise<z.infer<typeof E
   return null;
 }
 
+/** What decides whether the policy asks by itself for a check of a pull request. */
+export interface AskedPull {
+  draft?: boolean | undefined;
+  /** Left out when GitHub does not show it. */
+  author_kind?: IssueSnapshot['author_kind'];
+}
+
+/** The same rule as for the request itself. What is not known does not count. */
+function asksByPolicy({ task }: Evidence, pull: AskedPull | undefined): boolean {
+  const wanted = task.policy.checks?.pull_requests;
+  if (task.pull_request === undefined || wanted === undefined || wanted === 'labelled') return false;
+  if (pull?.draft !== false || pull.author_kind === undefined || pull.author_kind === 'bot') return false;
+  return wanted === 'all' || pull.author_kind !== 'member';
+}
+
 /**
  * Why GitHub does not confirm that these accounts could do that. Empty when it does. `until`: when the pull request was
  * opened, or now for one that was there before. The days have to be over by then, unless everybody got their check like
@@ -90,6 +111,7 @@ export async function ownProblems(
   },
   until: number,
   ask: AskGitHub,
+  pull?: AskedPull,
 ): Promise<string[]> {
   if (checks.length === 0 && reviewers.length === 0) return [];
   const { task } = evidence;
@@ -106,7 +128,7 @@ export async function ownProblems(
   // Named in the policy, or a pull request that waited for long: then nobody put a label on.
   const by_policy =
     labels.length === 0 &&
-    (task.policy.tasks.eligible_issues.includes(task.issue.number) || task.pull_request !== undefined);
+    (task.policy.tasks.eligible_issues.includes(task.issue.number) || asksByPolicy(evidence, pull));
   const waits = (ownChecksAfter(task.policy) ?? Number.POSITIVE_INFINITY) * DAY;
   const starts = issue === null ? [] : by_policy ? [issue.created_at] : labels.map(({ at }) => at);
   const { trusted_reviewers: trusted = [], security_reviewers: secure = [] } = task.policy.quality;

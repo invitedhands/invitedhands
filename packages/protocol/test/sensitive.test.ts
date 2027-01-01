@@ -63,3 +63,22 @@ test('a line break, a hyphen, another width or an unseen character hides nothing
   ])
     assert.ok(looksSensitive(text), JSON.stringify(text));
 });
+
+test('look-alike letters, separators and entities hide nothing', () => {
+  for (const text of [
+    's\u0435curity hole',
+    '\u0421VE-2026-1234',
+    'security/hole',
+    'security_hole',
+    'security.hole',
+    'security&ensp;hole',
+  ])
+    assert.ok(looksSensitive(text), JSON.stringify(text));
+  for (const text of [
+    'Fix the link in docs/security.md',
+    'Rename user_name to account_name',
+    'Add a space with &nbsp; here',
+    '\u041f\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443',
+  ])
+    assert.ok(!looksSensitive(text), JSON.stringify(text));
+});

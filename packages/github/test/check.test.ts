@@ -288,6 +288,10 @@ test('a commit may name a line of the public record, and only one that the board
   for (const { status, problems } of behind)
     assert.deepEqual([status, /some minutes behind/.test(problems.join())], ['unknown', true]);
 
+  const written = { ...place, keys, board: 'HTTPS://Verify.Example:443/' };
+  const same = await naming({ number, digest: of }, { record: written });
+  assert.deepEqual([same.status, same.notes.join()], ['genuine', ''], 'the same address in another spelling');
+
   // A project can keep a version of the check from before the record.
   for (const record of [null, { ...place, keys, board: 'https://other.example' }]) {
     const { status, notes } = await naming({ number, digest: of }, { record });
@@ -643,7 +647,6 @@ test('a pull request without a code can carry a report about exactly this commit
     'another pull request': await report({ pull_request: 6 }),
     'another project': await report({ repository: { owner: 'org', name: 'other' } }),
     'another signer': await report({}, {}, attacker),
-    'changed afterwards': { ...good, decided_at: 2 },
     'a certificate in its place': await evidence(),
     nonsense: { hello: 1 },
   })) {
@@ -651,6 +654,17 @@ test('a pull request without a code can carry a report about exactly this commit
     assert.equal(result.status, 'no_code', name);
     assert.equal(result.report, null, name);
     assert.match(result.problems.join(), /is not known/, name);
+  }
+
+  // A report that the board signed and that does not hold up is not the same as no answer.
+  const unread = await report({}, { over: { freshness: [{ id: 1 }] as never } });
+  for (const [name, bad] of Object.entries({
+    changed: { ...good, decided_at: 2 },
+    'of an unknown form': unread,
+  })) {
+    const result = await ask(bad);
+    assert.equal(result.status, 'unknown', name);
+    assert.match(result.problems.join(), /is not known: the (noticeboard sent|evidence has)/, name);
   }
 });
 

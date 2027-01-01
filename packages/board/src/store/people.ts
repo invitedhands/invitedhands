@@ -573,8 +573,8 @@ function revokeDevices(db: Db, devices: DeviceRow[], now: number, reason = REVOK
  * Blocks the account that holds the login here, or held it last, and the one that has it at GitHub now: its number is
  * `account`. A login that nobody has is blocked by its name.
  *
- * `unread`: GitHub could not be asked for that number. When no account with a number held the login here, the answer says
- * so with `numberMissing`, because a block by name alone ends with the next name.
+ * `unread`: GitHub could not be asked for that number, and the name can belong to another account than the one that held
+ * it here. So the name is blocked too, and the answer says `numberMissing`, to be sent again.
  */
 export function revokeOwner(
   db: Db,
@@ -591,11 +591,11 @@ export function revokeOwner(
       login,
     );
     const owners = new Set(holder ? [holder.owner] : []);
-    if (account !== null || !holder) owners.add(personKey(login, account));
+    if (unread || account !== null || !holder) owners.add(personKey(login, account));
     let revoked = 0;
     for (const owner of owners)
       revoked += shutOut(db, { owner, login: login.toLowerCase(), blocked_at: now }, now);
-    return { revoked, numberMissing: unread && !holder?.owner.startsWith('github:') };
+    return { revoked, numberMissing: unread };
   });
 }
 

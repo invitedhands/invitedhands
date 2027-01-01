@@ -1,7 +1,7 @@
 import { type Evidence, type GateCheck, SaidSchema, sentenceOf, stopsChange } from '@invitedhands/protocol';
 import { type CheckReport, digestOf, openCheckReport } from '@invitedhands/protocol/certificate';
 import { z } from 'zod';
-import { AnswerSchema, asideIn, type CheckAsks, evidenceIn, type Pull } from './check-asks.ts';
+import { AnswerSchema, asideIn, type CheckAsks, evidenceIn, InvalidAnswer, type Pull } from './check-asks.ts';
 import { contentProblems, sameCommit, sameContent } from './check-content.ts';
 import {
   ABOUT_OTHER,
@@ -44,7 +44,8 @@ const RefusalSchema = z.object({ error: SaidSchema });
 export const findReport = (asks: CheckAsks, pull: Pull): Promise<PullCheckResult> =>
   readReport(asks, pull).catch((error: unknown) => {
     const reason = error instanceof CheckError ? error.message : 'its answer could not be read';
-    return result('no_code', [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
+    const status = error instanceof InvalidAnswer ? 'unknown' : 'no_code';
+    return result(status, [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
   });
 
 async function readReport(asks: CheckAsks, pull: Pull): Promise<PullCheckResult> {
@@ -84,7 +85,8 @@ async function judgeReport(
 ): Promise<PullCheckResult> {
   const head = pull.head.sha;
   const { certificate: _, ...bundle } = AnswerSchema.parse(body);
-  if (report.evidence_digest !== (await digestOf(bundle))) throw new CheckError(NOT_VALID);
+  if (report.evidence_digest !== (await digestOf(bundle).catch(() => null)))
+    throw new InvalidAnswer(NOT_VALID);
   const evidence = evidenceIn(body);
   const { checks, only_in_file, opened } = await checksAgain(evidence);
   const said = (wanted: (check: GateCheck) => boolean): string[] => [

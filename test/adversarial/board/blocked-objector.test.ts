@@ -23,8 +23,9 @@ async function objectAndGo(w: World, go: (maya: Person) => Promise<unknown>): Pr
   const work = await w.mustClaim(maya, ['security']);
   w.github.outage = 'down';
   await w.submitReview(maya, work, { verdict: 'fail' });
-  await go(maya);
+  // Back again first, because a block wants the number of the account.
   w.github.outage = null;
+  await go(maya);
   await review(w, 'ann', 'correctness');
   await review(w, 'bob', 'security');
   await review(w, 'cem', 'test_run');

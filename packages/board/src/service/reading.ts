@@ -1,3 +1,4 @@
+import { UpstreamError } from '@invitedhands/github';
 import {
   ApiError,
   type Evidence,
@@ -150,7 +151,14 @@ export async function hasSay(
   // It has to be the project that the notes are about, and not another one that has its name today.
   if (!project || !facts || [project, facts].some((found) => found.project_id !== project_id)) return false;
   const { own } = project;
-  return mayApprove((account) => board.pulls.personOf(account) === person, own.ok ? own.policy : null, facts);
+  const policy = own.ok ? own.policy : null;
+  const isThem = (account: { login: string; id: number }): boolean =>
+    board.pulls.personOf(account) === person;
+  if (mayApprove(isThem, policy, facts)) return true;
+  // A label of theirs could be among the events that were not read. That is no "no".
+  if (facts.labelled_truncated && policy?.tasks.approvers.length === 0 && facts.assignable.some(isThem))
+    throw new UpstreamError('GitHub shows only the newest labels, so it is not known who has a say here');
+  return false;
 }
 
 /** Everything in one project that waits for its maintainer, compared with GitHub now and then. */
