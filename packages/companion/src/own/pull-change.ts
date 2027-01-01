@@ -28,6 +28,7 @@ const SKIPPED = {
   unsafe_path: 'its name is not safe',
   case_collision: 'another file has the same name on some systems',
   too_large: 'it is too large',
+  binary_asset: 'it is a binary file',
 } as const;
 
 export async function changeBetween(

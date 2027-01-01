@@ -11,7 +11,7 @@ import { WorkspaceError } from './files.ts';
  */
 
 type GitKind = 'commit' | 'tree' | 'blob' | 'tag';
-interface GitObject {
+export interface GitObject {
   kind: GitKind;
   data: Buffer;
 }
@@ -23,6 +23,8 @@ interface PackLimits {
   object_bytes: number;
   /** For all of them together. */
   unpacked_bytes: number;
+  /** Counts them across several packs, when `unpacked_bytes` is meant for all of these. */
+  tally?: { bytes: number };
 }
 
 const KINDS: Record<number, GitKind> = { 1: 'commit', 2: 'tree', 3: 'blob', 4: 'tag' };
@@ -85,12 +87,12 @@ export async function readPack(
   // Without the checksum, which could look like one more part.
   const parts = pack.subarray(0, end);
   const input = new Bytes(parts, 12);
-  let unpacked = 0;
+  const tally = limits.tally ?? { bytes: 0 };
   const room = (size: number): number => {
     if (size > limits.object_bytes)
       throw new WorkspaceError(`a part has more than ${limits.object_bytes} bytes`);
-    unpacked += size;
-    if (unpacked > limits.unpacked_bytes)
+    tally.bytes += size;
+    if (tally.bytes > limits.unpacked_bytes)
       throw new WorkspaceError(
         `it has more than ${Math.floor(limits.unpacked_bytes / 2 ** 20)} MB in all, which is too much for this program`,
       );

@@ -172,6 +172,7 @@ async function getReady(
     commit: at.commit,
     published: [POLICY_PATH],
     with_newest: true,
+    skip_binary: !run_tests,
   });
   const has_file = (path: string): boolean => project.files.has(path);
   const type =
@@ -457,7 +458,9 @@ type Checked = Omit<
 
 async function check(run: Run, pull: PullFacts): Promise<Checked & { simulated: boolean }> {
   const { job, options, project, policy } = run;
-  const after = await loadProject({ ...placeOf(job, options), commit: pull.head_commit });
+  // Left out like in the version before, so that the two can be compared.
+  const asked = { commit: pull.head_commit, skip_binary: !options.run_tests };
+  const after = await loadProject({ ...placeOf(job, options), ...asked });
   const found = await changeBetween(project, after);
   if ('too_large' in found) throw new Ended('too_large', found.too_large);
   const { changeset, not_shown } = found;

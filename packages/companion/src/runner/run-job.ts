@@ -167,7 +167,7 @@ async function prepare(
     throw new Abandoned('no_time_left', 'Too little time is left on the reservation to do this job.');
   const adapter_version = adapter ? await checkAgent(adapter, options) : 'none';
 
-  const source = await getProject({ work, options, terms });
+  const source = await getProject({ work, options, terms }, tests);
   await log.section('left out of the download', JSON.stringify(source.skipped, null, 2));
   // A made-up project often has no such file.
   const settings = options.rehearse_with === undefined || source.published.get(POLICY_PATH) != null;
@@ -240,16 +240,17 @@ async function publishedSetup(
   return digest;
 }
 
-async function getProject({
-  work,
-  options,
-  terms: { project },
-}: Pick<Job, 'work' | 'options' | 'terms'>): Promise<InMemory> {
+async function getProject(
+  { work, options, terms: { project } }: Pick<Job, 'work' | 'options' | 'terms'>,
+  tests: boolean,
+): Promise<InMemory> {
   const { commit } = work.task.baseline;
   if (project?.commit === commit) return project;
   options.onProgress('Downloading the project at the agreed commit.');
   const published = await settingsFiles();
-  return download({ work, options }, { commit, published }).catch((error: Error) => {
+  // Code that runs can need any file of the project. An assistant that only reads gets text.
+  const asked = { commit, published, skip_binary: !tests };
+  return download({ work, options }, asked).catch((error: Error) => {
     throw new Abandoned('source_unavailable', `The project could not be downloaded: ${error.message}`);
   });
 }
