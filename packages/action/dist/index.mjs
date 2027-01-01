@@ -13058,7 +13058,7 @@ var init_protected = __esm({
     "use strict";
     PROTECTED_BARE_NAMES = [
       ...["Justfile", "Pipfile", "BUILD", "BUILD.bazel", "WORKSPACE", "WORKSPACE.bazel", "MODULE.bazel"],
-      ...["Earthfile", "Tiltfile", "SConstruct", "SConscript", "wscript", "PKGBUILD", "configure", "Cakefile"],
+      ...["Earthfile", "Tiltfile", "SConstruct", "SConscript", "wscript", "PKGBUILD", "configure.ac", "Cakefile"],
       ...["gradlew", "mvnw", "Taskfile", "Package.resolved", "Directory.Build.props", "meson.build", "build.zig"]
     ];
     PROTECTED_ENDINGS = [

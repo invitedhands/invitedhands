@@ -84,10 +84,12 @@ test('protected files without a usual ending are found', () => {
   for (const name of [
     ...['Justfile', 'Pipfile', 'Pipfile.lock', 'BUILD', 'BUILD.bazel', 'WORKSPACE', 'WORKSPACE.bazel'],
     ...['MODULE.bazel', 'Earthfile', 'Tiltfile', 'SConstruct', 'SConscript', 'wscript', 'PKGBUILD'],
-    ...['configure', 'Cakefile', 'gradlew', 'mvnw', 'Taskfile', 'Package.resolved'],
+    ...['./configure', 'configure.ac', 'Cakefile', 'gradlew', 'mvnw', 'Taskfile', 'Package.resolved'],
     ...['Directory.Build.props', 'meson.build', 'build.zig', 'defs.bzl', 'App.csproj'],
   ]) {
     assert.equal(namesOtherFile(`The same flaw is in ${name} today.`, OWN), true, name);
     assert.equal(namesOtherFile(`See ${name}.`, [name]), false, name);
   }
+  assert.equal(namesOtherFile('You should configure the timeout.', OWN), false);
+  assert.equal(namesOtherFile('See ox.ac.uk for details.', OWN), false);
 });
