@@ -62,13 +62,16 @@ test('one yes covers exactly what its form says, and each part is kept with its 
   assert.match(first!.message, /^Let Claude Code help open source by itself, in the background\?/);
   assert.match(
     sentencesOf(first!),
-    /changes for any project that asked: one job a week, 15 minutes, on your plan and any paid credits\. If an employer or school pays, ask them first\. Your GitHub name is public\. Anthropic could limit your account\./,
+    /Writes and reviews for any project that asked: one job a week, 15 minutes, on your plan and any paid credits\. If an employer or school pays, ask them first\. Your GitHub name is public\. Anthropic could limit your account\./,
   );
   const { answer } = first!.requestedSchema.properties;
   assert.equal(answer!.default, undefined, 'no answer is chosen beforehand');
 
   const { roles, wherever, any_project, projects, write_plans, budget, consent, schedule } = person.config();
-  assert.deepEqual([roles, wherever, projects, write_plans], [['correctness', 'security'], true, [], false]);
+  assert.deepEqual(
+    [roles, wherever, projects, write_plans],
+    [['implementer', 'correctness', 'security'], true, [], false],
+  );
   assert.deepEqual([budget.max_jobs_per_week, budget.max_minutes_per_job], [1, 15]);
   assert.deepEqual([consent.unattended, any_project, schedule], [world.now, true, { enabled: true }]);
   const { github_login, open_for_others, own_checks } = consent;
@@ -110,7 +113,7 @@ test('at a terminal the same question comes with everything that follows from it
     ['setup'],
     [
       [
-        /What the AI sees[\s\S]*It checks changes for any project[\s\S]*rests when you have not opened your assistant for 60 days[\s\S]*one entry is added to[\s\S]*by itself, in the background\?/,
+        /What the AI sees[\s\S]*Writes and reviews for any project[\s\S]*rests when you have not opened your assistant for 60 days[\s\S]*one entry is added to[\s\S]*by itself, in the background\?/,
         { pick: /Yes, help by itself/ },
       ],
       pasted,

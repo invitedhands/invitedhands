@@ -34,7 +34,7 @@ For a project of which the law most likely asks nothing. Copy it, change it, sen
 
 ## Let the program look at your project
 
-[Install it](supporters.md#before-you-start), and run this in the folder of your project:
+[Install it](supporters.md#or-in-the-terminal-and-other-assistants), and run this in the folder of your project:
 
 ```sh
 invitedhands cra

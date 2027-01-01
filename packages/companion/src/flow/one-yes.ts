@@ -21,7 +21,7 @@ import { type Answers, agentsHere, configFor, workerName } from './setup.ts';
 
 const USUAL: Draft = {
   ...NOTHING,
-  ...{ where: 'any', help: ['review'], plans: false, amount: { jobs: 1, minutes: 15 } },
+  ...{ where: 'any', help: ['review', 'write'], plans: false, amount: { jobs: 1, minutes: 15 } },
 };
 
 type Login = Awaited<ReturnType<typeof loginOf>>;
@@ -37,7 +37,7 @@ function question(
   { warning, uses, about, facts }: { warning: string | null; uses: string; about: string[]; facts: string[] },
 ): Question<'alone' | 'ask' | 'details' | 'no'> {
   const alone = warning !== null;
-  const only = `It checks changes for any project that asked: one job a week, 15 minutes${uses} Your GitHub name is public. ${warning ?? 'You are asked before each job.'}`;
+  const only = `Writes and reviews for any project that asked: one job a week, 15 minutes${uses} Your GitHub name is public. ${warning ?? 'You are asked before each job.'}`;
   return {
     facts: ['', ...about, '', only, ...facts],
     only: [only],

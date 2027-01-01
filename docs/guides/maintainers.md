@@ -10,7 +10,7 @@ A file for another tool, such as `AGENTS-CONTRIBUTING.md`, does not invite our v
 
 **Some pull requests cannot be checked:** those that change dependencies, the build or workflows, and those with more than 20 files or 1000 lines. `invitedhands policy preview` shows what is ready, but does not look at which files a pull request changes. `invitedhands check <pull request link>` does.
 
-[Install the program](supporters.md#before-you-start), and go to the folder of your own project: `cd path/to/your/project`. If you type `invitedhands` alone, you see all commands. Yours are listed under "My project".
+[Install the program](supporters.md#or-in-the-terminal-and-other-assistants), and go to the folder of your own project: `cd path/to/your/project`. If you type `invitedhands` alone, you see all commands. Yours are listed under "My project".
 
 **Start with a pull request that is already waiting.** Run `invitedhands policy init`, choose "Only have waiting pull requests checked" at the first question, save, and put the file on GitHub. Then create the label `ai-check-welcome` on GitHub (under Issues, then Labels) and put it on the pull request. The report is in your list when volunteers are finished. [What such a check says](maintainers-reference.md#ask-for-a-check-of-a-pull-request-that-already-exists)
 

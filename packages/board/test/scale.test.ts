@@ -45,7 +45,7 @@ test('no step of a claim or a review reads everything there is', async () => {
   const people = await w.people('a', 'b', 'c', 'd', 'e');
   fill(w.driver, w.now, SIZE);
   const { queries, plan } = watch(w);
-  const work = await w.mustClaim(people[0]!, ['correctness', 'security', 'test_run']);
+  const work = await w.mustClaim(people[0]!, ['correctness', 'test_run']);
   await w.send(people[0]!.key, 'POST', `/v1/leases/${work.lease.id}/renew`, { fence: work.lease.fence });
   await w.send(people[0]!.key, 'POST', `/v1/leases/${work.lease.id}/release`, { fence: work.lease.fence });
   await w.claim(people[1]!, ['implementer']);

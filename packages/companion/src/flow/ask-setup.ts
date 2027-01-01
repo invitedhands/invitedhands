@@ -193,10 +193,12 @@ export async function askOneChange(
 ): Promise<Answers> {
   const agents = await agentsHere(ctx);
   const draft = draftOf(before);
-  const known = summaryOf(draft).find(({ name }) => name === wanted);
+  // Also what the list leaves out, for somebody who asks for it by name.
+  const listed = summaryOf(draft, { plansToo: true });
+  const known = listed.find(({ name }) => name === wanted);
   const name = known ? known.name : await whichOne(person, draft);
   if (name === null) throw setupStop();
-  const { answer } = summaryOf(draft).find((item) => item.name === name)!;
+  const { answer } = listed.find((item) => item.name === name)!;
   const changed = await askOne(person, name, draft, agents, { place: `Now: ${answer}. ` });
   let all = await askOpen(person, changed, agents);
   // There is no last question here, so a new permission is asked for on its own.

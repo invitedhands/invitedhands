@@ -2,13 +2,24 @@
 
 With it, you help open-source projects by talking to your assistant, and it can tell you that a project you use asks for a little help. Before it does anything, you are asked in a form. Your assistant cannot answer for you, unless you let it run every command without asking or trust a folder whose settings do that.
 
-> **Status:** alpha, published on npm as `@invitedhands/companion`. We tried the plugin in the real Claude Code 2.1.358 on Linux, without a login and with a made-up AI: it loads, the short commands work and the forms appear. Nobody has had a real conversation with it yet, and nobody has tried it on Windows, on a Mac or in the desktop app.
+> **Status:** alpha, published on npm as `@invitedhands/companion`. Installing it from GitHub and npm with the two lines below was tried in the real Claude Code 2.1.358 on Linux: it loads the seven skills, the two hooks and the MCP server without errors. Earlier, without a login and with a made-up AI, the short commands worked and the forms appeared. Nobody has had a real conversation with it yet, and nobody has tried it on Windows, on a Mac or in the desktop app.
+
+## Install
+
+In Claude Code, type:
+
+```text
+/plugin marketplace add invitedhands/invitedhands
+/plugin install invitedhands@invitedhands
+```
+
+Then restart Claude Code and say "I want to help open source." It needs [Node.js](https://nodejs.org) 24.11 or newer and Git.
 
 ## What it contains
 
 | Part | What it does |
 | --- | --- |
-| The program | The plugin brings all of InvitedHands with it, so there is nothing else to install except [Node.js](https://nodejs.org) 24.11 or newer. A maintainer can also ask "what waits for me in my project?" |
+| The program | The plugin brings all of InvitedHands with it, so there is nothing else to install except [Node.js](https://nodejs.org) 24.11 or newer and Git. A maintainer can also ask "what waits for me in my project?" |
 | `/invitedhands:stop`, `:start`, `:status`, `:setup`, `:remove` | Fixed commands that only you can type. Your assistant cannot start them by itself |
 | Skill `offer-help` | Tells your assistant which part of the program does what you ask for, and how to bring a project up: once, after its task |
 | Skill `set-up-project` | For maintainers. Tells your assistant how to read your project and suggest its policy, one file. You check each point and save the file yourself |

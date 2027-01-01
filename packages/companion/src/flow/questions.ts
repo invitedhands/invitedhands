@@ -183,7 +183,7 @@ const without = (draft: Draft): string =>
 
 const listed = (names: string[]): string => names.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
-const START: Record<Part, boolean> = { review: true, write: false, test: false };
+const START: Record<Part, boolean> = { review: true, write: true, test: false };
 /**
  * One switch for each part, in any mix. Running tests starts code that a stranger may have written, so nobody finds it
  * switched on, and nobody sees it where it cannot run.
@@ -386,11 +386,17 @@ function answerText(name: QuestionName, draft: Draft): string {
   }
 }
 
-/** The answers in the order of the questions, for the last look and for whoever wants to change one. */
-export const summaryOf = (draft: Draft): { name: QuestionName; title: string; answer: string }[] =>
-  [...questionsFor(draft), ...(matters(draft, 'keep_images') ? (['keep_images'] as const) : [])].map(
-    (name) => ({ name, title: SHORT[name], answer: answerText(name, draft) }),
-  );
+/**
+ * The answers in the order of the questions, for the last look and for whoever wants to change one. Splitting large work
+ * is listed only once it is on, or with `plansToo` for somebody who names it.
+ */
+export const summaryOf = (
+  draft: Draft,
+  { plansToo = false } = {},
+): { name: QuestionName; title: string; answer: string }[] =>
+  [...questionsFor(draft), ...(matters(draft, 'keep_images') ? (['keep_images'] as const) : [])]
+    .filter((name) => name !== 'plans' || plansToo || draft.plans === true)
+    .map((name) => ({ name, title: SHORT[name], answer: answerText(name, draft) }));
 
 /** False when an answer keeps every job away. Then the last question must not promise a start. */
 export const canStart = (draft: Draft): boolean =>

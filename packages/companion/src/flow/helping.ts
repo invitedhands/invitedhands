@@ -137,8 +137,10 @@ export async function changeSetting(ctx: Context, person: Typist, wanted: Settin
   const { said } = await keep(ctx, before, answers, before.board);
   const named = await nameProjects(ctx, person);
   const config = ctx.requireConfig();
-  const now = summaryOf(draftOf(config)).map(({ title, answer }) => `${title}: ${answer}`);
-  const old = summaryOf(draftOf(before)).map(({ title, answer }) => `${title}: ${answer}`);
+  // With what is off as well, so that switching it off is said.
+  const lines = (of: Config): string[] =>
+    summaryOf(draftOf(of), { plansToo: true }).map(({ title, answer }) => `${title}: ${answer}`);
+  const [now, old] = [lines(config), lines(before)];
   const changed = now.filter((line) => !old.includes(line));
   const limited = limitedBy(config);
   return [

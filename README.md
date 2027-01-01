@@ -42,6 +42,17 @@ To try it yourself with made-up projects:
 
 Everything is deleted at the end.
 
+## Help open source in Claude Code
+
+You need no terminal. Type these two lines in Claude Code:
+
+```text
+/plugin marketplace add invitedhands/invitedhands
+/plugin install invitedhands@invitedhands
+```
+
+Restart Claude Code and say "I want to help open source." You answer in forms that you click, and you need no programming. It needs [Node.js](https://nodejs.org) 24.11 or newer, Git and a GitHub account that is at least a year old. [Guide for volunteers](docs/guides/supporters.md)
+
 ## Why we are building this
 
 With AI, anybody can write a pull request in minutes. Somebody still has to read it, and that is the maintainer.
