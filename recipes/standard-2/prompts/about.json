@@ -1,0 +1,39 @@
+{
+  "nothing": "(The maintainer said nothing about the project itself.)",
+  "names": {
+    "purpose": "What it is for, who uses it and where it runs",
+    "risk": "How much is at stake",
+    "threats": "Who might attack it, and what must never happen",
+    "threat_model": "Its threat model, which stands with the guidelines",
+    "stage": "Stage",
+    "priorities": "What wins when two goals conflict, the most important first",
+    "supports": "What it has to keep working on",
+    "standards": "Rules that it has to meet",
+    "not_wanted": "Not wanted, however well it is done",
+    "examples": "Files that show how work should look"
+  },
+  "risk": {
+    "low": {
+      "author": "Little happens if this project breaks. So choose the simplest thing that works, and add no defence that this project does not need.",
+      "reviewer": "Little happens if this project breaks. So the simplest thing that works is right, and a missing defence that this project does not need is no fault."
+    },
+    "high": {
+      "author": "Much is at stake here. Expect skilled attackers with time and money, treat every input as hostile, fail safely, and say in your summary what you could not rule out.",
+      "reviewer": "Much is at stake here. Expect skilled attackers with time and money, treat every input as hostile, check that the change fails safely, and say in your summary what you could not rule out about it."
+    }
+  },
+  "stage": {
+    "stable": "Nothing that works today may change, and the smallest possible change is the best one.",
+    "maintenance": "Nothing that works today may change, only repairs are welcome, and the smallest possible change is the best one."
+  },
+  "priorities": {
+    "author": "Between two good solutions, take the one that is better for the goal that stands first.",
+    "reviewer": "Where two goals conflict, judge by the one that stands first."
+  },
+  "limits": {
+    "author": "Keep to everything under \"What it has to keep working on\", \"Rules that it has to meet\" and \"Not wanted, however well it is done\".",
+    "reviewer": "If the change clearly breaks something under \"What it has to keep working on\", \"Rules that it has to meet\" or \"Not wanted, however well it is done\", object and name the entry."
+  },
+  "report_all": "What is not wanted is never a reason to keep quiet. Report every problem all the same.",
+  "examples": "Read the files that show how work should look first, and follow them."
+}

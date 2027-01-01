@@ -1,0 +1,217 @@
+[
+  {
+    "name": "next_job",
+    "description": "Gives you your job: what to do, the rules and everything you need to know about it. A long job comes in several parts, and then the answer says so. Ask for all of them before you begin.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "The number of the part, from 1. Leave it out for the first one."
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_only": true
+  },
+  {
+    "name": "read_project",
+    "description": "Shows the project that the job is about. Ask for exactly one of these: `files`, `folder`, `find` or `name`. It knows nothing but the public files of this project.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "side": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ],
+          "description": "Which state of the project: `before` or `after` the change. If you leave it out, you get the state that you have to judge or to change."
+        },
+        "files": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "description": "The whole names of up to 20 files, as they stand in the job or in an answer of this function."
+        },
+        "folder": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "The whole name of a folder, to get the names in it. An empty text is the top of the project."
+        },
+        "find": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Words to look for in the files, exactly as they are written there. This is no pattern."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Letters in the name of a file or in the names of its folders, to find files by their name. This is no pattern."
+        },
+        "below": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "With `find` or `name`: the whole name of a folder, to look only in there."
+        },
+        "from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000,
+          "description": "Where to go on: with `files` the first line to show of the first file, with `folder` or `name` the number of the first name."
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_only": true
+  },
+  {
+    "name": "hand_in",
+    "description": "Takes your finished answer. If something is missing, it says where, and you hand in the whole answer again. After a review there can be one more question.",
+    "form": {
+      "type": "object",
+      "properties": {
+        "plan": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "goal": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "parts": {
+                  "minItems": 2,
+                  "maxItems": 50,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "goal": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1000
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "bugfix",
+                          "tests",
+                          "documentation",
+                          "improvement"
+                        ]
+                      },
+                      "by": {
+                        "type": "string",
+                        "enum": [
+                          "volunteer",
+                          "maintainer"
+                        ]
+                      },
+                      "decisions": {
+                        "maxItems": 15,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        }
+                      },
+                      "acceptance_criteria": {
+                        "minItems": 1,
+                        "maxItems": 15,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        }
+                      },
+                      "after": {
+                        "maxItems": 49,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$"
+                        }
+                      },
+                      "touches": {
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "goal",
+                      "type",
+                      "by",
+                      "decisions",
+                      "acceptance_criteria",
+                      "after",
+                      "touches"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "goal",
+                "summary",
+                "parts"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "give_up_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 600
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "plan",
+        "give_up_reason"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  }
+]

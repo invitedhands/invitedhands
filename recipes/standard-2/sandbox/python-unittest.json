@@ -1,0 +1,60 @@
+{
+  "dependencies": null,
+  "tests": {
+    "arguments": [
+      "run",
+      "--rm",
+      "--interactive",
+      "--sig-proxy=false",
+      "--pull=never",
+      "--name={name}",
+      "--label=dev.invitedhands.sandbox=1",
+      "--label=dev.invitedhands.expires={expires}",
+      "--network=none",
+      "--dns=127.0.0.1",
+      "--dns-search=.",
+      "--dns-option=timeout:1",
+      "--dns-option=attempts:1",
+      "--read-only",
+      "--tmpfs=/work:rw,nosuid,nodev,noexec,size=1024m,mode=1777",
+      "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=256m,mode=1777",
+      "--tmpfs=/harness:rw,noexec,nosuid,nodev,size=4m,mode=1777",
+      "--cap-drop=ALL",
+      "--security-opt=no-new-privileges",
+      "--user=65534:65534",
+      "--pids-limit=256",
+      "--memory=2048m",
+      "--memory-swap=2048m",
+      "--cpus=2",
+      "--ulimit=nofile=4096:4096",
+      "--ulimit=core=0:0",
+      "--shm-size=64m",
+      "--hostname=sandbox",
+      "--log-driver=none",
+      "--no-healthcheck",
+      "--workdir=/work",
+      "--env=HOME=/tmp",
+      "--env=CI=true",
+      "--entrypoint=python",
+      "docker.io/library/python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e",
+      "-I",
+      "-u",
+      "-c",
+      "{sandbox/python-guest.py}"
+    ],
+    "standard_input": "{files}"
+  },
+  "checks": "as in {sandbox/custom.json}, in this image",
+  "added_for_podman": [
+    "--http-proxy=false"
+  ],
+  "left_out_for_podman": [
+    "--dns=127.0.0.1",
+    "--dns-search=.",
+    "--dns-option=timeout:1",
+    "--dns-option=attempts:1"
+  ],
+  "added_with_a_separate_kernel": [
+    "--runtime={runtime}"
+  ]
+}

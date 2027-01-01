@@ -1,0 +1,9 @@
+{
+  "ask": "- next_step: only if you send the change back, now or in your review. Its step says how to go on, and its reason says why, in one or two plain sentences for somebody who has not read the change. Taste is no reason.\n  - \"repair\": go on with this version. This is usually right.\n  - \"start_over\": begin again from the project as it is, because the way itself is wrong, or because repairs keep breaking something else.\n  - \"ask_project\": more repairs will not help. Then why is one of these: \"tests_do_not_fit\" if the tests or the checklist contradict what was asked or are too strict for it, \"unclear_issue\" if the issue can be read in several ways, \"too_large\" for one change, \"reviewers_disagree\" with each other, \"something_else_first\" if another part of the project has to change before, or \"other\". A test that fails is usually right. So for \"tests_do_not_fit\" the reason has to name the sentence of the issue and the test that contradict each other.\n",
+  "proposed": {
+    "repair": "A reviewer of the last version proposed to repair it",
+    "start_over": "A reviewer of the last version proposed to start over",
+    "ask_project": "A reviewer of the last version proposed to ask the project"
+  },
+  "given_up": "Why the last way was given up"
+}
