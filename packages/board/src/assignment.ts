@@ -242,11 +242,6 @@ export function inRandomTurn<T>(options: readonly T[], whoOf: (option: T) => str
   return inTurn(people.flat(), whoOf, shuffled);
 }
 
-/** Several people can ask for work in one project, and one person in several, so the smaller number counts. */
-export function ownersOf(work: readonly Asked[]): number {
-  return Math.min(new Set(work.map(({ repo }) => projectOwner(repo))).size, new Set(work.map(askerOf)).size);
-}
-
 /** Uniform and unpredictable: a volunteer must not be able to steer towards a target. */
 export function randomIndex(length: number): number {
   const limit = Math.floor(2 ** 32 / length) * length;
