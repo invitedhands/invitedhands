@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { delimiter, isAbsolute } from 'node:path';
+import { delimiter, isAbsolute, join } from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { readAccount } from '../../src/adapters/claude-code.ts';
 import { agentEnvironment } from '../../src/adapters/environment.ts';
@@ -60,6 +60,28 @@ test('Claude Code: its temporary files go when it ends, and it is told to save n
     assert.ok(args.includes('--no-session-persistence'));
     for (const name of ['SKIP_PROMPT_HISTORY', 'DISABLE_FILE_CHECKPOINTING', 'DISABLE_AUTO_MEMORY'])
       assert.equal(env[`CLAUDE_CODE_${name}`], '1', name);
+  }
+});
+
+test('Claude Code: temporary files have one folder, and a settings folder in the project is left out', async (t) => {
+  const before = process.env.CLAUDE_CONFIG_DIR;
+  t.after(() => {
+    if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = before;
+  });
+  const outside = tempDir(t);
+  for (const [folder, kept] of [
+    [join(process.cwd(), '.claude'), undefined],
+    ['settings', undefined],
+    [outside, outside],
+  ] as const) {
+    process.env.CLAUDE_CONFIG_DIR = folder;
+    const fake = installFake(tempDir(t), 'claude');
+    await createClaudeCodeAdapter({ test_executable: fake.executable }).start(job()).result;
+    const { env } = fake.calls().find((call) => call.env.CLAUDE_CODE_TMPDIR)!;
+    for (const name of ['TMPDIR', 'TEMP', 'TMP']) assert.equal(env[name], env.CLAUDE_CODE_TMPDIR, name);
+    for (const call of fake.calls().filter(({ args }) => !HARMLESS.includes(args[0]!)))
+      assert.equal(call.env.CLAUDE_CONFIG_DIR, kept, folder);
   }
 });
 

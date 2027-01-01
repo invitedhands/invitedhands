@@ -12,7 +12,7 @@ import { alwaysProtected, understoodAnyway } from './already.ts';
 import { namedByCommand, protectedIn } from './behind.ts';
 import { type CommandStage, commandProblem, ProjectCommands } from './commands.ts';
 import { accept, valuesOf, withEntries } from './edit.ts';
-import { maySecret, ProjectFiles, sourceAt } from './files.ts';
+import { assignsSecret, maySecret, ProjectFiles, sourceAt } from './files.ts';
 import { type Drop, fitted } from './fit.ts';
 import { imageName } from './image.ts';
 import { withLiteral } from './literal.ts';
@@ -100,10 +100,12 @@ export function checkDraft(answer: unknown, named: string | Folder): CheckedDraf
   };
 }
 
+const holdsSecret = (text: string): boolean => findSecrets(text).length > 0 || assignsSecret(text);
+
 /** A value for the list of what was left out. It never repeats a secret or hidden characters. */
 function shown(value: unknown): string {
   const text = typeof value === 'string' ? value : value === undefined ? '' : (JSON.stringify(value) ?? '');
-  if (!text.isWellFormed() || hidesProse(text) || findSecrets(text).length > 0) return NOT_SHOWN;
+  if (!text.isWellFormed() || hidesProse(text) || holdsSecret(text)) return NOT_SHOWN;
   return shorten(oneLine(text), 200);
 }
 
@@ -147,9 +149,7 @@ function judge(
 function unsafeText(...all: string[]): string | null {
   if (all.some((text) => !text.isWellFormed() || hidesProse(text)))
     return 'it contains characters that nobody can see';
-  return all.some((text) => findSecrets(text).length > 0)
-    ? 'it looks like it contains a password or a key'
-    : null;
+  return all.some(holdsSecret) ? 'it looks like it contains a password or a key' : null;
 }
 
 function formProblem(raw: unknown): string {

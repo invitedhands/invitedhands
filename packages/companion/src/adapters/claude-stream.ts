@@ -123,7 +123,12 @@ export class ClaudeStream {
     if (type === 'system' && subtype === 'init') this.#init(Init.safeParse(event).data);
     else if (type === 'assistant') this.#assistant(Message.safeParse(event).data?.message);
     else if (type === 'rate_limit_event') this.#limit(RateLimit.safeParse(event).data);
-    else if (type === 'result') this.#result ??= Result.safeParse(event).data ?? null;
+    else if (type === 'result') this.#ended(Result.safeParse(event).data);
+  }
+
+  /** Of two results that say different things, the one that says that something went wrong counts. */
+  #ended(next: Result | undefined): void {
+    if (next && (!this.#result || (wentWell(this.#result) && !wentWell(next)))) this.#result = next;
   }
 
   #init(init: z.infer<typeof Init> | undefined): void {
@@ -157,18 +162,25 @@ export class ClaudeStream {
   }
 
   #limit(event: z.infer<typeof RateLimit> | undefined): void {
-    if (!event) return;
+    // What it wanted to warn about cannot be known.
+    if (!event)
+      throw new Violation(
+        'quota_exhausted',
+        'what is left of your plan cannot be read, so the run was stopped',
+      );
     const { status, overageEnabled, isUsingOverage } = event.rate_limit_info;
     // It costs money from here on, and nobody has agreed to that, whatever they said about warnings.
-    if (isUsingOverage === true)
+    if (isOn(isUsingOverage))
       throw new Violation(
         'quota_exhausted',
         'your plan is used up, and going on would use your paid credits',
       );
     if (status === 'rejected') throw new Violation('quota_exhausted', 'your plan allowance is used up');
-    if (status === 'allowed_warning' && (overageEnabled === true || this.#rules.stop_on_warning)) {
+    const warned = status === 'allowed_warning' && (isOn(overageEnabled) || this.#rules.stop_on_warning);
+    // A word that we do not know can be a warning too.
+    const unknown = !['allowed', 'allowed_warning'].includes(status) && this.#rules.stop_on_warning;
+    if (warned || unknown)
       throw new Violation('quota_exhausted', 'your plan allowance is almost used up, so the run was stopped');
-    }
   }
 
   get model(): string | null {
@@ -214,6 +226,11 @@ export class ClaudeStream {
     return { outcome: 'completed', error: null };
   }
 }
+
+const isOn = (value: unknown): boolean => value === true || value === 'true';
+
+const wentWell = ({ subtype, is_error, stop_reason }: Result): boolean =>
+  subtype === 'success' && !is_error && stop_reason !== 'refusal';
 
 /** The text is only used to pick one of our own sentences. It never leaves this function. */
 function explain(result: Result): [AgentResult['outcome'], string] {

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { chmodSync, truncateSync } from 'node:fs';
+import { chmodSync, rmSync, symlinkSync, truncateSync } from 'node:fs';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { type Policy, PolicySchema, parsePolicy } from '@invitedhands/protocol';
+import { Folder } from '../../src/discovery/folder.ts';
+import { assignsSecret, maySecret, ProjectFiles } from '../../src/draft/files.ts';
 import {
   accept,
   type CheckedDraft,
@@ -632,4 +634,56 @@ test('the image is added later, from the answer for exactly this image', (t) => 
   const edited = withImage(draft, { ...found, image: `docker.io/library/golang:1.25${digest}` });
   assert.ok(edited.ok);
   assert.equal(edited.draft['test_plan.image']![0]!.by, 'assistant');
+});
+
+test('a password or a key that is written into a line is never repeated, and a placeholder is', (t) => {
+  const written = [
+    'password: hunter2hunter2',
+    'DB_PASSWORD="correct-horse-battery"',
+    '"client_secret": "q7Wm2kPz9xLd"',
+    "const apiKey = 'zzq81mvn44ab';",
+    'AUTH_TOKEN=8fj2kd0s9a',
+  ];
+  const harmless = [
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a placeholder as it stands in a file
+    'password: ${DB_PASSWORD}',
+    'password: <your password>',
+    'password: changeme',
+    'password = "example-password"',
+    'secret: true',
+    'api_key: ""',
+    'password: process.env.PASSWORD_2',
+    'secret = crypto.randomBytes(32)',
+    'Password: something that nobody else knows.',
+    'The secret: configuration comes first.',
+  ];
+  for (const line of written) assert.ok(assignsSecret(line), line);
+  for (const line of harmless) assert.ok(!assignsSecret(line), line);
+  const checked = check(t, { 'notes.md': `${written[0]}\n` }, [
+    propose('guidelines', written[0]!),
+    propose('guidelines', 'Keep it small.', ['notes.md', 1, 'hunter2hunter2']),
+  ]);
+  assert.doesNotMatch(JSON.stringify(checked), /hunter2/);
+});
+
+test('names of files for logins and keys are enough to leave them unread', () => {
+  for (const name of ['AuthKey.p8', 'a/cert.der', 'auth.json', 'token.json', 'x/tokens.json', 'api_keys.yml'])
+    assert.ok(maySecret(name), name);
+  for (const name of ['author.json', 'src/tokenizer.json', 'docs/api.md']) assert.ok(!maySecret(name), name);
+});
+
+test('a folder that became a link after it was listed is not listed', (t) => {
+  const root = write(t, { 'in/a.txt': 'a\n' });
+  const outside = write(t, { 'private.txt': 'x\n' });
+  let calls = 0;
+  const files = new ProjectFiles(new Folder(root), {}, () => {
+    // The first look at the clock is the start, the second one lists the top.
+    if (++calls === 3) {
+      rmSync(path.join(root, 'in'), { recursive: true });
+      symlinkSync(outside, path.join(root, 'in'), 'junction');
+    }
+    return 0;
+  });
+  assert.deepEqual(files.walk().files, []);
+  assert.deepEqual(files.notes, ['The folder in could not be read.']);
 });

@@ -3,7 +3,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { findSecrets, matchesAny, pathProblem } from '@invitedhands/protocol';
 import { Folder } from '../discovery/folder.ts';
-import { maySecret, ProjectFiles } from '../draft/files.ts';
+import { assignsSecret, maySecret, ProjectFiles } from '../draft/files.ts';
 import { CliError, EXIT } from '../errors.ts';
 import { bareEnvironment, findProgram, gitSettings, neutralFolder } from '../platform/index.ts';
 import { runManaged } from '../runner/process.ts';
@@ -123,7 +123,7 @@ export const forAssistant: Keep = (name, content) => {
   if (content.length > 1024 * 1024) return 'are too large to read';
   const text = asText(content);
   if (text === null) return 'are not text';
-  return findSecrets(text).length > 0 ? 'seem to contain a password or a key' : null;
+  return findSecrets(text).length > 0 || assignsSecret(text) ? 'seem to contain a password or a key' : null;
 };
 
 export async function copyProject(folder: Folder, keep: Keep): Promise<ProjectCopy> {

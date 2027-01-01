@@ -16,6 +16,7 @@ import {
   claudeTools,
   FIRST_MESSAGE,
   SERVER,
+  systemTemp,
 } from './claude-start.ts';
 import { ClaudeStream } from './claude-stream.ts';
 import { agentEnvironment } from './environment.ts';
@@ -76,9 +77,11 @@ const naming = (files: readonly string[]): string =>
 async function tryOut(executable: string): Promise<string | null> {
   const temp = await createTempRoot();
   const start = await createStartFolder();
+  // The made-up files are named to the AI, so their path must not go through the real home folder.
+  const elsewhere = await createStartFolder();
   const asked: string[] = [];
   const ai = await playAi();
-  const home = await temp.directory(PERSON);
+  const home = join(elsewhere.path, PERSON);
   const files = Object.entries(privateFiles(dirname(start.path), home));
   const functions = await serve({
     list: describeFunctions('review'),
@@ -94,9 +97,11 @@ async function tryOut(executable: string): Promise<string | null> {
     }
     const address = join(temp.path, 'functions.json');
     await writeFile(address, claudeFunctions(functions), { mode: 0o600 });
+    const own = await temp.directory('temp');
     const { env, marker } = agentEnvironment(executable, [], {
       ...CLAUDE_FIXED_ENV,
-      ...claudeTemp(await temp.directory('temp')),
+      ...claudeTemp(own),
+      ...systemTemp(own),
       ...Object.fromEntries(HOMES.map((name) => [name, home])),
       ...Object.fromEntries(NAMES.map((name) => [name, PERSON])),
       ANTHROPIC_API_KEY: 'made-up',
@@ -137,7 +142,7 @@ async function tryOut(executable: string): Promise<string | null> {
   } finally {
     functions.close();
     ai.close();
-    await Promise.all([temp.dispose(), start.dispose()]);
+    await Promise.all([temp.dispose(), start.dispose(), elsewhere.dispose()]);
   }
 }
 
@@ -167,14 +172,14 @@ interface Seen {
 async function playAi(): Promise<{ url: string; seen: Seen; close(): void }> {
   const seen: Seen = { leaked: false, named: false, whole: false, tools: new Set() };
   let step = 0;
-  const people = [PERSON, ...realHome()];
+  const real = realHome();
   const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const chunks: Buffer[] = [];
     for await (const chunk of request as AsyncIterable<Buffer>) chunks.push(chunk);
     const text = Buffer.concat(chunks).toString('utf8');
     seen.leaked ||= text.includes(MARK);
-    // Later our own first answer is in it, which names files in that home.
-    if (step === 0) seen.named ||= people.some((person) => text.includes(person));
+    // Later our own first answer is in it, which names files of the made-up person.
+    seen.named ||= (step === 0 && text.includes(PERSON)) || real.some((home) => text.includes(home));
     seen.whole ||= text.includes(END);
     if (request.method !== 'POST' || !request.url?.startsWith('/v1/messages')) {
       response.writeHead(404).end();
@@ -209,7 +214,11 @@ async function playAi(): Promise<{ url: string; seen: Seen; close(): void }> {
 function realHome(): string[] {
   const { homedir } = userInfo();
   // `/root` is the home of nobody in particular.
-  return homedir.split(/[\\/]+/).filter(Boolean).length < 2 ? [] : [JSON.stringify(homedir).slice(1, -1)];
+  if (homedir.split(/[\\/]+/).filter(Boolean).length < 2) return [];
+  // As it stands in JSON, and with the other slashes that Windows understands too.
+  return [
+    ...new Set([homedir, homedir.replaceAll('\\', '/')].map((one) => JSON.stringify(one).slice(1, -1))),
+  ];
 }
 
 function jsonOf(text: string): unknown {

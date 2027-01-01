@@ -89,21 +89,52 @@ export async function publicAccount(
 const PullsSchema = z.array(
   z.object({
     number: z.int().positive(),
-    head: z.object({ ref: z.string(), user: z.object({ login: z.string() }).nullable() }),
+    title: z.string(),
+    body: z.string().nullable(),
+    head: z.object({
+      ref: z.string(),
+      sha: z.string(),
+      user: z.object({ login: z.string() }).nullable(),
+      /** Null when the copy was deleted. */
+      repo: z.object({ full_name: z.string().nullable() }).nullish(),
+    }),
+    base: z.object({ ref: z.string() }),
   }),
 );
-/** The pull request from this branch of this person, open or closed. */
+/** Of 100 each. */
+const MOST_PAGES = 20;
+/**
+ * The pull request from this branch of this person, open or closed. Anybody can open one from that branch, into any
+ * branch. So with `base`, only one that goes there counts. A project may reword a title, so `title` only says which
+ * of several is meant.
+ */
 export async function publicPull(
   fetcher: typeof fetch,
   repo: RepoRef,
   login: string,
   branch: string,
+  { base, title }: { base?: string | undefined; title?: string | undefined } = {},
 ): Promise<number | null> {
-  const query = new URLSearchParams({ head: `${login}:${branch}`, state: 'all', per_page: '5' });
-  const found = await readPublic(fetcher, `${repoPath(repo)}/pulls?${query}`, PullsSchema);
-  return (
-    found?.data.find(
-      ({ head }) => head.ref === branch && head.user?.login.toLowerCase() === login.toLowerCase(),
-    )?.number ?? null
-  );
+  const mine = login.toLowerCase();
+  let first: number | null = null;
+  for (let page = 1; page <= MOST_PAGES; page++) {
+    const query = new URLSearchParams({
+      head: `${login}:${branch}`,
+      ...(base === undefined ? {} : { base }),
+      ...{ state: 'all', per_page: '100', page: `${page}` },
+    });
+    const found = await readPublic(fetcher, `${repoPath(repo)}/pulls?${query}`, PullsSchema);
+    const fitting = (found?.data ?? []).filter(
+      ({ head, base: into }) =>
+        head.ref === branch &&
+        head.user?.login.toLowerCase() === mine &&
+        (!head.repo || head.repo.full_name?.split('/')[0]?.toLowerCase() === mine) &&
+        (base === undefined || into.ref === base),
+    );
+    const named = fitting.find((pull) => title === undefined || pull.title === title);
+    if (named) return named.number;
+    first ??= fitting[0]?.number ?? null;
+    if ((found?.data.length ?? 0) < 100) break;
+  }
+  return first;
 }

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   bareEnvironment,
   type Computer,
+  contextVariables,
   gitSettings,
   isOnThisComputer,
   neutralFolder,
@@ -110,4 +111,30 @@ test('the usual address of Docker is known for each system, and only this comput
     '',
   ])
     assert.ok(!isOnThisComputer(address), address);
+});
+
+test('a socket with the name of a computer, or in the project, does not count', () => {
+  const here = on('linux', { HOME: '/home/a' });
+  const is = (address: string): boolean => isOnThisComputer(address, here, '/work/project', '/home/a');
+  assert.ok(is('unix:///var/run/docker.sock'));
+  assert.ok(is('unix:///home/a/.docker/run/docker.sock'));
+  assert.ok(!is('unix://server/var/run/docker.sock'));
+  assert.ok(!is('unix://docker.sock'));
+  assert.ok(!is('unix:///work/project/docker.sock'));
+});
+
+test('Docker is not asked with settings from the project', () => {
+  const here = on('linux');
+  const context = (env: Record<string, string>) => contextVariables(env, here, '/work/project', '/home/a');
+  const own = { HOME: '/home/a', DOCKER_CONFIG: '/home/a/.docker', DOCKER_CONTEXT: 'rootless' };
+  assert.deepEqual(context(own), own);
+  assert.deepEqual(context({ ...own, DOCKER_CONFIG: '/work/project/docker' }), { HOME: '/home/a' });
+  assert.deepEqual(
+    context({ HOME: '/work/project', USERPROFILE: '/work/project/u', DOCKER_CONTEXT: 'other' }),
+    { HOME: '/home/a', USERPROFILE: '/home/a' },
+  );
+  assert.equal(
+    usualAddress(on('darwin', { HOME: '/work/project' }), () => true, '/work/project', '/Users/a'),
+    'unix:///Users/a/.docker/run/docker.sock',
+  );
 });

@@ -178,9 +178,14 @@ async function read({ tree, names, source }: Version, path: string): Promise<str
   return asText(await tree.read(path)) ?? false;
 }
 
+/** Also what is not downloaded, such as links and large files, can be another one now. */
 const changedBetween = (before: InMemory, now: InMemory): string[] =>
-  [...new Set([...before.files.keys(), ...now.files.keys()])]
-    .filter((path) => before.files.get(path)?.oid !== now.files.get(path)?.oid)
+  [...new Set([before, now].flatMap(({ files, skipped_ids }) => [...files.keys(), ...skipped_ids.keys()]))]
+    .filter(
+      (path) =>
+        before.files.get(path)?.oid !== now.files.get(path)?.oid ||
+        before.skipped_ids.get(path) !== now.skipped_ids.get(path),
+    )
     .sort();
 
 /** The files on the list that a reviewer did not read. `all` says that every page of the job was. */

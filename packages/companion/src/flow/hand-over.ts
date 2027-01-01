@@ -173,6 +173,12 @@ async function askForCopy(
   return null;
 }
 
+/** The branch that the page for the last click compares with. */
+function baseOf(page: string | null): string | undefined {
+  const named = /\/compare\/([^?]+?)\.\.\./.exec(page ?? '')?.[1];
+  return named === undefined ? undefined : decodeURIComponent(named);
+}
+
 /**
  * Looks whether the person has pressed the button meanwhile, and tells the board. Returns the number, or null.
  * Nobody has to come back for that.
@@ -190,7 +196,10 @@ export async function findOpened(
   if (number === null) {
     try {
       const branch = releaseBranch(entry.issue, entry.candidate);
-      number = await publicPull(ctx.deps.fetch, entry, login, branch);
+      number = await publicPull(ctx.deps.fetch, entry, login, branch, {
+        base: baseOf(sent.page),
+        title: sent.text.split('\n', 1)[0],
+      });
     } catch (error) {
       if (!(error instanceof Unanswered)) throw error;
     }

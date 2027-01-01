@@ -8,8 +8,9 @@ import { type TestContext, test } from 'node:test';
 import tls from 'node:tls';
 import { createProxy, isPublic, serverName } from '../../src/sandbox/guest/registry-proxy.mjs';
 import { isPinnedImage } from '../../src/sandbox/images.ts';
+import { directTargets } from '../../src/sandbox/isolation.ts';
 import { judgeNetwork, type NetworkReport } from '../../src/sandbox/proof.ts';
-import { openRegistries } from '../../src/sandbox/registries.ts';
+import { NO_HOST_ADDRESS, networkOptions, openRegistries } from '../../src/sandbox/registries.ts';
 import { tempDir } from './helpers.ts';
 
 /** The way out for containers that fetch packages, without a container and without the internet. */
@@ -255,6 +256,22 @@ test('one answer from the wrong place is enough to call the network open', () =>
   ];
   for (const change of changes)
     assert.equal(judgeNetwork({ ...good, ...change }).length, 1, JSON.stringify(change));
+});
+
+test('only a Docker that knows the newer network option is asked for it', () => {
+  const [newer, older] = NO_HOST_ADDRESS;
+  for (const version of ['28.0.0', '29.1.3'])
+    assert.deepEqual(networkOptions({ version }), [newer, older], version);
+  for (const version of ['27.5.1', '20.10.24+dfsg1', ''])
+    assert.deepEqual(networkOptions({ version }), [older], version);
+});
+
+test('common local services are tried at every private address and at the gateway', () => {
+  const targets = directTargets(['192.168.0.5', '172.17.0.1'], 'http://172.20.0.2:3128');
+  for (const host of ['192.168.0.5', '172.17.0.1', '172.20.0.1'])
+    for (const port of [22, 80, 443, 2375, 5432, 8080])
+      assert.ok(targets.includes(`${host}:${port}`), `${host}:${port}`);
+  assert.ok(targets.includes('1.1.1.1:443'));
 });
 
 test('an image needs a known registry and its digest', () => {

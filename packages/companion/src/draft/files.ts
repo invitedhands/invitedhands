@@ -2,6 +2,7 @@ import { type Dirent, lstatSync, opendirSync, realpathSync, type Stats } from 'n
 import path from 'node:path';
 import { findSecrets, hidesText, pathProblem } from '@invitedhands/protocol';
 import type { FileRead, Folder } from '../discovery/folder.ts';
+import { HERE, isIn } from '../platform/index.ts';
 import type { Source } from './types.ts';
 
 /** Bounded reading of a whole checkout. No links are followed, and files that may hold secrets are never opened. */
@@ -27,7 +28,9 @@ const LOCK_BYTES = 32 * 1024 * 1024;
 
 const SECRET_FILES = [
   /^\.env(?:\..*)?$/,
-  /\.(?:pem|key|p12|pfx|jks|keystore|kdbx|ovpn|tfstate|tfvars|agekey|gpg|asc)(?:\.backup)?$/,
+  /\.(?:pem|key|p8|der|p12|pfx|jks|keystore|kdbx|ovpn|tfstate|tfvars|agekey|gpg|asc)(?:\.backup)?$/,
+  /^(?:auth|tokens?)\.json$/,
+  /^api[-_]keys\./,
   /^id_(?:rsa|dsa|ecdsa|ed25519)/,
   /^\.(?:npmrc|yarnrc|pypirc|netrc|pgpass|htpasswd|git-credentials|dockercfg|boto|s3cfg|my\.cnf)$/,
   /^\.yarnrc\.yml$/,
@@ -43,6 +46,28 @@ export function maySecret(relative: string): boolean {
   const name = parts.pop()!;
   return parts.some((part) => SECRET_FOLDERS.has(part)) || SECRET_FILES.some((pattern) => pattern.test(name));
 }
+
+/** A name that usually holds a password or a key, and what is given to it, in quotes or not. */
+const ASSIGNMENT =
+  /((?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token)["']?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(["'])([^\s"']{8,})\2|([^\s"',;]{8,}))/gi;
+/** Stands for something else, or is a word for the thing itself. */
+const PLACEHOLDER =
+  /^(?:[$<{[%*/~]|\.{1,2}\/|https?:|(?:true|false|null|none|undefined)$)|\$\{|change[_-]?me|example|test|dummy|placeholder|replace|your|xxxx|password|passwd|secret|token/i;
+/** Without quotes, a plain word can be prose or a name in code. */
+const CODE = /[()[\]{}<>]|^[a-z_]\w*(?:\??\.[a-z_]\w*)+$/i;
+
+/** The line or text without the passwords and keys that are written into it. */
+const hideAssigned = (text: string): string =>
+  text.replace(ASSIGNMENT, (all, name: string, quote: string, quoted: string, bare: string) => {
+    const value = quoted ?? bare;
+    if (PLACEHOLDER.test(value) || (!quote && (CODE.test(value) || !/[\d!@#%^&*+]/.test(value)))) return all;
+    return `${name}${NOT_SHOWN}`;
+  });
+
+export const assignsSecret = (text: string): boolean => hideAssigned(text) !== text;
+
+/** Short, so that it never counts as a value itself. */
+const NOT_SHOWN = '(*)';
 
 /** Folders with other people's code or with results of a build. Nothing in them describes the project. */
 const NOT_OURS = new Set([
@@ -142,6 +167,7 @@ export class ProjectFiles {
     if (this.late()) return null;
     const entries: Dirent[] = [];
     try {
+      if (!this.#stillInside(relative)) throw new Error('not a folder of the project');
       const dir = opendirSync(path.join(this.folder.root, relative));
       try {
         for (let entry = dir.readSync(); entry !== null; entry = dir.readSync()) {
@@ -159,6 +185,16 @@ export class ProjectFiles {
       return [];
     }
     return entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+
+  /** A folder can be replaced by a link after it was listed, so each step of the way is looked at again. */
+  #stillInside(relative: string): boolean {
+    let current = this.folder.root;
+    for (const part of relative.split('/').filter(Boolean)) {
+      current = path.join(current, part);
+      if (!lstatSync(current).isDirectory()) return false;
+    }
+    return isIn(this.folder.root, realpathSync(current), HERE);
   }
 
   /** Whether the project has this file. Nothing is opened, so its size does not matter, and a link does not count. */
@@ -219,7 +255,7 @@ export class ProjectFiles {
       return null;
     }
     this.bytes += Buffer.byteLength(read.text);
-    return read.text.split(/\r?\n/);
+    return read.text.split(/\r?\n/).map(hideAssigned);
   }
 
   /** One folder without read rights, or one name that is too long, must not end the whole survey. */
@@ -258,7 +294,7 @@ const QUOTE_CHARS = 200;
 /** A line as a source. Null for an empty line and for one that could show a secret or hides something. */
 export function sourceAt(relative: string, lines: readonly string[], line: number): Source | null {
   const text = lines[line - 1]?.trim().slice(0, 2000) ?? '';
-  if (text === '' || hidesText(text) || findSecrets(text).length > 0) return null;
+  if (text === '' || hidesText(text) || findSecrets(text).length > 0 || assignsSecret(text)) return null;
   return {
     path: relative,
     line,
