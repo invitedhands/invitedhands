@@ -131,9 +131,9 @@ export class McpServer {
     const page = open ?? (await openPage(this.#ctx));
     if (!page.showProject(project))
       throw new ToolProblem(
-        'The person is working on the policy of another project on the page right now. Nothing was changed.',
+        'The person is working on something else on the page right now. Nothing was changed.',
       );
-    if (await this.#ctx.deps.openBrowser(page.freshLink())) {
+    if (await page.openWith((link) => this.#ctx.deps.openBrowser(link))) {
       this.#page = page;
       return true;
     }

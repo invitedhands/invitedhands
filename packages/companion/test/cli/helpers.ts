@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PassThrough, Writable } from 'node:stream';
 import type { TestContext } from 'node:test';
@@ -37,7 +38,7 @@ import type { Config } from '../../src/config.ts';
 import type { Deps } from '../../src/context.ts';
 import type { AgentAdapter } from '../../src/contracts.ts';
 import { main } from '../../src/main.ts';
-import { bareEnvironment, statePaths } from '../../src/platform/index.ts';
+import { accountHome, bareEnvironment, statePaths } from '../../src/platform/index.ts';
 import type { JobOptions, JobResult, RunnerPort } from '../../src/runner-port.ts';
 import { createSimulatedSandbox } from '../../src/sandbox/index.ts';
 import { type HistoryEntry, HistoryStore } from '../../src/state/history.ts';
@@ -64,6 +65,17 @@ export interface PublicRecord {
 }
 
 export const tempDir = (t: TestContext): string => newFolder('cli-test-', (remove) => t.after(remove));
+
+/**
+ * A program that really runs takes a home folder only inside the one of the account. On Windows temporary folders are
+ * there already.
+ */
+export const homeDir = (t: TestContext): string =>
+  newFolder(
+    'cli-test-',
+    (remove) => t.after(remove),
+    process.platform === 'win32' ? tmpdir() : (accountHome() ?? tmpdir()),
+  );
 
 export function put(file: string, text: string, mode = 0o600): string {
   mkdirSync(path.dirname(file), { recursive: true });
@@ -232,6 +244,8 @@ export interface PersonOptions {
   runner?: Partial<RunnerPort>;
   now?: () => number;
   deps?: Partial<Deps>;
+  /** For the tests that start a program of its own with this home. */
+  real?: boolean;
 }
 
 /** One computer with one person. Commands run through the real `main`, with only the outside world replaced. */
@@ -244,7 +258,7 @@ export class Person {
   env: Record<string, string | undefined>;
 
   constructor(t: TestContext, login: string, options: PersonOptions = {}) {
-    this.home = tempDir(t);
+    this.home = (options.real ? homeDir : tempDir)(t);
     this.login = login;
     this.#options = options;
     // What is installed on the computer of the test must not change what somebody is asked.
@@ -609,7 +623,13 @@ export const ASKING = (more = ''): string =>
   `version: 1\nenabled: true\ntasks: {types: [documentation]}\nsubmission: {mode: verified_only}\ninvitation: {suggested_share_percent: 5${more}}\n`;
 
 /** A project that asks for help, one finished change to review, and `ada`, who may review it. */
-export async function reviewWaiting(t: TestContext, more = '', roles = ['review'], record?: PublicRecord) {
+export async function reviewWaiting(
+  t: TestContext,
+  more = '',
+  roles = ['review'],
+  record?: PublicRecord,
+  real = false,
+) {
   const world = await World.create({}, record);
   world.addProject(REPO, ASKING(more));
   world.addIssue(1);
@@ -617,7 +637,7 @@ export async function reviewWaiting(t: TestContext, more = '', roles = ['review'
   const author = await new Person(t, 'mona', options).join(world);
   await author.run(['projects', 'register', 'acme/widgets']);
   await contribute(author, 'implementer');
-  const person = await new Person(t, 'ada', options).join(world);
+  const person = await new Person(t, 'ada', { ...options, real }).join(world);
   await person.run([...withRole(roles.join()), '--board', world.config.origin], [], false);
   world.requests.length = 0;
   return { world, person };

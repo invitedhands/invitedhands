@@ -33,6 +33,8 @@ const LONG_FORMS = [
 /** Nobody may end up stuck, so both places that can lead here say what to type. */
 export const INSTEAD = `Type "${PRODUCT.bin} help" in the terminal where the program runs: every button of the page is also a command there.`;
 const PATIENT = 6;
+/** Old links are only kept to say that they were replaced. */
+const LINKS_KEPT = 32;
 
 const secret = (): string => randomBytes(32).toString('base64url');
 /** Compares without telling through its duration how much was right. */
@@ -44,10 +46,12 @@ function same(a: string, b: string): boolean {
 export interface Page {
   /** A link that works once. A new one ends the session of the browser before it. */
   freshLink(): string;
+  /** Opens a new link. When that does not work, the browser that has the page open keeps it. */
+  openWith(open: (link: string) => Promise<boolean>): Promise<boolean>;
   readonly over: boolean;
-  /** The person is working on the policy of a project. */
+  /** The person is working on something here, or an AI is. */
   readonly busy: boolean;
-  /** Shows the policy of this project first. False when the person is already working on one. */
+  /** Shows the policy of this project first. False when the page is busy. */
   showProject(setup: ProjectSetup): boolean;
   /** Shows this plan first. */
   showSplit(work: SplitWork): void;
@@ -110,6 +114,19 @@ class LocalPage implements Page {
     return `${this.#origin}/${this.#token}`;
   }
 
+  async openWith(open: (link: string) => Promise<boolean>): Promise<boolean> {
+    const before = this.#session;
+    const link = this.freshLink();
+    const token = this.#token;
+    if (await open(link)) return true;
+    // Unless somebody came in by a link meanwhile, or a newer one was made.
+    if (this.#session === null && this.#token === token) {
+      this.#token = null;
+      this.#session = before;
+    }
+    return false;
+  }
+
   #touch(): void {
     if (this.#idle) clearTimeout(this.#idle);
     // Reading a long policy takes time, and closing the page would lose the answers.
@@ -119,7 +136,8 @@ class LocalPage implements Page {
   }
 
   get busy(): boolean {
-    return !this.over && this.#app.project.busy;
+    const { project, split, own } = this.#app;
+    return !this.over && (project.busy || split.busy || own?.busy === true);
   }
 
   showProject(setup: ProjectSetup): boolean {
@@ -241,6 +259,7 @@ class LocalPage implements Page {
       const session = { base: `/${randomBytes(16).toString('hex')}/`, cookie: secret(), form: secret() };
       this.#session = session;
       this.#used.set(token, session);
+      for (const old of [...this.#used.keys()].slice(0, -LINKS_KEPT)) this.#used.delete(old);
       this.#touch();
       // Also for the link itself, so that a reload in the same browser can be told apart from somebody else's visit.
       response.setHeader(

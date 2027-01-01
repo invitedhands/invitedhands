@@ -473,7 +473,10 @@ test('a missing step is done right there, and "not now" ends it', async (t) => {
     /not connected yet[\s\S]*Do not ask again/,
   );
   await program.close();
-  assert.match(program.forms[1]!.message, /missing step now\?\nThis computer is not connected/);
+  assert.match(
+    program.forms[1]!.message,
+    /missing step now\?\nJobs use your AI plan or can cost money\. Your GitHub name is public/,
+  );
   assert.match(program.forms[2]!.message, /^Have you opened https:\/\/gist\.github\.com\?/);
   assert.equal(opened.length, 0, 'volunteers have no page');
 });
@@ -524,6 +527,32 @@ test('after a skip the person can ask for another job at once, and nobody brings
   assert.equal(program.forms.length, 2);
   await program.close();
   assert.equal(person.runs.length, 0);
+});
+
+for (const [name, change] of [
+  ['takes jobs only from chosen projects', { wherever: false }],
+  ['ignores that project', { ignored_projects: ['other/gears'] }],
+] as const)
+  test(`next_session asks for nothing when the person ${name}`, async (t) => {
+    const { world, person } = await reviewWaiting(t);
+    await person.run(['projects', 'add', 'acme/widgets']);
+    writeFileSync(person.paths.config, JSON.stringify({ ...person.config(), ...change }));
+    world.requests.length = 0;
+    const program = await new Program(person).start();
+    const reply = await program.call('next_session', { repository: 'other/gears' });
+    await program.close();
+    assert.equal(reply.result!.isError, true, JSON.stringify(content(reply)));
+    assert.deepEqual([claims(world), program.forms.length], [0, 0]);
+  });
+
+test('next_session looks in any project that is named when the person helps wherever needed', async (t) => {
+  const { world, person } = await reviewWaiting(t);
+  writeFileSync(person.paths.config, JSON.stringify({ ...person.config(), wherever: true }));
+  const program = await new Program(person).start();
+  const reply = content(await program.call('next_session', { repository: 'other/gears' }));
+  await program.close();
+  assert.equal(reply.outcome, 'no_job');
+  assert.ok(claims(world) > 0);
 });
 
 test('next_session looks in the project that the person names', async (t) => {

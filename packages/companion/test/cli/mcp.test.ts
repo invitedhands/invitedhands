@@ -45,7 +45,7 @@ async function talk(person: Person, lines: (string | Buffer)[], options: PersonO
 }
 
 test('a host can discover the server, list its tools and call one, through the real program', async (t) => {
-  const person = new Person(t, 'ada');
+  const person = new Person(t, 'ada', { real: true });
   const input = [ask(1, 'server/discover'), ask(2, 'tools/list'), call(3, 'how_is_it_going')].join('\n');
   const { code, out } = await cli(person.home, ['mcp'], { input: `${input}\n` });
   assert.equal(code, 0);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { userInfo } from 'node:os';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +9,7 @@ import { Context } from '../../src/context.ts';
 import type { Notices } from '../../src/state/notices.ts';
 import { content, Program } from './agent-program.ts';
 import { DAY, INIT, NOW, Person, put, tempDir } from './helpers.ts';
-import { answerTo, lineFor, SCRIPT } from './plugin-line.ts';
+import { answerTo, lineFor, SCRIPT, trustedHome } from './plugin-line.ts';
 
 /**
  * The line that the plugin shows when a conversation begins. `hand-over.test.ts` has one with files that the program
@@ -18,8 +19,8 @@ import { answerTo, lineFor, SCRIPT } from './plugin-line.ts';
 const LATER = NOW + 31 * DAY;
 const END = 'To end this line, say "reminders off".';
 
-async function somebody(t: TestContext) {
-  const person = new Person(t, 'ada', { now: () => NOW });
+async function somebody(t: TestContext, real = false) {
+  const person = new Person(t, 'ada', { now: () => NOW, real });
   await person.run(INIT, [], false);
   const { env, home, paths } = person;
   const line = (now = LATER, more: Record<string, string> = {}): string | null =>
@@ -143,6 +144,14 @@ test('no variable of a project chooses what the line is read from', async (t) =>
   assert.doesNotMatch(line(from(outside), project), /FORGED/, 'not in the home folder');
 });
 
+test('a home folder outside the one of the account does not count for the scripts', () => {
+  const account = userInfo().homedir;
+  const outside = path.join(path.parse(account).root, 'made-up-home');
+  assert.equal(trustedHome(outside, account), account);
+  assert.equal(trustedHome(path.join(account, 'sub'), account), path.join(account, 'sub'));
+  assert.equal(trustedHome(outside, null), outside, 'without an account there is nothing to compare with');
+});
+
 test('"reminders off", a pause, a build server and "claude -p" are silent', async (t) => {
   const { person, line, job, did } = await somebody(t);
   did(job(1));
@@ -190,7 +199,7 @@ test('it can hold up a conversation for eight seconds at most', () => {
 });
 
 test('as a real process it answers only the start of a new conversation', async (t) => {
-  const { person, job, did } = await somebody(t);
+  const { person, job, did } = await somebody(t, true);
   const last = new Date();
   did(job(1, { at: new Date(last.getFullYear(), last.getMonth() - 1, 15).getTime() }));
   const run = (input: string): Promise<string> =>

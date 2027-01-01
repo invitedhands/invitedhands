@@ -40,13 +40,13 @@ const AT_ONCE = 4000;
 /** Pictures, models, sound, fonts, archives and built programs, known by how the name ends. */
 const BINARY_ENDINGS: ReadonlySet<string> = new Set(
   [
-    'glb gltf fbx blend obj stl dae 3ds',
+    'glb fbx blend 3ds',
     'wav mp3 ogg flac aac m4a',
     'png jpg jpeg gif webp bmp tga ico psd xcf tif tiff dds ktx ktx2 exr hdr',
     'mp4 webm mov avi mkv',
     'ttf otf woff woff2 eot',
     'zip tar gz bz2 xz 7z rar pdf',
-    'exe dll so dylib wasm bin dat res scn rec pak pck',
+    'exe dll so dylib wasm bin res scn rec pak pck',
   ].flatMap((line) => line.split(' ')),
 );
 
@@ -197,6 +197,9 @@ async function withoutAssets(send: Request, wanted: Wanted): Promise<GitObjects>
   const ids = [...needed];
   for (let at = 0; at < ids.length; at += AT_ONCE)
     await add([...FETCH, without(limits.file_bytes), ...wants(ids.slice(at, at + AT_ONCE))], largest);
+  // What is asked for by name comes whatever its size, so a gap here does not mean that a file is too large.
+  if (ids.some((id) => !objects.has(id)))
+    throw new WorkspaceError('the download is not complete: a file is missing');
   return objects;
 }
 
@@ -264,7 +267,7 @@ function* entriesOf(
       else {
         const { mode, oid } = line;
         const there = objects.get(oid);
-        // GitHub was asked to leave out only those that are too large.
+        // Where everything was asked for at once, only those that are too large were left out.
         const is_blob = there === undefined || there.kind === 'blob';
         // Also when its content is here, because another file has the same one.
         if (omit?.(path)) yield { mode, is_blob, oid, size: null, path, omitted: 'binary_asset' };

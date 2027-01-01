@@ -38,6 +38,14 @@ function accountHome() {
 }
 
 /**
+ * `HOME` and `USERPROFILE` are variables too, and a project can set them for a script of ours. So a home folder
+ * outside the one of the account does not count. The same rule as `trustedHome` of the companion.
+ */
+export function trustedHome(home, account = accountHome()) {
+  return account && !isIn(account, home) ? account : home;
+}
+
+/**
  * The folders of the companion, by the rules of its own `platform/paths.ts`, but stricter: a project can set variables
  * for this script, and must not choose what it reads. So no variable may lead into the project or out of the home
  * folder.
@@ -111,7 +119,7 @@ export function answerWith(answerTo) {
   try {
     const event = JSON.parse(readFileSync(0, 'utf8'));
     const { env, platform } = process;
-    const answer = answerTo(event, { env, platform, home: homedir(), now: Date.now() });
+    const answer = answerTo(event, { env, platform, home: trustedHome(homedir()), now: Date.now() });
     if (answer) process.stdout.write(`${JSON.stringify(answer)}\n`);
   } catch {
     // Silence.

@@ -358,6 +358,19 @@ test('on the page by hand it is one form, and the link comes when the text is co
   assert.match(browser.text, /One sentence is enough/);
 });
 
+test('on the page an older tab cannot change the request that took its place', async (t) => {
+  const it = desk(t);
+  const browser = await onPage(t, it);
+  await browser.press(BY_HAND, { sentence: SENTENCE });
+  const old = browser.form('Continue', { title: 'From the old tab', criteria: 'Old.' });
+  await browser.press('Start again');
+  await browser.press(BY_HAND, { sentence: SENTENCE });
+  await browser.post(old.path, old.body);
+  await browser.get(`${browser.base}ask`);
+  assert.match(browser.text, /That button was for another request\. Nothing was changed\./);
+  assert.doesNotMatch(browser.html, /From the old tab/);
+});
+
 test('on the page a big wish offers its parts, and a no to the run leaves the form', async (t) => {
   const it = desk(t, BIG);
   const browser = await onPage(t, it);

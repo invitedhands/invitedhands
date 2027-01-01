@@ -40,8 +40,8 @@ const { noteFor, addedPackages } = (await import(pathToFileURL(SCRIPT).href)) as
 };
 
 /** `ada` has a list with acme/widgets, and a folder where the package `widget-kit` was just installed. */
-async function installed(t: TestContext) {
-  const { world, person } = await reviewWaiting(t);
+async function installed(t: TestContext, real = false) {
+  const { world, person } = await reviewWaiting(t, '', ['review'], undefined, real);
   await person.run(['projects']);
   assert.ok(existsSync(person.paths.publicList));
   const folder = tempDir(t);
@@ -370,7 +370,7 @@ function runHook(
 }
 
 test('as a real process it answers in the form of Claude Code, and fast', async (t) => {
-  const { person, folder } = await installed(t);
+  const { person, folder } = await installed(t, true);
   // The process has the real clock, so the list has to be recent by that clock.
   const list = JSON.parse(readFileSync(person.paths.publicList, 'utf8'));
   writeFileSync(person.paths.publicList, JSON.stringify({ ...list, saved_at: Date.now() - DAY }));

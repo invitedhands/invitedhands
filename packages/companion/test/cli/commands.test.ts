@@ -6,13 +6,13 @@ import { boardOrigin } from '../../src/client.ts';
 import { parseCommandLine } from '../../src/command.ts';
 import { COMMANDS } from '../../src/main.ts';
 import { statePaths } from '../../src/platform/index.ts';
-import { cli, environment, INIT, installAgent, installDocker, Person, tempDir } from './helpers.ts';
+import { cli, environment, homeDir, INIT, installAgent, installDocker, Person } from './helpers.ts';
 
 /** Most commands run in this process, because each start of Node costs a second on a small computer. */
 const piped = (person: Person, ...args: string[]) => person.run(args, [], false);
 
 test('the real program sets up, reports, pauses and removes itself in a temporary home', async (t) => {
-  const home = tempDir(t);
+  const home = homeDir(t);
   // The container program of this computer may hold images of other tests, and `uninstall` would remove them.
   const env = { PATH: home, FORCE_COLOR: '3', CLICOLOR_FORCE: '1', TERM: 'xterm-256color' };
   const { config, configDir, stateDir } = statePaths(environment(home), process.platform, home);

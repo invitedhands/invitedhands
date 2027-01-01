@@ -31,6 +31,7 @@ import { boardFor, noBoard } from '../maintainer/listing.ts';
 import { previewHere } from '../maintainer/own-look.ts';
 import { readCommand, theRealThing } from '../maintainer/preview.ts';
 import { projectFolder } from '../maintainer/project.ts';
+import { isNameTaken } from '../names.ts';
 import { checkPolicyText } from '../policy/check.ts';
 import { describePolicy } from '../policy/describe.ts';
 import { indexByKey, isChosen } from '../repositories.ts';
@@ -340,6 +341,8 @@ export const TOOLS: Tool[] = [
       if (quiet) throw new ToolProblem(`${quiet} Nothing was asked. ${THEY_CAN}`);
       const gap = await finishSetup(ctx, config, person);
       if (gap) return { started: false, next: gap };
+      // The assistant names the project here, so it has to be one that the person's own choice covers.
+      if (repo) requireCovered(ctx.requireConfig(), repo);
       return await session(ctx, person, { ...ANY_JOB, ...(repo ? { project: repo } : {}) });
     },
     typed: (_ctx, input) => {
@@ -456,6 +459,15 @@ export const TOOLS: Tool[] = [
   ...HELPING,
 ];
 
+function requireCovered(config: Config, repo: RepoRef): void {
+  // A name that went to another project is explained by the job itself.
+  if (config.wherever !== false || isChosen(config, repo) || isNameTaken(config, repo)) return;
+  const name = `${repo.owner}/${repo.name}`;
+  throw new ToolProblem(
+    `The person takes jobs only from projects that they chose, and ${name} is not one of them. Nothing was asked for. They can choose it in a terminal: ${bin} projects add ${name}`,
+  );
+}
+
 /** What a model may know about the next job, without asking the board for one. */
 async function sessionState(ctx: Context, config: Config, now: number): Promise<Outcome> {
   const [used, limit] = [ctx.history.startedThisWeek(), config.budget.max_jobs_per_week];
@@ -474,12 +486,17 @@ async function sessionState(ctx: Context, config: Config, now: number): Promise<
   };
 }
 
+/** What follows from a setup, in the three rows that a form has next to its question. */
+const BEFORE_SETUP =
+  'Jobs use your AI plan or can cost money. Your GitHub name is public, and changes become pull requests in your name. It contacts our noticeboard.';
+
 /** Goes on with the setup right here. Returns what is still open, or null when everything is ready. */
 async function finishSetup(ctx: Context, config: Config, person: Typist): Promise<string | null> {
   const gap = await setupGap(ctx, config);
   if (!gap) return null;
   const answer = await person.choose({
-    facts: [gap, 'It takes about three minutes, in forms like this one.'],
+    facts: [gap, BEFORE_SETUP, 'It takes about three minutes, in forms like this one.'],
+    only: [BEFORE_SETUP],
     ask: 'Do you want to do the missing step now?',
     choices: yesNo('Yes, now', 'Not now'),
   });

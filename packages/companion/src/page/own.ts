@@ -1,6 +1,7 @@
 import { type RepoRef, repoKey } from '@invitedhands/protocol';
 import { projectHere } from '../commands/inbox.ts';
 import { Context } from '../context.ts';
+import { CliError, EXIT } from '../errors.ts';
 import type { Person, Question } from '../flow/person.ts';
 import { begin } from '../maintainer/own-begin.ts';
 import { isOver, type OwnEntry, stateOf } from '../maintainer/own-store.ts';
@@ -18,6 +19,9 @@ import { button, form, shell } from './views.ts';
 
 /** Reading a change takes longer than answering a question. */
 const READING_MS = 60 * 60 * 1000;
+
+const anotherProject = (): CliError =>
+  new CliError(EXIT.usage, 'That button was for another project. Nothing was changed.');
 
 /** The same as the command `do`: what the person wants, one question before the start, and one for each change. */
 export class OwnPage {
@@ -69,11 +73,12 @@ ${button('Continue. Nothing starts before one more question')}`,
     const waiting = own.store.waiting(own.repository);
     const look = (entry: OwnEntry): Html | null =>
       isOver(entry) || stateOf(entry) === 'goes_on' ? null : button('Look at it', 'id', entry.id);
+    const mine = { ...place, about: repoKey(own.repository) };
     return html`<section><h2>${own.name}</h2>${form(
-      place,
+      mine,
       'do-look',
       html`<ul>${jobs.map((entry) => html`<li>${stateLine(entry)} ${look(entry)}</li>`)}</ul>`,
-    )}${waiting.length > 0 ? form(place, 'do-go', [button('Go on with what waits', 'then', 'on'), button('Throw away what waits', 'then', 'away')], { repository: own.name }) : null}</section>`;
+    )}${waiting.length > 0 ? form(mine, 'do-go', [button('Go on with what waits', 'then', 'on'), button('Throw away what waits', 'then', 'away')]) : null}</section>`;
   }
 
   async press(view: string, fields: Fields, notice: string[]): Promise<string> {
@@ -86,26 +91,31 @@ ${button('Continue. Nothing starts before one more question')}`,
       this.#start(async (person) => own.work(person, await begin(own, person, requests)));
     }
     if (view === 'do-look') {
+      const own = this.#shown(fields);
       const id = fields.text('id');
-      const entry = this.#own?.store.job(id);
+      const entry = own.store.job(id);
       if (entry) {
-        const own = this.#about(entry.job.repository);
+        this.#same(own, entry.job.repository);
         this.#start((person) => own.look(person, id));
       }
     }
     if (view !== 'do-go') return 'do';
-    const own = this.#about(repoArgument(fields.text('repository') || undefined));
+    const own = this.#shown(fields);
     const waiting = own.store.waiting(own.repository);
     if (fields.text('then') === 'away') for (const entry of waiting) own.store.drop(entry);
     if (fields.text('then') === 'on') this.#start((person) => own.work(person, waiting));
     return 'do';
   }
 
-  /** Another window can show the list of another project, so what is pressed there says which one it is about. */
-  #about(repository: RepoRef): OwnWork {
-    if (!this.#own || repoKey(this.#own.repository) !== repoKey(repository))
-      this.#own = new OwnWork(this.#ctx, repository);
-    return this.#own;
+  /** The project of the list, if the button comes from that list. Another window can still show an older one. */
+  #shown(fields: Fields): OwnWork {
+    const own = this.#own;
+    if (!own || fields.get('for') !== repoKey(own.repository)) throw anotherProject();
+    return own;
+  }
+
+  #same(own: OwnWork, repository: RepoRef): void {
+    if (repoKey(own.repository) !== repoKey(repository)) throw anotherProject();
   }
 
   #start(work: (person: Person) => Promise<unknown>): void {

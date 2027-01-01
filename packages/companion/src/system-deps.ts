@@ -18,6 +18,7 @@ import {
   pick,
   searchFolders,
   statePaths,
+  trustedHome,
   WINDOWS_VARIABLES,
 } from './platform/index.ts';
 import { updatesHere } from './program/here.ts';
@@ -146,7 +147,7 @@ export function systemDeps(): Deps {
     process.stderr,
     new StreamPrompter(process.stdin, process.stdout, interactive),
   );
-  const home = homedir();
+  const home = trustedHome(homedir());
   const base = { env: process.env, platform: process.platform, home };
   let runner: Promise<RunnerPort> | null = null;
   const gh = findProgram('gh');

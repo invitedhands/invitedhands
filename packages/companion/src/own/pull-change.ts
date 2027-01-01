@@ -48,6 +48,8 @@ export async function changeBetween(
           : 'it can no longer be started as a program',
       });
     if (old?.oid === now?.oid) continue;
+    // Still there, only as something that cannot be shown. It is named above, and is no deletion.
+    if (!now && after.skipped_ids.has(path)) continue;
     const change = await readChange(
       path,
       old ? await before.tree.read(path) : null,
