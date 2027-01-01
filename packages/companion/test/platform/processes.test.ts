@@ -58,7 +58,7 @@ test('on Windows only children from the time of the program count as left behind
   const { commands, system } = pretend(WINDOWS, list);
   endStrays(ended, system);
   assert.match(commands[0]![0], /^D:\\Windows\\System32\\.*powershell\.exe$/);
-  assert.match(commands[0]![1].at(-1)!, /'ParentProcessId=1234'/);
+  assert.match(commands[0]![1].at(-1)!, /WHERE ParentProcessId=1234'/);
   assert.deepEqual(
     commands.slice(1).map(([, args]) => args[1]),
     ['51', '52'],

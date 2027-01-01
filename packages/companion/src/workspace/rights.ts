@@ -21,7 +21,8 @@ export const RIGHTS: Rights = {
       args: ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', script],
       cwd,
       env: { ...bareEnvironment(join(cwd, 'nonexistent')), INVITEDHANDS_PATH: path },
-      timeout_ms: 30_000,
+      // A busy Windows can take more than half a minute to start PowerShell.
+      timeout_ms: 120_000,
       max_stdout: 64 * 1024,
     });
     return reason === 'exited' && code === 0 ? stdout.toString('utf8') : null;

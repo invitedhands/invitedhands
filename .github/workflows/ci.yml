@@ -21,7 +21,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     # It took 12 minutes on a busy computer with two processors. The limit is only for a run that hangs.
     # Windows is slower at starting programs.
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

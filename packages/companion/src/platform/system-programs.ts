@@ -49,18 +49,14 @@ export type Start = (file: string, args: readonly string[]) => string | null;
 const start: Start = (file, args) => {
   const windows = HERE.platform === 'win32';
   const cwd = windows ? windowsFolder(HERE) : '/';
-  const env = windows
-    ? {
-        ...bareEnvironment(join(cwd, 'nonexistent'), HERE),
-        PSModulePath: `${cwd}\\System32\\WindowsPowerShell\\v1.0\\Modules`,
-      }
-    : {};
+  const env = windows ? bareEnvironment(join(cwd, 'nonexistent'), HERE) : {};
   const { status, stdout } = spawnSync(file, args, {
     cwd,
     env,
     stdio: ['ignore', 'pipe', 'ignore'],
     windowsHide: true,
-    timeout: 30_000,
+    // A busy Windows can take more than half a minute to start PowerShell.
+    timeout: 120_000,
     maxBuffer: 64 * 1024 * 1024,
   });
   return status === 0 ? stdout.toString('utf8') : null;
@@ -114,11 +110,12 @@ export const systemPrograms = (here = HERE, run = start): SystemPrograms =>
       isOurs(pid) && run(partOfWindows('taskkill.exe', here), ['/PID', `${pid}`, '/T', '/F']) !== null,
     childrenOnWindows({ pid, from, until }: Lifetime) {
       if (!isOurs(pid)) return [];
+      // Plain .NET: a cmdlet would first have to find and load its module, which takes long where there are many.
       const list = run(partOfWindows('WindowsPowerShell\\v1.0\\powershell.exe', here), [
         '-NoProfile',
         '-NonInteractive',
         '-Command',
-        `Get-CimInstance Win32_Process -Filter 'ParentProcessId=${pid}' | ForEach-Object { '{0} {1}' -f $_.ProcessId, ([DateTimeOffset]$_.CreationDate).ToUnixTimeMilliseconds() }`,
+        `foreach ($p in ([wmisearcher]'SELECT ProcessId, CreationDate FROM Win32_Process WHERE ParentProcessId=${pid}').Get()) { '{0} {1}' -f $p['ProcessId'], ([DateTimeOffset][System.Management.ManagementDateTimeConverter]::ToDateTime($p['CreationDate'])).ToUnixTimeMilliseconds() }`,
       ]);
       // A child keeps the number of its parent, but that number can be given away again. The times tell.
       return known(

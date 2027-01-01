@@ -13,8 +13,10 @@ import { parseArgs } from 'node:util';
 const NEVER_SHARED = ['packages/companion/test/cli/local-time.test.ts'];
 const WINDOWS = process.platform === 'win32';
 const TOGETHER = WINDOWS ? 6 : 12;
-const TEST_TIMEOUT = WINDOWS ? 300_000 : 120_000;
-const GROUP_MINUTES = WINDOWS ? 12 : 5;
+const TEST_TIMEOUT = WINDOWS ? 900_000 : 120_000;
+const GROUP_MINUTES = WINDOWS ? 30 : 5;
+/** Windows starts programs slowly. With a process for every processor, single steps there run out of time. */
+const AT_ONCE = Math.max(2, WINDOWS ? Math.floor(availableParallelism() / 2) : availableParallelism());
 const IN_MEMORY = '/dev/shm';
 /** Many times what the tests ever have there. */
 const ROOM = 2 ** 30;
@@ -146,7 +148,7 @@ export async function runTests(files, { alone = false, out = null, onProgress = 
       onProgress(results.reduce((sum, { passed }) => sum + passed, 0));
     }
   };
-  await Promise.all(Array.from({ length: Math.max(2, availableParallelism()) }, work));
+  await Promise.all(Array.from({ length: AT_ONCE }, work));
   clean();
   const failed = results.filter(({ ok }) => !ok);
   return {

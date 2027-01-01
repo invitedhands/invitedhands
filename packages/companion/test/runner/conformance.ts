@@ -167,7 +167,7 @@ async function runOne(
   role: AgentJob['role'] = 'implementer',
 ): Promise<{ result: AgentResult; subject: ConformanceSubject }> {
   const subject = await setUp(behaviour);
-  const result = await within(100_000, subject.adapter.start(jobFor(limits, role)).result);
+  const result = await within(TO_END_MS, subject.adapter.start(jobFor(limits, role)).result);
   return { result, subject };
 }
 
@@ -188,7 +188,8 @@ const refuses = (name: string, needs: Behaviour, ...outcomes: AgentResult['outco
  * On Windows, ending a program means starting others, and the checks that run side by side wait for each other while
  * that happens. On a busy computer that adds up.
  */
-const TO_CANCEL_MS = process.platform === 'win32' ? 60_000 : 15_000;
+const TO_CANCEL_MS = process.platform === 'win32' ? 120_000 : 15_000;
+const TO_END_MS = process.platform === 'win32' ? 400_000 : 100_000;
 
 /** Independent of each other and mostly waiting. */
 const RUNS: Check[] = [
