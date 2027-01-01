@@ -23,7 +23,7 @@ import {
 import type { Deps } from '../../src/context.ts';
 import { Context } from '../../src/context.ts';
 import { howItGoes } from '../../src/flow/how-it-goes.ts';
-import { KEYS, ourRecord, RECORD_ON } from '../../src/record/ours.ts';
+import { KEYS, RECORD_ON } from '../../src/record/ours.ts';
 import { type RecordState, RecordStore, recordFolder } from '../../src/record/store.ts';
 import {
   ASKING,
@@ -573,11 +573,7 @@ test('the guide says whether it is switched on', () => {
   assert.equal(guide.includes('**The public record, once a day.** *Not switched on yet.*'), !RECORD_ON);
 });
 
-const IS_ON = RECORD_ON && 'it is switched on';
-test('as long as it is switched off, nobody reads GitHub, keeps a receipt or hears of it', {
-  skip: IS_ON,
-}, async (t) => {
-  assert.equal(ourRecord(), null);
+test('when it is switched off, nobody reads GitHub, keeps a receipt or hears of it', async (t) => {
   const { github, person, nextDay } = await reviewed(t);
   const off = { record: undefined } as unknown as Partial<Deps>;
   await person.run(

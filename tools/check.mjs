@@ -1,5 +1,6 @@
-// Runs every fast check: formatting and lint, types, generated files, the file that volunteers may change, and the tests. Independent parts run
-// side by side. `--only test` or `--only lint` narrows it. Docker and workerd suites are separate on purpose.
+// Runs every fast check: formatting and lint, types, generated files, the file that volunteers may change, code that
+// nothing uses, and the tests. Independent parts run side by side. `--only test` or `--only lint` narrows it. Docker
+// and workerd suites are separate on purpose.
 import { spawn } from 'node:child_process';
 import { runTests, testFiles } from './run-tests.mjs';
 
@@ -14,6 +15,7 @@ const all = [
   ['schemas', process.execPath, ['tools/generate-schemas.mjs', '--check']],
   ['open', process.execPath, ['tools/check-open-file.ts']],
   ['action', process.execPath, ['tools/build-action.mjs', '--check']],
+  ['unused', process.execPath, ['tools/check-unused.ts']],
 ];
 const names = [...all.map(([name]) => name), 'test'];
 const [option, only = null, ...more] = process.argv.slice(2);
