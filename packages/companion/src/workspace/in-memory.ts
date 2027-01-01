@@ -6,7 +6,7 @@ import { runManaged } from '../runner/process.ts';
 import { asText, TREE_LIMITS, WorkspaceError } from './files.ts';
 import { checkSource, localGitEnvironment } from './git.ts';
 import { type GitEntry, type Listing, planTree } from './listing.ts';
-import { type GitObjects, readPack } from './pack.ts';
+import { type GitObject, type GitObjects, readPack } from './pack.ts';
 import { MemoryTree } from './tree.ts';
 
 /**
@@ -34,6 +34,26 @@ const SILENCE_MS = 60_000;
 /** One commit of the largest project and its newest one, which can have nothing in common. */
 const PARTS = 200_000;
 const UNPACKED_BYTES = 600 * MB;
+/** How many files one request asks for by name. */
+const AT_ONCE = 4000;
+
+/** Pictures, models, sound, fonts, archives and built programs, known by how the name ends. */
+const BINARY_ENDINGS: ReadonlySet<string> = new Set(
+  [
+    'glb gltf fbx blend obj stl dae 3ds',
+    'wav mp3 ogg flac aac m4a',
+    'png jpg jpeg gif webp bmp tga ico psd xcf tif tiff dds ktx ktx2 exr hdr',
+    'mp4 webm mov avi mkv',
+    'ttf otf woff woff2 eot',
+    'zip tar gz bz2 xz 7z rar pdf',
+    'exe dll so dylib wasm bin dat res scn rec pak pck',
+  ].flatMap((line) => line.split(' ')),
+);
+
+export const isBinaryAsset = (path: string): boolean => {
+  const [, ending] = /\.([^./]+)$/.exec(path) ?? [];
+  return ending !== undefined && BINARY_ENDINGS.has(ending.toLowerCase());
+};
 
 export interface LoadOptions {
   /** `https://github.com/<owner>/<name>`, as built by `githubUrl`. */
@@ -41,6 +61,11 @@ export interface LoadOptions {
   commit: string;
   limits?: Partial<typeof LIMITS>;
   signal?: AbortSignal | undefined;
+  /**
+   * Never downloads binary assets, so that a project full of them fits. They are named in `skipped` instead. Not for a
+   * project whose code is going to run.
+   */
+  skip_binary?: boolean;
   /** Only the content of these files is kept. The others are listed all the same. */
   only?: (path: string) => boolean;
   /** Also reads these files as the project publishes them now, whatever `commit` is. */
@@ -86,22 +111,15 @@ export async function loadProject(options: LoadOptions): Promise<InMemory> {
   const ask = (lines: string[]): Promise<Answer> => send(options.url, lines, { signal, ...limits });
   try {
     const newest = options.published || options.with_newest ? await newestCommit(ask) : null;
-    const answer = await ask([
-      'command=fetch',
-      SHA1,
-      '',
-      ...['no-progress', 'ofs-delta', 'deepen 1', `filter blob:limit=${limits.file_bytes + 1}`],
-      ...new Set([commit, newest ?? commit].map((id) => `want ${id}`)),
-      'done',
-    ]);
-    const objects = await readPack(
-      answer.pack,
-      // What Git writes for a part is never much longer than the part, so a large file does not get stuck here.
-      { objects: PARTS, object_bytes: 2 * limits.file_bytes + MB, unpacked_bytes: UNPACKED_BYTES },
-      signal,
+    const commits = [...new Set([commit, newest ?? commit])];
+    const always = new Set(options.published);
+    const objects = await (options.skip_binary ? withoutAssets : allAtOnce)(
+      (request) => send(options.url, request.lines, { signal, ...limits, received: request.received }),
+      { commits, limits, signal, published: always },
     );
+    const omit = options.skip_binary ? (path: Buffer): boolean => isAsset(path, always) : undefined;
     const plannedAt = (id: string) =>
-      planTree(entriesOf(objects, treeOfCommit(objects, id), limits.files), limits);
+      planTree(entriesOf(objects, treeOfCommit(objects, id), limits.files, omit), limits);
     const treeOf = ({ files }: ReturnType<typeof plannedAt>): MemoryTree =>
       new MemoryTree(
         [...files]
@@ -111,7 +129,10 @@ export async function loadProject(options: LoadOptions): Promise<InMemory> {
     const plan = plannedAt(commit);
     const tree = treeOf(plan);
     const published = new Map(
-      (options.published ?? []).map((path) => [path, newest && textAt(objects, newest, path)]),
+      (options.published ?? []).map((path) => [
+        path,
+        newest && textAt(objects, newest, path, limits.file_bytes),
+      ]),
     );
     const latest = options.with_newest && newest ? { commit: newest, tree: treeOf(plannedAt(newest)) } : null;
     return { commit, tree, ...plan, published, newest: latest };
@@ -121,6 +142,67 @@ export async function loadProject(options: LoadOptions): Promise<InMemory> {
     throw error;
   }
 }
+
+// ---------------------------------------------------------------- what is downloaded
+
+interface Wanted {
+  commits: string[];
+  limits: typeof LIMITS;
+  signal: AbortSignal;
+  /** These are downloaded whatever their names are. */
+  published: ReadonlySet<string>;
+}
+type Request = (request: { lines: string[]; received: number }) => Promise<Answer>;
+
+const SHA1 = 'object-format=sha1';
+const FETCH = ['command=fetch', SHA1, '', 'no-progress', 'ofs-delta'];
+const without = (bytes: number): string => `filter blob:limit=${bytes + 1}`;
+const wants = (ids: readonly string[]): string[] => [...ids.map((id) => `want ${id}`), 'done'];
+/** What Git writes for a part is never much longer than the part, so a large file does not get stuck here. */
+const mostForOne = ({ file_bytes }: typeof LIMITS): number => 2 * file_bytes + MB;
+
+/** The commits with everything in them that is not too large, in one answer. */
+async function allAtOnce(send: Request, { commits, limits, signal }: Wanted): Promise<GitObjects> {
+  const lines = [...FETCH, 'deepen 1', without(limits.file_bytes), ...wants(commits)];
+  const { pack } = await send({ lines, received: 0 });
+  const most = { objects: PARTS, object_bytes: mostForOne(limits), unpacked_bytes: UNPACKED_BYTES };
+  return readPack(pack, most, signal);
+}
+
+/** First the commits and their folders, then by name the files that are needed. All answers share the same limits. */
+async function withoutAssets(send: Request, wanted: Wanted): Promise<GitObjects> {
+  const { commits, limits, signal, published } = wanted;
+  const objects = new Map<string, GitObject>();
+  const tally = { bytes: 0 };
+  let received = 0;
+  const add = async (lines: string[], object_bytes: number): Promise<void> => {
+    const answer = await send({ lines, received });
+    received += answer.bytes;
+    const most = { objects: PARTS - objects.size, object_bytes, unpacked_bytes: UNPACKED_BYTES, tally };
+    for (const [id, object] of await readPack(answer.pack, most, signal)) objects.set(id, object);
+  };
+  await add([...FETCH, 'deepen 1', 'filter blob:none', ...wants(commits)], mostForOne(limits));
+
+  const needed = new Set<string>();
+  for (const commit of commits) {
+    let count = 0;
+    for (const { mode, oid, path } of entriesOf(objects, treeOfCommit(objects, commit), limits.files)) {
+      if (++count > limits.files)
+        throw new WorkspaceError(`the repository has more than ${limits.files} files`);
+      if (PLAIN.has(mode) && !isAsset(path, published)) needed.add(oid);
+    }
+  }
+  // A server sends what is asked for by name even when it is too large. So that has to fit, and is left out later.
+  const largest = Math.max(mostForOne(limits), limits.download_bytes);
+  const ids = [...needed];
+  for (let at = 0; at < ids.length; at += AT_ONCE)
+    await add([...FETCH, without(limits.file_bytes), ...wants(ids.slice(at, at + AT_ONCE))], largest);
+  return objects;
+}
+
+const PLAIN: ReadonlySet<string> = new Set(['100644', '100755', '100664']);
+const isAsset = (path: Buffer, published: ReadonlySet<string>): boolean =>
+  isBinaryAsset(path.toString('latin1')) && !published.has(asText(path) ?? '');
 
 // ---------------------------------------------------------------- what a commit holds
 
@@ -166,7 +248,12 @@ const MOST_LEVELS = 200;
  * Every file with its whole path. A few folders that name each other again and again could stand for more files than
  * there are atoms, so folders count as well.
  */
-function* entriesOf(objects: GitObjects, root: string, mostFiles: number): Generator<GitEntry> {
+function* entriesOf(
+  objects: GitObjects,
+  root: string,
+  mostFiles: number,
+  omit?: (path: Buffer) => boolean,
+): Generator<GitEntry> {
   let folders = 0;
   function* inside(tree: string, prefix: Buffer, level: number): Generator<GitEntry> {
     if (level > MOST_LEVELS || ++folders > mostFiles * 4)
@@ -179,7 +266,9 @@ function* entriesOf(objects: GitObjects, root: string, mostFiles: number): Gener
         const there = objects.get(oid);
         // GitHub was asked to leave out only those that are too large.
         const is_blob = there === undefined || there.kind === 'blob';
-        yield { mode, is_blob, oid, size: there?.data.length ?? null, path };
+        // Also when its content is here, because another file has the same one.
+        if (omit?.(path)) yield { mode, is_blob, oid, size: null, path, omitted: 'binary_asset' };
+        else yield { mode, is_blob, oid, size: there?.data.length ?? null, path };
       }
     }
   }
@@ -187,7 +276,7 @@ function* entriesOf(objects: GitObjects, root: string, mostFiles: number): Gener
 }
 
 /** The text of one file, or null when there is none at this path or it is no text. */
-function textAt(objects: GitObjects, commit: string, path: string): string | null {
+function textAt(objects: GitObjects, commit: string, path: string, mostBytes: number): string | null {
   let oid = treeOfCommit(objects, commit);
   const names = path.split('/');
   for (const [index, name] of names.entries()) {
@@ -196,23 +285,30 @@ function textAt(objects: GitObjects, commit: string, path: string): string | nul
     ({ oid } = line);
   }
   const file = objects.get(oid);
-  return file?.kind === 'blob' ? asText(file.data) : null;
+  return file?.kind === 'blob' && file.data.length <= mostBytes ? asText(file.data) : null;
 }
 
 // ---------------------------------------------------------------- the protocol
 
-const SHA1 = 'object-format=sha1';
 const ABOUT_HEAD = ['command=ls-refs', SHA1, '', 'ref-prefix HEAD'];
 
 interface Answer {
   lines: string[];
   pack: Buffer;
+  /** How much arrived for it. */
+  bytes: number;
 }
 type Ask = (lines: string[]) => Promise<Answer>;
 type Send = (
   url: string,
   lines: string[],
-  options: { signal: AbortSignal; download_bytes: number; wall_clock_ms: number },
+  options: {
+    signal: AbortSignal;
+    download_bytes: number;
+    wall_clock_ms: number;
+    /** What earlier answers took of `download_bytes`. */
+    received?: number;
+  },
 ) => Promise<Answer>;
 
 async function newestCommit(ask: Ask): Promise<string> {
@@ -232,15 +328,17 @@ class AnswerReader {
   readonly #pack: Buffer[] = [];
   readonly #most: number;
   #rest: Buffer = Buffer.alloc(0);
+  readonly #before: number;
   #size = 0;
 
-  constructor(most: number) {
+  constructor(most: number, before = 0) {
     this.#most = most;
+    this.#before = before;
   }
 
   push(chunk: Uint8Array): void {
     this.#size += chunk.length;
-    if (this.#size > this.#most)
+    if (this.#before + this.#size > this.#most)
       throw new WorkspaceError(
         `it has more than ${inMB(this.#most)} to download, which is too much for this program`,
       );
@@ -269,7 +367,7 @@ class AnswerReader {
 
   end(): Answer {
     if (this.#rest.length > 0) throw new WorkspaceError('the download ended too early');
-    return { lines: this.#lines, pack: Buffer.concat(this.#pack) };
+    return { lines: this.#lines, pack: Buffer.concat(this.#pack), bytes: this.#size };
   }
 }
 
@@ -297,7 +395,7 @@ const oneSentence = (text: string): string =>
     .trim()
     .slice(0, 200);
 
-const askGitHub: Send = async (url, lines, { signal, download_bytes }) => {
+const askGitHub: Send = async (url, lines, { signal, download_bytes, received }) => {
   const silence = new AbortController();
   const timer = setTimeout(() => silence.abort(), SILENCE_MS);
   try {
@@ -315,7 +413,7 @@ const askGitHub: Send = async (url, lines, { signal, download_bytes }) => {
       signal: AbortSignal.any([signal, silence.signal]),
     });
     if (response.status !== 200 || !response.body) throw new WorkspaceError(whyNot(response.status));
-    const answer = new AnswerReader(download_bytes);
+    const answer = new AnswerReader(download_bytes, received);
     for await (const chunk of response.body) {
       timer.refresh();
       answer.push(chunk);
@@ -340,16 +438,19 @@ function whyNot(status: number): string {
 }
 
 /** The same protocol with a repository on this computer. The Git program answers instead of GitHub. */
-const askLocal: Send = async (url, lines, { signal, download_bytes, wall_clock_ms }) => {
+const askLocal: Send = async (url, lines, { signal, download_bytes, wall_clock_ms, received }) => {
   const file = findProgram('git');
   if (!file) throw new WorkspaceError('git is not installed');
   const cwd = neutralFolder();
-  const answer = new AnswerReader(download_bytes);
+  const answer = new AnswerReader(download_bytes, received);
   // Only the text of what goes wrong while reading comes back from there.
   let missing: MissingCommit | undefined;
   const { reason, code, stderr, error } = await runManaged({
     file,
-    args: ['-c', 'uploadpack.allowFilter=true', 'upload-pack', '--stateless-rpc', fileURLToPath(url)],
+    args: [
+      ...['-c', 'uploadpack.allowFilter=true', '-c', 'uploadpack.allowAnySHA1InWant=true'],
+      ...['upload-pack', '--stateless-rpc', fileURLToPath(url)],
+    ],
     cwd,
     env: { ...localGitEnvironment(join(cwd, 'nonexistent')), GIT_PROTOCOL: 'version=2' },
     stdin: request(lines),

@@ -73,13 +73,13 @@ test('files that nobody can read are named, and then the pull request does not c
     done.not_looked_at.toSorted((a, b) => (a.path < b.path ? -1 : 1)),
     [
       { path: 'link', why: 'it is a link' },
-      { path: 'logo.png', why: 'it is no text' },
+      { path: 'logo.png', why: 'it is a binary file' },
       { path: 'old', why: 'it is a link' },
       { path: 'run.sh', why: 'it can be started as a program now' },
     ],
   );
   assert.deepEqual([done.accepted, done.readings[0]!.says], [false, 'no_objection']);
-  assert.match(told[0]!.prompt, /- logo\.png: it is no text/);
+  assert.match(told[0]!.prompt, /- logo\.png: it is a binary file/);
 });
 
 const REACHES = {

@@ -11,11 +11,13 @@ export interface GitEntry {
   /** Null when it is so large that it was not downloaded. */
   size: number | null;
   path: Buffer;
+  /** Left out on purpose and never downloaded, so its size is not known either. */
+  omitted?: 'binary_asset';
 }
 
 interface SkippedEntry {
   path: string;
-  reason: 'symlink' | 'submodule' | 'unsafe_path' | 'case_collision' | 'too_large';
+  reason: 'symlink' | 'submodule' | 'unsafe_path' | 'case_collision' | 'too_large' | 'binary_asset';
   detail: string;
 }
 
@@ -99,6 +101,10 @@ export function planTree(entries: Iterable<GitEntry>, limits: typeof TREE_LIMITS
     else if (mode === '160000' || !is_blob) skip(path, 'submodule', 'submodules are not downloaded');
     else if (mode !== '100644' && mode !== '100755' && mode !== '100664') {
       skip(path, 'unsafe_path', `unsupported file mode ${mode}`);
+    } else if (entry.omitted) {
+      // Nothing else would show that only this changed between two commits.
+      const id = mode === '100755' ? `${oid} program` : oid;
+      skipAs(id)(path, entry.omitted, 'binary asset not downloaded');
     } else if (size === null || size > limits.file_bytes) {
       const most = limits.file_bytes;
       skip(path, 'too_large', size === null ? `more than ${most} bytes` : `${size} bytes, limit ${most}`);

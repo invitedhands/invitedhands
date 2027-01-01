@@ -132,7 +132,8 @@ async function sourceAt(job: Job, commit: string, wanted: ReadonlySet<string>): 
   const { task } = job.work;
   if (commit === task.baseline.commit) return versionOf(job.source.tree, job.source);
   try {
-    const source = await download(job, { commit, only: (path) => wanted.has(path) });
+    const asked = { commit, only: (path: string) => wanted.has(path), skip_binary: !job.tests };
+    const source = await download(job, asked);
     return await versionOf(source.tree, source);
   } catch (error) {
     // Only the answer of the protocol itself about this very commit. Words in any other error could mean anything.

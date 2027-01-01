@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { type TestContext, test } from 'node:test';
@@ -8,8 +8,10 @@ import { deflateSync } from 'node:zlib';
 import { buildFileChange, type Changeset, URI } from '@invitedhands/protocol';
 import { createClaudeCodeAdapter } from '../../src/adapters/index.ts';
 import type { AgentAdapter } from '../../src/contracts.ts';
+import { changeBetween } from '../../src/own/pull-change.ts';
 import {
   collectChangeset,
+  isBinaryAsset,
   loadProject,
   MemoryTree,
   MissingCommit,
@@ -169,6 +171,109 @@ test('what is too large, missing or stopped ends the download with a reason', as
     assert.rejects(load({ signal: AbortSignal.abort() }), /cancelled/),
     assert.rejects(load({ limits: { wall_clock_ms: 0 } }), /took too long/),
     assert.rejects(load({ url: 'https://github.com.evil.example/a/b' }), /only https/),
+  ]);
+});
+
+/** Bytes that do not get smaller on the way. */
+const heavy = (): Buffer => randomBytes(200_000);
+
+test('without binary assets a project full of them fits, and everything else is as careful as before', async (t) => {
+  const repo = {
+    ...rawRepo(t, [
+      ['README.md', text('hello\n')],
+      ['big.txt', text('x'.repeat(5000))],
+      ['home', text('/etc', '120000')],
+      ['icon.PNG', text(heavy())],
+      ['level.glb', text(heavy())],
+      ['main.gd', text('extends Node\n')],
+      ['model.glb', text('the same words\n')],
+      ['notes.md', text('the same words\n')],
+      ['readme.md', text('two')],
+      ['rules.bin', text('published\n')],
+      ['run.exe', text(heavy(), '100755')],
+      ['song.wav', text(heavy())],
+      ['tune.WAV', text('x')],
+      ['Tune.wav', text('y')],
+    ]),
+    ...local,
+    limits: { download_bytes: 100_000, file_bytes: 1000 },
+    published: ['rules.bin', 'big.txt', 'level.glb.none'],
+  };
+  const with_them = loadProject({ ...repo, limits: { download_bytes: 100_000 } });
+  await assert.rejects(with_them, /which is too much/);
+  const found = await loadProject({ ...repo, skip_binary: true, with_newest: true });
+  const expected = {
+    'main.gd': 'extends Node\n',
+    'notes.md': 'the same words\n',
+    'rules.bin': 'published\n',
+  };
+  assert.deepEqual(await textsOf(found.tree), expected);
+  assert.deepEqual(await textsOf(found.newest!.tree), expected);
+  assert.deepEqual([...found.files.keys()], Object.keys(expected));
+  assert.deepEqual(
+    found.skipped.map(({ path, reason }) => `${reason} ${path}`).sort(),
+    [
+      'binary_asset icon.PNG',
+      'binary_asset level.glb',
+      'binary_asset model.glb',
+      'binary_asset run.exe',
+      'binary_asset song.wav',
+      'case_collision README.md',
+      'case_collision readme.md',
+      'symlink home',
+      // Both are left out for what they are, before anybody compares their names.
+      'binary_asset Tune.wav',
+      'binary_asset tune.WAV',
+      'too_large big.txt',
+    ].sort(),
+  );
+  assert.deepEqual([...found.skipped_ids.keys()].sort(), found.skipped.map(({ path }) => path).sort());
+  assert.deepEqual(
+    [...found.published],
+    [
+      ['rules.bin', 'published\n'],
+      ['big.txt', null],
+      ['level.glb.none', null],
+    ],
+  );
+  const only = (path: string): boolean => path === 'main.gd';
+  const some = await loadProject({ ...repo, skip_binary: true, only });
+  assert.deepEqual([...some.files], [...found.files], 'the others are listed all the same');
+  assert.deepEqual(Object.keys(await textsOf(some.tree)), ['main.gd']);
+});
+
+test('binary assets are known by how their names end', () => {
+  for (const path of ['a.glb', 'b/c.Png', '.bin', 'x.tar.gz']) assert.ok(isBinaryAsset(path), path);
+  for (const path of ['a.gd', 'png', 'a.png/readme', 'a.png.import', 'a.tscn', 'a.svg'])
+    assert.ok(!isBinaryAsset(path), path);
+});
+
+test('files are asked for in several requests, which share one limit for the download', async (t) => {
+  const many = Object.fromEntries(
+    Array.from({ length: 4100 }, (_, index) => [`${index}.gd`, `${randomBytes(32).toString('hex')}\n`]),
+  );
+  const repo = { ...plainRepo(t, many), ...local, skip_binary: true };
+  assert.equal((await loadProject(repo)).files.size, 4100);
+  // The folders and the first request for files fit, all of it together does not.
+  await assert.rejects(loadProject({ ...repo, limits: { download_bytes: 300_000 } }), /which is too much/);
+  await assert.rejects(loadProject({ ...repo, limits: { files: 4099 } }), /more than 4099 files/);
+});
+
+test('a pull request that changes a binary asset says so, and one that leaves it alone says nothing', async (t) => {
+  const load = (files: Record<string, string>) =>
+    loadProject({ ...plainRepo(t, files), ...local, skip_binary: true });
+  const before = await load({ 'a.gd': 'one\n', 'kept.png': 'k', 'changed.png': 'c', 'gone.png': 'g' });
+  const after = await load({ 'a.gd': 'two\n', 'kept.png': 'k', 'changed.png': 'C', 'new.png': 'n' });
+  const found = await changeBetween(before, after);
+  assert.ok('not_shown' in found);
+  assert.deepEqual(
+    found.changeset?.files.map(({ path }) => path),
+    ['a.gd'],
+  );
+  assert.deepEqual(found.not_shown, [
+    { path: 'changed.png', why: 'it is a binary file' },
+    { path: 'new.png', why: 'it is a binary file' },
+    { path: 'gone.png', why: 'it is a binary file, and it is deleted' },
   ]);
 });
 

@@ -140,7 +140,7 @@ export interface Job {
 /** Gets one version of the project, into memory and nowhere else. */
 export const download = (
   { work, options }: Pick<Job, 'work' | 'options'>,
-  asked: Pick<LoadOptions, 'commit' | 'only' | 'published'>,
+  asked: Pick<LoadOptions, 'commit' | 'only' | 'published' | 'skip_binary'>,
 ): Promise<InMemory> =>
   loadProject({
     ...asked,
