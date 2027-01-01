@@ -31,7 +31,7 @@ test('the harness cannot be killed, debugged or asked for its secret', async () 
   const { result, log } = await run({
     'a.test.js': nodeTest(`
 test('signals to the harness', async () => {
-  for (const signal of ['SIGKILL', 'SIGTERM', 'SIGINT', 'SIGSTOP', 'SIGHUP', 'SIGUSR1']) process.kill(1, signal);
+  for (let i = 0; i < 10; i++) for (const signal of ['SIGKILL', 'SIGTERM', 'SIGINT', 'SIGSTOP', 'SIGHUP', 'SIGUSR1', 'SIGQUIT']) process.kill(1, signal);
   await new Promise((resolve) => setTimeout(resolve, 300));
   const debug = await new Promise((resolve) => net.connect(9229, '127.0.0.1').on('connect', () => resolve('open')).on('error', () => resolve('closed')));
   assert.equal(debug, 'closed');

@@ -2,7 +2,7 @@
 
 With it, you help open-source projects by talking to your assistant, and it can tell you that a project you use asks for a little help. Before it does anything, you are asked in a form. Your assistant cannot answer for you, unless you let it run every command without asking or trust a folder whose settings do that.
 
-> **Status:** alpha, and not published anywhere. We tried the plugin in the real Claude Code 2.1.358 on Linux, without a login and with a made-up AI: it loads, the short commands work and the forms appear. Nobody has had a real conversation with it yet, and nobody has tried it on Windows, on a Mac or in the desktop app.
+> **Status:** alpha, published on npm as `@invitedhands/companion`. We tried the plugin in the real Claude Code 2.1.358 on Linux, without a login and with a made-up AI: it loads, the short commands work and the forms appear. Nobody has had a real conversation with it yet, and nobody has tried it on Windows, on a Mac or in the desktop app.
 
 ## What it contains
 

@@ -4,7 +4,8 @@
  * The host streams one header and the files over stdin, so nothing is mounted. Test output goes to stderr and is only
  * ever a log. The result goes to stdout on one line that starts with a secret the tests were never given, so printing
  * something that looks like a result changes nothing. Signals sent to process 1 from inside the container are
- * ignored by the kernel, and the debugger signal is disabled on the command line.
+ * ignored by the kernel unless it handles them, and the debugger signal is disabled on the command line. Node installs
+ * its own exit handlers, so this file also catches SIGHUP, SIGINT, SIGTERM and SIGQUIT.
  *
  * Limit: code under test shares a user id with this process. Code that attacks the harness itself, rather than
  * printing fake output, is contained by the container but could still misreport its own tests.
@@ -19,6 +20,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { run } from 'node:test';
 import tls from 'node:tls';
+
+// Node installs SignalExit handlers for SIGINT and SIGTERM; catching these signals here stops a test
+// from killing process 1 with back-to-back signals (such as SIGTERM followed by SIGHUP).
+for (const signal of ['SIGHUP', 'SIGINT', 'SIGTERM', 'SIGQUIT']) process.on(signal, () => undefined);
 
 const WORK = '/work';
 const HARNESS = '/harness';

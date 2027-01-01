@@ -61,7 +61,7 @@ import { LAST_PART_TEMPLATE, PROMPT_TEMPLATES, PULL_REQUEST_TEMPLATES } from './
  * program gets a different digest by itself.
  */
 
-const RECIPE_VERSION = '1';
+const RECIPE_VERSION = '2';
 
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 

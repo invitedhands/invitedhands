@@ -5,7 +5,7 @@ Every pull request that comes through [InvitedHands](../../README.md) carries a 
 | Result | Meaning | Check |
 | --- | --- | --- |
 | Genuine | Exactly what was verified | passes |
-| Not confirmed | The code is real, but GitHub does not show who reviewed the change. That can happen when somebody leaves. Or, once there is a public record, its commit names a line that is not in it | fails |
+| Not confirmed | The code is real, but GitHub does not show who reviewed the change. That can happen when somebody leaves. Or its commit names a line that is not in the public record | fails |
 | Altered | Something was added, changed or removed since, or someone else opened it | fails |
 | Not genuine | The code was never issued, or it is damaged, or its reviews are not by the accounts that they name | fails |
 | Withdrawn | A participant was later found untrustworthy | fails |
@@ -26,10 +26,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: OWNER/REPO/packages/action@FULL_COMMIT_SHA   # not published yet
+      - uses: invitedhands/invitedhands/packages/action@11de28316b7be5389f7c9595670443b0700f41e4
         with:
-          board: https://YOUR-BOARD
-          board-key: BASE64_PUBLIC_KEY
+          board: https://board.invitedhands.org
+          board-key: ld6U+TFXtuTM2NaAawVuyCliHZHhKxbFW97sTMw6os4=
 ```
 
 Checked, Objections and No code fail if the branch is named `ai-contribution/…`, because it then pretends to be a verified contribution. A report usually arrives after this check has run; run it again to see it. If objections should stop a merge, let a later step test the output `status`.

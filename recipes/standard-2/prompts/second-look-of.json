@@ -1,0 +1,14 @@
+{
+  "change": {
+    "what": "change",
+    "last": "This is different since the last version:",
+    "look": "Look in the code whether each problem is solved, and whether the repairs did new harm.",
+    "place": "the place in this change"
+  },
+  "plan": {
+    "what": "plan",
+    "last": "This was the last plan:",
+    "look": "Compare it with the plan that you have just read. Is each problem solved, and did the corrections do new harm?",
+    "place": "the part of the plan, by its number and without files,"
+  }
+}

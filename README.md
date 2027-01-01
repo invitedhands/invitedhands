@@ -9,7 +9,7 @@
   <img src="assets/how-it-works.svg" width="100%" alt="How it works. You invite help with one label, for something you want or for pull requests from strangers. The AI assistant of one volunteer builds the change and those of three others check it: is it right, is it safe, do the tests pass? If it is not good enough, it goes back. You get one finished pull request and decide whether to merge it.">
 </picture>
 
-> **This is an alpha, and we are looking for people to build it with.** AI wrote most of this program. The public noticeboard is live at `https://board.invitedhands.org`, and you can run the demo and a practice version today. No real project has received a pull request through it yet. [What is untried](#what-is-untried) · [Join us](#join-us)
+> **This is an alpha, and we are looking for people to build it with.** AI wrote most of this program. The public noticeboard is live at `https://board.invitedhands.org`, the program is on npm as `@invitedhands/companion`, and you can run the demo and a practice version today. No real project has received a pull request through it yet. [What is untried](#what-is-untried) · [Join us](#join-us)
 
 ## See it work
 
@@ -58,7 +58,7 @@ One person started this, and it needs more. You do not have to know the code.
 
 - Maintainers: try the practice version, and tell us what would stop you from using it.
 - TypeScript developers: some issues are marked `good first issue`, and there is [a map of the code](packages/README.md).
-- People with a Mac, or who use Windows every day: nobody here has a Mac, and on Windows some tests still fail.
+- People with a Mac, or who use Windows every day: nobody here has a Mac. The tests pass on Windows in our automatic checks, but on a real Windows computer only the sandbox and the packaging have been tried.
 - People who use another assistant than Claude Code: try it there, and tell us what is missing.
 - Anybody who likes to break things: try it here, and [tell us privately](SECURITY.md) what you find.
 - People who run a similar project: tell us which of your formats or lists we should read.
@@ -71,7 +71,7 @@ One person started this, and it needs more. You do not have to know the code.
 - **Tested, on one Linux computer:** the rules, the signatures, the noticeboard, the commands, isolated test runs, the GitHub Action, and reading the files of other platforms. On one Windows 10 computer: the sandbox and the packaging.
 - **Tried with the real Claude, on Linux, only on test material of our own:** three trial jobs, a security check of ten cases, and one pull request made with `invitedhands do` in a test project.
 - **Only in the demo, with made-up people, assistants and GitHub:** the whole way with volunteers, from the label to the finished pull request.
-- **Written, and switched off until it was tried for real:** work in the background, and updates by themselves. That is about a twentieth of the code.
+- **Written, and switched off until it was tried for real:** work in the background. That is about a twentieth of the code.
 - **Never tried:** a pull request that volunteers made through the public noticeboard, a maintainer from outside this project, macOS.
 
 So far only Claude Code can do the work. [What we know about the others](docs/guides/assistants.md)

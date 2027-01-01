@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
@@ -200,8 +200,14 @@ test('what Cloudflare gets: the free address or an own one, the standard setups,
   assert.ok(!('routes' in configuration));
   const { BOARD_SIMULATED, BOARD_RECIPES } = configuration.vars as Record<string, string>;
   assert.equal(BOARD_SIMULATED, 'true');
-  const readme = readFileSync(path.join(ROOT, 'recipes/standard-1/README.md'), 'utf8');
-  assert.ok(BOARD_RECIPES!.startsWith('sha256:') && readme.includes(BOARD_RECIPES!));
+  const readmes = globSync('recipes/standard-*/README.md', { cwd: ROOT }).map((file) =>
+    readFileSync(path.join(ROOT, file), 'utf8'),
+  );
+  const approved = BOARD_RECIPES!.split(',');
+  assert.ok(approved.length >= 1);
+  for (const digest of approved) {
+    assert.ok(digest.startsWith('sha256:') && readmes.some((readme) => readme.includes(digest)), digest);
+  }
   // Each of these is all that the free plan needs. A new one has to be looked at: does it cost something?
   assert.deepEqual(Object.keys(configuration).sort(), [
     ...['assets', 'compatibility_date', 'durable_objects', 'main', 'migrations', 'name', 'observability'],

@@ -29,5 +29,5 @@ test('the Action asks for no permission to write and takes its key only from the
   assert.doesNotMatch(action, /composite|run:|shell:/);
   const readme = readFileSync(`${root}packages/action/README.md`, 'utf8');
   assert.doesNotMatch(readme, /:\s*write\b/);
-  assert.match(readme, /uses: \S+@FULL_COMMIT_SHA/);
+  assert.match(readme, /uses: \S+@[0-9a-f]{40}/);
 });
