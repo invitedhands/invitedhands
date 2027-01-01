@@ -28,7 +28,7 @@ export interface Queue {
 
 export function queueProject(t: TestContext, options: PersonOptions = {}): Queue {
   const person = new Person(t, 'mona', options);
-  const repo = path.join(person.home, 'queue');
+  const repo = path.join(person.home, 'work', 'queue');
   for (const [name, text] of Object.entries(FILES)) put(path.join(repo, name), text, 0o644);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: environment(person.home) });
   git('init', '--quiet');

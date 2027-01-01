@@ -165,8 +165,8 @@ test('an assistant cannot allow more, name files outside or hide a word', async 
 test('an assistant reaches only the folder where it works, and nothing that the person has opened', async (t) => {
   const queue = queueProject(t);
   const other = queueProject(t);
-  linkFolder(other.repo, path.join(queue.person.home, 'other'));
   const ctx = new Context(queue.person.deps());
+  linkFolder(other.repo, path.join(ctx.deps.cwd, 'other'));
   let busy = false;
   const shown: ProjectSetup[] = [];
   const desk = new ProjectDesk(
