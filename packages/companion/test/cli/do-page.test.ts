@@ -90,7 +90,9 @@ test('Stop ends the work, and what waits goes on or is thrown away', async (t) =
   while (jobs().length === 0) await new Promise((done) => setTimeout(done, 10));
   await browser.get(`${browser.base}do`);
   assert.match(browser.text, /Stop/);
+  assert.equal(page.busy, true, 'an AI works here');
   await browser.press(/^Stop/);
+  assert.equal(page.busy, false);
   slow = false;
   await browser.get(`${browser.base}do`);
   assert.match(browser.text, /Issue 12: waits, and goes on where it stopped/);
@@ -98,7 +100,7 @@ test('Stop ends the work, and what waits goes on or is thrown away', async (t) =
   assert.match(browser.text, /May this program use "gh"/);
 });
 
-test('what is pressed in an old window is about the project that stands in it', async (t) => {
+test('an old window cannot act on a project that is not shown any more', async (t) => {
   const { browser, person, jobs } = await desk(t, { script: () => ({ outcome: 'quota_exhausted' }) });
   await browser.press(BEGIN, { repository: 'octo/demo', what: '12' });
   await browser.press('Yes, start');
@@ -108,9 +110,14 @@ test('what is pressed in an old window is about the project that stands in it', 
   const store = new OwnStore(person.paths, () => NOW);
   const { id: _, ...mine } = jobs()[0]!;
   const theirs = store.add({ ...mine.job, repository: { owner: 'octo', name: 'other' } });
+  // The list of the first project cannot look at a change of another one.
   await browser.post(old.path.replace('do-go', 'do-look'), `${old.body}&id=${theirs.id}`);
+  await browser.get(`${browser.base}do`);
+  assert.match(browser.text, /That button was for another project\. Nothing was changed\./);
+  // Then the page shows the other project, and the old list is out of date.
+  await browser.press(BEGIN, { repository: 'octo/other', what: '12' });
   await browser.post(old.path, old.body);
-  assert.deepEqual([jobs().length, store.job(theirs.id)?.id], [0, theirs.id]);
+  assert.deepEqual([jobs().length, store.job(theirs.id)?.id], [1, theirs.id]);
 });
 
 test('without "gh" the page sends the person to a terminal for the upload, and the change stays', async (t) => {

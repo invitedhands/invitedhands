@@ -16,13 +16,13 @@ import { NoticeStore } from '../../src/state/notices.ts';
 import { statePaths } from '../../src/state/paths.ts';
 import { madeUp } from '../program/made-up.ts';
 import { linkFile, NO_FILE_LINKS, NO_MODES } from '../system.ts';
-import { cli, environment, INIT, NOW, Person, put, tempDir, World } from './helpers.ts';
+import { cli, environment, homeDir, INIT, NOW, Person, put, tempDir, World } from './helpers.ts';
 
 const EMPTY = ConfigSchema.parse({ version: 1, board: null, login: null });
 const mode = (file: string): string => (statSync(file).mode & 0o777).toString(8);
 
-function place(t: TestContext) {
-  const home = tempDir(t);
+function place(t: TestContext, folder = tempDir) {
+  const home = folder(t);
   return { home, paths: statePaths(environment(home), process.platform, home) };
 }
 
@@ -187,7 +187,7 @@ test('a lock belongs to one process and ends with it', async (t) => {
 });
 
 test('parallel changes do not overwrite each other', async (t) => {
-  const { home } = place(t);
+  const { home } = place(t, homeDir);
   await cli(home, INIT);
   const names = ['one', 'two', 'three'];
   const runs = await Promise.all(names.map((name) => cli(home, ['projects', 'add', `acme/${name}`])));

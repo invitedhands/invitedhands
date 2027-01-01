@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test } from 'node:test';
-import { folderIn, partOfWindows, windowsFolder, windowsHome } from '../../src/platform/computer.ts';
+import {
+  accountHome,
+  folderIn,
+  partOfWindows,
+  windowsFolder,
+  windowsHome,
+} from '../../src/platform/computer.ts';
 import { pick } from '../../src/platform/environment.ts';
-import { statePaths } from '../../src/platform/index.ts';
+import { statePaths, trustedHome } from '../../src/platform/index.ts';
 
 test('each system keeps our files where its other programs do', () => {
   const linux = statePaths({}, 'linux', '/home/a');
@@ -19,6 +26,26 @@ test('on Windows nothing of ours follows a person to another computer', () => {
   const env = { APPDATA: '\\\\server\\profiles\\a\\AppData\\Roaming', LOCALAPPDATA: 'C:\\Users\\a\\Local' };
   for (const [name, file] of Object.entries(statePaths(env, 'win32', 'C:\\Users\\a')))
     assert.ok(file.startsWith('C:\\Users\\a\\Local\\'), `${name}: ${file}`);
+});
+
+test('a home folder outside the one of the account does not count for the real program', () => {
+  const account = accountHome()!;
+  const outside = path.join(path.parse(account).root, 'made-up-home');
+  assert.equal(trustedHome(outside), account);
+  assert.equal(trustedHome(path.join(account, 'sub')), path.join(account, 'sub'));
+  assert.equal(trustedHome(outside, null), outside);
+});
+
+test('with the home folder of the account, no folder for settings leads out of it', {
+  skip: process.platform !== 'linux' && 'only Linux has these variables',
+}, () => {
+  const account = accountHome()!;
+  const outside = '/made-up-settings';
+  const paths = statePaths({ XDG_CONFIG_HOME: outside, XDG_STATE_HOME: outside }, 'linux', account, '/tmp');
+  assert.ok(paths.configDir.startsWith(`${account}/.config/`), paths.configDir);
+  assert.ok(paths.stateDir.startsWith(`${account}/.local/state/`), paths.stateDir);
+  const inside = statePaths({ XDG_CONFIG_HOME: `${account}/settings` }, 'linux', account, '/tmp');
+  assert.ok(inside.configDir.startsWith(`${account}/settings/`), inside.configDir);
 });
 
 test('a relative folder in the environment is ignored', () => {

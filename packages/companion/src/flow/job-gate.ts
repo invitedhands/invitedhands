@@ -220,6 +220,12 @@ function pickRepositories(
   named: RepoRef | null,
   alone: boolean,
 ): ClaimRequest['repositories'] {
+  if (named !== null && isIgnored(config, named))
+    throw new CliError(
+      EXIT.blocked,
+      `You chose to ignore ${named.owner}/${named.name}.`,
+      `To choose it again: ${bin} projects add ${named.owner}/${named.name}`,
+    );
   if (named !== null && isNameTaken(config, named))
     throw new CliError(
       EXIT.blocked,

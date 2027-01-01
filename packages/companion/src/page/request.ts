@@ -19,6 +19,8 @@ import { button, form, linked, outside, radio, shell } from './views.ts';
 export const isRequestView = (view: string): boolean => /^ask(?:-[a-z]+)?$/.test(view);
 
 const TITLE = 'Ask for something';
+/** Their forms are about one request, and an older tab can still show another one. */
+const ABOUT_ONE = ['ask-edit', 'ask-part', 'ask-look', 'ask-list'];
 
 /** For the person's own AI. They have read these words, and see them once more before anything starts. */
 const asSentence = ({ wish: { title, what, why, criteria } }: IssueRequest): string =>
@@ -33,6 +35,8 @@ const asSentence = ({ wish: { title, what, why, criteria } }: IssueRequest): str
 export class RequestPage {
   readonly #ctx: Context;
   #request: IssueRequest | null = null;
+  /** Another number for each request. */
+  #number = 0;
   /** The person or their assistant wrote the parts. */
   #written = false;
   readonly #talk: Talk;
@@ -47,6 +51,7 @@ export class RequestPage {
   /** One that is written already. The person reads and changes it here like their own. */
   open(request: IssueRequest): void {
     this.#request = request;
+    this.#number++;
     this.#written = true;
     this.#missingAt = undefined;
   }
@@ -82,6 +87,7 @@ ${button('Continue. My AI writes it down, and I check it', 'way', 'ai')}${button
   #draftView(place: Place, notice: string[], request: IssueRequest): Shell {
     const { wish, missing, warnings, tooBig, parts, link, steps, body, kinds } = request;
     const ready = this.#written && missing.length === 0;
+    const mine = { ...place, about: String(this.#number) };
     const field = (label: string, name: string, value: string, rows: number, hint = ''): Html =>
       html`<label class="field">${label}${hint ? html`<span class="hint"> ${hint}</span>` : null}<textarea name="${name}" rows="${rows}">${value}</textarea></label>`;
     return shell(place, ready ? 'Your request is ready' : 'Write it down', notice, [
@@ -94,7 +100,7 @@ ${button('Continue. My AI writes it down, and I check it', 'way', 'ai')}${button
         : null,
       parts.length > 0
         ? html`<section><h2>${tooBig ? 'Ask for one part' : 'The other parts'}</h2>${form(
-            place,
+            mine,
             'ask-part',
             parts.map((part, index) => html`<p>${button(part.title, 'part', String(index))}</p>`),
           )}</section>`
@@ -102,18 +108,18 @@ ${button('Continue. My AI writes it down, and I check it', 'way', 'ai')}${button
       ...(this.#written ? [...missing, ...warnings] : []).map(
         (line) => html`<section class="ask"><p>${linked(line, privateReports(request.repo))}</p></section>`,
       ),
-      ready && this.#missingAt ? listingView(place, 'ask-list', request.repo, this.#missingAt) : null,
+      ready && this.#missingAt ? listingView(mine, 'ask-list', request.repo, this.#missingAt) : null,
       ready
         ? html`<section><h2>${wish.title}</h2><pre>${body}</pre>${
             link.paste ? html`<p>This is too long for a link. Copy the text above first.</p>` : null
-          }<p><strong>${outside(link.url, link.paste ? "Open GitHub's form" : "Open GitHub's form with this text")}</strong></p><p>What you do there:</p><ol>${steps.map((step) => html`<li>${linked(step, labelsPage(request.repo))}</li>`)}</ol><p>${ASK_LOOK}</p>${form(place, 'ask-look', button('Look now'))}${
+          }<p><strong>${outside(link.url, link.paste ? "Open GitHub's form" : "Open GitHub's form with this text")}</strong></p><p>What you do there:</p><ol>${steps.map((step) => html`<li>${linked(step, labelsPage(request.repo))}</li>`)}</ol><p>${ASK_LOOK}</p>${form(mine, 'ask-look', button('Look now'))}${
             this.#ctx.deps.own
               ? html`<p>Or without an issue and without anybody else, now and on this computer:</p>${letOwnAi(place, request.repo, asSentence(request))}`
               : null
           }</section>`
         : null,
       html`<section>${ready ? html`<h2>Change it</h2>` : null}${form(
-        place,
+        mine,
         'ask-edit',
         html`<label class="field">Title<input name="title" required maxlength="256" autocomplete="off" value="${wish.title}"></label>
 ${field('What do you want?', 'what', wish.what, 4)}
@@ -140,6 +146,7 @@ ${button(ready ? 'Use my changes' : 'Continue')}`,
       );
       request.start(fields.text('sentence'));
       this.#request = request;
+      this.#number++;
       this.#written = false;
       this.#missingAt = undefined;
       if (request.note) notice.push(request.note);
@@ -147,6 +154,8 @@ ${button(ready ? 'Use my changes' : 'Continue')}`,
       return 'ask';
     }
     const request = this.#request;
+    if (ABOUT_ONE.includes(view) && (!request || fields.get('for') !== String(this.#number)))
+      throw new CliError(EXIT.usage, 'That button was for another request. Nothing was changed.');
     if (!request) return 'ask';
     if (view === 'ask-list' && this.#missingAt) {
       notice.push(listed(await register(this.#ctx, request.repo, this.#missingAt)));
@@ -155,7 +164,10 @@ ${button(ready ? 'Use my changes' : 'Continue')}`,
     if (view === 'ask-look') {
       notice.push(...(await lookAtNew(this.#ctx, request.repo, request.wish.title)).lines);
     }
-    if (view === 'ask-part') request.use(Number(fields.text('part') || -1));
+    if (view === 'ask-part') {
+      request.use(Number(fields.text('part') || -1));
+      this.#number++;
+    }
     if (view === 'ask-edit') {
       const kind = fields.text('kind');
       if (!isKind(kind)) throw new CliError(EXIT.usage, 'Please say what it is about. Nothing was changed.');

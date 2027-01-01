@@ -37,14 +37,14 @@ function question(
   { warning, uses, about, facts }: { warning: string | null; uses: string; about: string[]; facts: string[] },
 ): Question<'alone' | 'ask' | 'details' | 'no'> {
   const alone = warning !== null;
-  const only = `Writes and reviews for any project that asked: one job a week, 15 minutes${uses} Your GitHub name is public. ${warning ?? 'You are asked before each job.'}`;
+  const only = `Any project: reviews, pull requests in your name, via our noticeboard. 1 job a week, 15 min${uses} Public GitHub name, marked AI-assisted. ${warning ?? 'You are asked before each job.'}`;
   return {
     facts: ['', ...about, '', only, ...facts],
     only: [only],
     // An entry in the timer is a change on their computer, so the question itself says it.
     ask: `Let ${name} help open source${alone ? ' by itself, in the background' : ''}?`,
     choices: [
-      ...(alone ? [{ value: 'alone' as const, label: 'Yes, help by itself without asking me' }] : []),
+      ...(alone ? [{ value: 'alone' as const, label: 'Yes, help by itself: start and send unasked' }] : []),
       { value: 'ask', label: alone ? 'Yes, but ask me before each job' : 'Yes' },
       { value: 'details', label: 'Let me choose the details first' },
       { value: 'no', label: 'No' },
@@ -67,8 +67,8 @@ const NOT_FOR_THEM = 'not_for_them';
 const paidBy = (agent: string, login: Login): string => {
   if (agent === 'simulated') return '.';
   // Short, because the form has four rows, and the last sentence is the one that matters most.
-  const cost = login === 'plan' ? 'on your plan and any paid credits' : 'which can cost money';
-  return `, ${cost}. If an employer or school pays, ask them first.`;
+  const cost = login === 'plan' ? 'on your plan or credits' : 'may cost money';
+  return `, ${cost} (employer pays? ask).`;
 };
 
 /** Null when the person wants the details. `NOT_FOR_THEM` when one text would not be true for this computer. */

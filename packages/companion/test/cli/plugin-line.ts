@@ -14,3 +14,6 @@ interface Script {
   answerTo: (event: object, facts: Surroundings) => { systemMessage: string } | null;
 }
 export const { lineFor, answerTo } = (await import(SCRIPT.href)) as Script;
+export const { trustedHome } = (await import(new URL('files.mjs', SCRIPT).href)) as {
+  trustedHome: (home: string, account: string | null) => string;
+};

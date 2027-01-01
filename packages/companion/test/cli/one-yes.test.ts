@@ -12,7 +12,7 @@ import { type Answer, DETAILS, proofOnScreen, World } from './helpers.ts';
  */
 
 const GIST = 'e'.repeat(32);
-const ALONE = /^Yes, help by itself without asking me$/;
+const ALONE = /^Yes, help by itself: start and send unasked$/;
 const ASK_ME = /^Yes, but ask me before each job$/;
 const LINES = /^Yes, show me the three lines$/;
 
@@ -62,7 +62,7 @@ test('one yes covers exactly what its form says, and each part is kept with its 
   assert.match(first!.message, /^Let Claude Code help open source by itself, in the background\?/);
   assert.match(
     sentencesOf(first!),
-    /Writes and reviews for any project that asked: one job a week, 15 minutes, on your plan and any paid credits\. If an employer or school pays, ask them first\. Your GitHub name is public\. Anthropic could limit your account\./,
+    /Any project: reviews, pull requests in your name, via our noticeboard\. 1 job a week, 15 min, on your plan or credits \(employer pays\? ask\)\. Public GitHub name, marked AI-assisted\. Anthropic could limit your account\./,
   );
   const { answer } = first!.requestedSchema.properties;
   assert.equal(answer!.default, undefined, 'no answer is chosen beforehand');
@@ -113,7 +113,7 @@ test('at a terminal the same question comes with everything that follows from it
     ['setup'],
     [
       [
-        /What the AI sees[\s\S]*Writes and reviews for any project[\s\S]*rests when you have not opened your assistant for 60 days[\s\S]*one entry is added to[\s\S]*by itself, in the background\?/,
+        /What the AI sees[\s\S]*Any project: reviews, pull requests[\s\S]*rests when you have not opened your assistant for 60 days[\s\S]*one entry is added to[\s\S]*by itself, in the background\?/,
         { pick: /Yes, help by itself/ },
       ],
       pasted,
@@ -141,7 +141,7 @@ test('where jobs cannot start by themselves, the form does not offer it', async 
   const { forms, said } = await chat(/^Yes$/, LINES, gist);
   assert.match(
     sentencesOf(forms[0]!),
-    /^Let Claude Code help open source\? .* You are asked before each job\./,
+    /^Let Claude Code help open source\? .*pull requests in your name.*noticeboard.*marked AI-assisted\. You are asked before each job\./,
   );
   assert.doesNotMatch(JSON.stringify(forms[0]), /by itself|background/);
   assert.match(said, /The person is asked before each job/);
@@ -162,7 +162,7 @@ test('when nobody knows how the jobs are paid, the form does not speak of a plan
     login.breaks = breaks;
     const { forms } = await chat(CLOSED);
     const text = sentencesOf(forms[0]!);
-    assert.match(text, /15 minutes, which can cost money\. If an employer.* You are asked before each job\./);
+    assert.match(text, /15 min, may cost money \(employer.* You are asked before each job\./);
     assert.doesNotMatch(text, /your plan|by itself/);
   }
 });

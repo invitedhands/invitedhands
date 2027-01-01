@@ -43,8 +43,8 @@ process.once('exit', () => {
  * mostly the first. Windows keeps it while a page has a lock in it, and the page would then stay open for ten minutes.
  * So a folder that is still in use fails nothing and goes at the very end.
  */
-export function newFolder(prefix: string, after: (remove: () => void) => void): string {
-  const folder = mkdtempSync(join(realpathSync.native(tmpdir()), prefix));
+export function newFolder(prefix: string, after: (remove: () => void) => void, base = tmpdir()): string {
+  const folder = mkdtempSync(join(realpathSync.native(base), prefix));
   after(() => {
     try {
       rmSync(folder, { recursive: true, force: true });

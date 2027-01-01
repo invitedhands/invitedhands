@@ -44,6 +44,14 @@ export interface StatePaths {
 }
 
 /**
+ * `HOME` and `USERPROFILE` are variables, and an assistant can hand on those of a project. So for a program that
+ * really runs, a home folder outside the one of the account does not count.
+ */
+export function trustedHome(home: string, account: string | null = accountHome()): string {
+  return account && !isIn(account, home, { platform: process.platform }) ? account : home;
+}
+
+/**
  * Where Windows programs keep what is for this computer only. The same for our files and for the timer. A project can
  * set the variable, so it only counts inside the home folder and outside of the folder `cwd`.
  */
@@ -74,9 +82,16 @@ export function statePaths(
   cwd = startedIn(platform),
 ): StatePaths {
   const { join } = pathOf({ platform });
-  // The XDG specification says relative values must be ignored. One that leads into a project is ignored too.
+  // Not where the home folder is made up, as in tests, or where another system is only described.
+  const account = platform === process.platform ? accountHome() : null;
+  const within = account !== null && isIn(account, home, { platform }) ? account : null;
+  // The XDG specification says relative values must be ignored. One that leads into a project, or out of the home
+  // folder of the account, is ignored too.
   const absolute = (value: string | undefined, fallback: string): string =>
-    value && isFullPath(value, { platform }) && !isInProject(value, cwd, home, { platform })
+    value &&
+    isFullPath(value, { platform }) &&
+    !isInProject(value, cwd, home, { platform }) &&
+    (within === null || isIn(within, value, { platform }))
       ? value
       : fallback;
   let configDir: string;

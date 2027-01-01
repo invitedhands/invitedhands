@@ -244,6 +244,8 @@ test('without binary assets a project full of them fits, and everything else is 
 
 test('binary assets are known by how their names end', () => {
   for (const path of ['a.glb', 'b/c.Png', '.bin', 'x.tar.gz']) assert.ok(isBinaryAsset(path), path);
+  for (const path of ['a.gltf', 'a.obj', 'a.stl', 'a.dat'])
+    assert.ok(!isBinaryAsset(path), `${path} is often text`);
   for (const path of ['a.gd', 'png', 'a.png/readme', 'a.png.import', 'a.tscn', 'a.svg'])
     assert.ok(!isBinaryAsset(path), path);
 });
@@ -275,6 +277,38 @@ test('a pull request that changes a binary asset says so, and one that leaves it
     { path: 'new.png', why: 'it is a binary file' },
     { path: 'gone.png', why: 'it is a binary file, and it is deleted' },
   ]);
+});
+
+test('a file that was asked for and did not come is not called too large', async (t) => {
+  const repo = plainRepo(t, { 'a.txt': 'hello\n', 'b.txt': 'there\n' });
+  await asGitHub(t, (body) => {
+    const args = ['-c', 'uploadpack.allowFilter=true', '-c', 'uploadpack.allowAnySHA1InWant=true'];
+    const env = { ...GIT_ENV, GIT_PROTOCOL: 'version=2' };
+    // One of the two files is left out of the request, so the answer lacks it.
+    const input = body.includes('filter blob:limit') ? body.replace(/0032want [0-9a-f]{40}\n/, '') : body;
+    return new Response(
+      execFileSync('git', [...args, 'upload-pack', '--stateless-rpc', repo.dir], { env, input }),
+    );
+  });
+  const url = 'https://github.com/org/project';
+  await assert.rejects(
+    loadProject({ url, commit: repo.commit, skip_binary: true }),
+    /not complete: a file is missing/,
+  );
+});
+
+test('a file that can no longer be shown is named and not called deleted', async (t) => {
+  const load = (files: Record<string, string>) =>
+    loadProject({ ...plainRepo(t, files), ...local, limits: { file_bytes: 100 } });
+  const before = await load({ 'a.gd': 'one\n', 'grows.txt': 'small\n' });
+  const after = await load({ 'a.gd': 'two\n', 'grows.txt': 'x'.repeat(200) });
+  const found = await changeBetween(before, after);
+  assert.ok('not_shown' in found);
+  assert.deepEqual(
+    found.changeset?.files.map(({ path }) => path),
+    ['a.gd'],
+  );
+  assert.deepEqual(found.not_shown, [{ path: 'grows.txt', why: 'it is too large' }]);
 });
 
 /** A repository as GitHub would send it. */

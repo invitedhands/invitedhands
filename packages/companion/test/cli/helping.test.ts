@@ -79,7 +79,7 @@ for (const version of ['2026-07-28', '2025-06-18'] as const)
     assert.match(first!.message, /^Let Claude Code help open source\?/);
     assert.match(
       sentencesOf(first!),
-      /any project.* one job a week, 15 minutes, which can cost money.*name is public\. You are asked before each job\./,
+      /Any project.* 1 job a week, 15 min, may cost money.*marked AI-assisted\. You are asked before each job\./,
     );
     assert.doesNotMatch(JSON.stringify(first), /by itself|background/, 'not possible on this computer');
     assert.match(

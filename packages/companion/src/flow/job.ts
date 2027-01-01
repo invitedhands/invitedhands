@@ -198,7 +198,7 @@ async function refuseOffer(job: Job, request: ClaimRequest): Promise<JobReport |
   };
   const { repository } = work.task;
   const wrong = (await offerProblem(work, request, ctx.deps.now())) ?? whyUninvited(work, request, login);
-  if (!wrong) keepNumbers(ctx, [repository]);
+  if (!wrong && !isIgnored(config, repository)) keepNumbers(ctx, [repository]);
   if (!wrong && isNameTaken(ctx.requireConfig(), repository)) return refuseName(job);
   const problem = wrong ?? (await atGitHub());
   if (!problem && !isIgnored(config, repository)) return null;

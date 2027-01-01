@@ -21,6 +21,26 @@ const soon = (page: Page): Promise<unknown> =>
 /** Every page has this button, and it changes something that a test can see. */
 const CLOSE = 'Close this page';
 
+test('a new link that cannot be opened leaves the open page as it was', async (t) => {
+  const { page, browser } = await visit(t, new Person(t, 'mona'));
+  assert.equal(await page.openWith(async () => false), false);
+  assert.equal((await browser.get(browser.base)).status, 200);
+  assert.equal(await page.openWith(async () => true), true);
+  assert.equal((await browser.get(browser.base)).status, 403);
+});
+
+test('only the newest old links are remembered', async (t) => {
+  const { page, link, browser } = await visit(t, new Person(t, 'mona'));
+  assert.match((await browser.get(new URL(link).pathname)).text, /Continue/);
+  let older = link;
+  for (let count = 0; count < 32; count++) {
+    older = page.freshLink();
+    await Browser.open(older);
+  }
+  assert.doesNotMatch((await browser.get(new URL(link).pathname)).text, /replaced/);
+  assert.equal(page.over, false);
+});
+
 test('another website cannot press a button', async (t) => {
   const { page, browser } = await visit(t, new Person(t, 'mona'));
   const { path, body } = browser.form(CLOSE);
