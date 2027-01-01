@@ -26,7 +26,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/scripts/at-start.mjs"
             ],
-            "timeout": 2
+            "timeout": 8
           }
         ]
       }

@@ -25,7 +25,7 @@ const DAY = 24 * HOUR;
 const QUIET_MS = 7 * DAY;
 /** Before the same project is brought up again. */
 const PROJECT_QUIET_DAYS = 90;
-/** After "skip", an assistant may not ask about a job again for this long. */
+/** After a job or a "skip", an assistant does not bring one up by itself for this long. */
 const JOB_QUIET_MS = 20 * HOUR;
 
 /** Used to turn a share into jobs. No provider tells us how much somebody really uses. */
@@ -216,12 +216,17 @@ export function markOffered(ctx: Context, offer: Offer): void {
   });
 }
 
-/** Why an assistant must not offer a job, or null. `insist` is false when it brings it up by itself. */
+/**
+ * Why an assistant must not offer a job, or null. `insist` is false when it brings it up by itself. When the person asks
+ * for one, an earlier job or "skip" is not in the way, and `Patience` stops an assistant that keeps asking.
+ */
 export function jobQuiet(notices: Notices, now: number, insist: boolean): string | null {
+  if (insist) return null;
   const { session } = notices;
   if (session === null || now - session.at >= JOB_QUIET_MS) return null;
-  if (!session.accepted) return 'The person said no to a job less than a day ago.';
-  return insist ? null : 'There was a job less than a day ago.';
+  return session.accepted
+    ? 'There was a job less than a day ago.'
+    : 'The person said no to a job less than a day ago.';
 }
 
 // ---------------------------------------------------------------- what an answer changes

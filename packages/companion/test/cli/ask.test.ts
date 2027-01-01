@@ -20,6 +20,7 @@ import {
 } from './agent-program.ts';
 import {
   ASKING,
+  contribute,
   DAY,
   endless,
   finished,
@@ -28,7 +29,8 @@ import {
   Person,
   REPO,
   reviewWaiting,
-  type World,
+  World,
+  withRole,
 } from './helpers.ts';
 
 const claims = (world: World): number => world.sent('POST', '/v1/claims');
@@ -489,4 +491,69 @@ test('the file to read is gone at once when everything is stopped', async (t) =>
   await program.call('stop_everything');
   assert.ok(!existsSync(file));
   await program.close();
+});
+
+test('after a skip the person can ask for another job at once, and nobody brings one up for a day', async (t) => {
+  // Two changes, because a seat that was given back does not come again.
+  const world = await World.create();
+  const options = { fetch: world.fetch, now: () => world.now };
+  for (const [login, repo] of [
+    ['mona', REPO],
+    ['nina', { owner: 'other', name: 'gears' }],
+  ] as const) {
+    world.addProject(repo, ASKING());
+    world.addIssue(1, repo);
+    const author = await new Person(t, login, options).join(world);
+    await author.run(['projects', 'register', `${repo.owner}/${repo.name}`]);
+    await contribute(author, 'implementer');
+  }
+  const person = await new Person(t, 'ada', options).join(world);
+  await person.run([...withRole('review'), '--board', world.config.origin], [], false);
+  for (const name of ['acme/widgets', 'other/gears']) await person.run(['projects', 'add', name]);
+  const program = new Program(person);
+  program.answers.push(/^Skip$/, /^Skip$/);
+  assert.equal(content(await program.call('next_session')).outcome, 'declined');
+  const { ask_now, why } = content(await program.call('contribution_offers')).session as Json;
+  assert.deepEqual([ask_now, why], [false, 'The person said no to a job less than a day ago.']);
+
+  assert.equal(content(await program.call('next_session')).outcome, 'declined');
+  assert.equal(program.forms.length, 2, 'the person asked, so they were asked');
+  // Twice closed in one conversation is enough.
+  const third = await program.call('next_session');
+  assert.match(String(content(third).error), /closed this question 2 times/);
+  assert.equal(program.forms.length, 2);
+  await program.close();
+  assert.equal(person.runs.length, 0);
+});
+
+test('next_session looks in the project that the person names', async (t) => {
+  const { world, person } = await reviewWaiting(t);
+  const program = new Program(person);
+  const elsewhere = content(await program.call('next_session', { repository: 'acme/gears' }));
+  assert.equal(elsewhere.outcome, 'no_job', 'what waits in another project is not offered instead');
+  assert.equal(program.forms.length, 0);
+
+  for (const args of [{ repository: 'acme/widgets', answer: 'yes' }, { repository: 'acme' }]) {
+    const reply = await program.call('next_session', args);
+    assert.equal(reply.result!.isError, true, JSON.stringify(args));
+  }
+  assert.equal(program.forms.length, 0);
+
+  program.answers.push(/^Skip$/);
+  assert.equal(
+    content(await program.call('next_session', { repository: 'acme/widgets' })).outcome,
+    'declined',
+  );
+  assert.match(textOf(program.forms), /acme\/widgets: review a change/);
+  await program.close();
+  assert.equal(person.runs.length, 0);
+  assert.ok(world.sent('POST', '/claims') > 0);
+
+  const without = await new Program(person, { capabilities: {} }).start();
+  const reply = await without.call('next_session', { repository: 'acme/widgets' });
+  await without.close();
+  assert.match(
+    String(content(reply).error),
+    /do not type it for them: invitedhands work --project acme\/widgets$/,
+  );
 });

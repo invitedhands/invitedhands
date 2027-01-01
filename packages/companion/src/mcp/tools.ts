@@ -331,16 +331,22 @@ export const TOOLS: Tool[] = [
     name: 'next_session',
     title: 'Ask the person about the next job',
     description:
-      'Looks for one job and shows the person what it is: project, part, time limit. It starts only if they say yes, and they are asked again before the result is sent. Can take many minutes. Only they can answer.',
-    input: nothing,
-    async ask(ctx, _input, person) {
+      'Looks for one job and shows the person what it is: project, part, time limit. It starts only if they say yes, and they are asked again before the result is sent. Pass "repository" only when the person names a project. Can take many minutes. Only they can answer.',
+    input: z.strictObject({ repository: repository.optional() }),
+    async ask(ctx, input, person) {
+      const repo = input.repository === undefined ? null : repoOrProblem(input.repository);
       const config = ctx.requireConfig();
       const quiet = jobQuiet(ctx.notices.load(), ctx.deps.now(), true);
       if (quiet) throw new ToolProblem(`${quiet} Nothing was asked. ${THEY_CAN}`);
       const gap = await finishSetup(ctx, config, person);
-      return gap ? { started: false, next: gap } : await session(ctx, person, ANY_JOB);
+      if (gap) return { started: false, next: gap };
+      return await session(ctx, person, { ...ANY_JOB, ...(repo ? { project: repo } : {}) });
     },
-    typed: () => 'work',
+    typed: (_ctx, input) => {
+      if (input.repository === undefined) return 'work';
+      const { owner, name } = repoOrProblem(input.repository);
+      return `work --project ${owner}/${name}`;
+    },
   }),
   defineAsking({
     name: 'finish_checks',

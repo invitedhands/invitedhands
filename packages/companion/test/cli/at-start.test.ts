@@ -183,9 +183,10 @@ test('when its note cannot be kept, it is silent and leaves nothing behind', asy
   assert.deepEqual(readdirSync(folder), before);
 });
 
-test('it can hold up a conversation for two seconds at most', () => {
+// Node.js alone can take several seconds to start on Windows.
+test('it can hold up a conversation for eight seconds at most', () => {
   const { hooks } = JSON.parse(readFileSync(new URL('../hooks/hooks.json', SCRIPT), 'utf8'));
-  assert.equal(hooks.SessionStart[0].hooks[0].timeout, 2);
+  assert.equal(hooks.SessionStart[0].hooks[0].timeout, 8);
 });
 
 test('as a real process it answers only the start of a new conversation', async (t) => {
