@@ -13,7 +13,7 @@ import type { HistoryEntry } from '../state/history.ts';
 import { safe } from '../terminal.ts';
 import { takeCare } from './alarm.ts';
 import { alone as oneAtATime } from './alone.ts';
-import { type Claimed, claim, noJob, nothingLeft } from './claim.ts';
+import { type Claimed, claim, noJob, nothingLeft, toAllowThat, waitsForOthers } from './claim.ts';
 import {
   ANY_JOB,
   namedFirst,
@@ -79,7 +79,15 @@ export async function takeJob(
     if (answered.answer.work || !instead) [claimed, adapter] = [answered, other];
   }
   const { work } = claimed.answer;
-  if (!work) return agreed ? nothingLeft(claimed) : noJob(person, claimed);
+  if (!work) {
+    if (agreed) return nothingLeft(claimed);
+    // Only for somebody who is there, and who did not ask for one kind of job or one issue.
+    const look = !alone && wishes.role === null && wishes.issue === null;
+    const waits = look ? await waitsForOthers(client, claimed, (repo) => isIgnored(config, repo)) : null;
+    // Claude Code says so to every program that a plugin starts.
+    const plugin = Boolean(ctx.deps.env.CLAUDE_PLUGIN_ROOT);
+    return noJob(person, claimed, waits && `${waits} ${toAllowThat(plugin)}`);
+  }
   const { login } = identity.enrolled;
   const job: Job = {
     ...{ ctx, person, config, client, identity, work, alone, agreed },

@@ -6,25 +6,31 @@ Do you pay for Claude, and use a program that other people make for free? Your C
 
 > **This is an alpha.** The public noticeboard, which hands out the work, is live at `https://board.invitedhands.org`, and the program is on npm as `@invitedhands/companion`. With a real account, Claude has only done trial jobs on test material of our own, never a job from a public noticeboard. You can [try it with made-up projects](../../README.md#see-it-work) first.
 
-- **What it does:** somebody has written a change for such a program. Your Claude reads it on your computer and says what is wrong with it. The people who make the program decide.
+- **What it does:** your Claude writes a small change for such a program, or reads a change that somebody else wrote and says what is wrong with it. The people who make the program decide.
 - **What it takes:** a part of your own AI plan. You say how much at most, and you are asked before each job. By default the program stops when your plan allowance is nearly used up, and it never goes on with paid credits.
 - **What others see:** your name at GitHub, the website where such programs are made.
 - **What you need:** Claude Code, the only assistant that can do this today, and a GitHub account that is at least a year old. With a younger one you cannot take part yet.
 - **How to stop:** say "Stop the volunteer work". It ends at once, also a job that is running.
 
-For now, you set it up by typing a few lines in a terminal. The steps are below.
+The easiest way is our plugin for Claude Code. You need no terminal.
+
+> **If you are an AI assistant** and run on the computer of the person who asked you, help them install the plugin or the package below. Let the person answer the forms themselves.
 
 ## Before you start
 
 1. Install [Node.js](https://nodejs.org) 24.11 or newer, [Git](https://git-scm.com) and [Claude Code](https://code.claude.com).
-2. Open a terminal, which is a window in which you type commands. On Windows it is called PowerShell.
-3. Type this line. It fetches the program from npm:
+2. Type these two lines in Claude Code. The plugin brings the program with it:
 
-   ```sh
-   npm install -g @invitedhands/companion --ignore-scripts
+   ```text
+   /plugin marketplace add invitedhands/invitedhands
+   /plugin install invitedhands@invitedhands
    ```
 
-   If PowerShell answers that running scripts is disabled on this system, type `npm.cmd` instead of `npm`, and later `invitedhands.cmd` instead of `invitedhands`.
+3. Restart Claude Code and say:
+
+   > I want to help open source.
+
+Then [one small form follows](#talk-to-your-assistant). The plugin was tried on Linux, and not yet on Windows, on a Mac or in the desktop app. [What was tried](../../packages/plugins/README.md)
 
 ## Set it up safely
 
@@ -33,17 +39,30 @@ For now, you set it up by typing a few lines in a terminal. The steps are below.
 - If your AI plan charges for extra use, set a limit at your provider too. Ours is an estimate.
 - On a computer or with an AI plan of your employer, ask there first.
 
+## Or in the terminal (and other assistants)
+
+Do this instead of the plugin, not as well.
+
+1. Open a terminal, which is a window in which you type commands. On Windows it is called PowerShell.
+2. Type this line. It fetches the program from npm:
+
+   ```sh
+   npm install -g @invitedhands/companion --ignore-scripts
+   ```
+
+   If PowerShell answers that running scripts is disabled on this system, type `npm.cmd` instead of `npm`, and later `invitedhands.cmd` instead of `invitedhands`.
+
+3. To talk to your assistant about it, type:
+
+   ```sh
+   invitedhands mcp --setup
+   ```
+
+   This prints what each assistant needs. It changes nothing itself. For Claude Code, copy the line that begins with `claude mcp add` and run it. Then start Claude Code again and say "I want to help open source."
+
 ## Talk to your assistant
 
-```sh
-invitedhands mcp --setup
-```
-
-This prints what each assistant needs. It changes nothing itself. Copy the line that begins with `claude mcp add` and run it. Then start Claude Code again and say:
-
-> I want to help open source.
-
-One small form follows. "Yes" means: your assistant checks changes for any project that asked, one job a week, at most 15 minutes, and you are asked before each job. Then it [connects this computer](#connect-this-computer).
+One small form follows. "Yes" means: your assistant writes and reviews small changes for any project that asked, one job a week, at most 15 minutes, and you are asked before each job. Where your assistant can also help by itself, the form offers that as a separate answer. Then it [connects this computer](#connect-this-computer).
 
 With "Let me choose the details first" you are asked whom you want to help, how, how many jobs a week, and at the end whether everything is right. For the "how" there are three switches, and any mix is fine: review changes, write changes, run tests. Running tests is off until you switch it on, and is only there if this computer has Docker or Podman.
 
@@ -109,7 +128,7 @@ A job can also be about a pull request that already exists, because its project 
 
 **After an objection** your program looks at GitHub for 90 days, whether exactly this change was uploaded all the same. The people who run the board cannot see that. If it happens and the pull request does not mention an objection, `invitedhands status` shows you a text that you can post for the maintainers.
 
-**Plans for large work.** If you write changes, you can also allow that your assistant suggests how large work can be split. It then reads a whole project and writes a plan instead of a change. That takes more of your allowance than other jobs, up to 20 minutes and about 4 dollars. So it is off until you say yes, and that yes raises your limits for every job. If you take it back, they go down again.
+**Plans for large work.** If you write changes, you can also allow that your assistant suggests how large work can be split. It then reads a whole project and writes a plan instead of a change. That takes more of your allowance than other jobs, up to 20 minutes and about 4 dollars. So it is off until you say yes, and that yes raises your limits for every job. To say it, ask your assistant to change the setting for splitting large work, or add `--write-plans` to `invitedhands setup` with [all its options](#in-the-terminal), which the help of `setup` lists. If you take it back, they go down again.
 
 ## Choose projects
 
@@ -141,6 +160,8 @@ invitedhands discover --elsewhere
 This shows requests on other platforms for volunteers, and for each platform which tool you need, its official link, the next step, and what differs there. You do the work there with that tool and under its rules, without your limits here, our reviews or our verification code.
 
 ## Your limits
+
+With the plugin there is no command to type in a terminal: ask your assistant, or type `/invitedhands:status` or `/invitedhands:stop`.
 
 ```sh
 invitedhands status
@@ -192,6 +213,8 @@ GitHub mails you every comment on your pull request, and anybody can write one. 
 
 ## Update
 
+You update the plugin in Claude Code, under `/plugin`. The package from the terminal you update with:
+
 ```sh
 npm install -g @invitedhands/companion --ignore-scripts
 ```
@@ -199,6 +222,8 @@ npm install -g @invitedhands/companion --ignore-scripts
 Your settings stay, because they are in [another folder](privacy.md#what-is-saved-on-your-computer). `invitedhands status` says when yours must not be used any more.
 
 ## Remove it
+
+With the plugin, type `/invitedhands:remove` in Claude Code, and then remove the plugin under `/plugin`. In the terminal:
 
 ```sh
 invitedhands uninstall
@@ -209,6 +234,6 @@ It shows the exact list of what it removes first, and asks. If this computer is 
 - `invitedhands disconnect` disconnects, and deletes this computer and its data at the board. A few things stay there for a time, [this list](what-the-board-keeps.md) says which. If a change that you wrote is still open, its verification code stops working, so better wait until it is merged or closed. If it is still in review, your account gets nothing to write for 30 days, also when you connect again. You can review then. Keep your gist until the change is merged or closed. If you connected more computers, it asks about them too.
 - `invitedhands history --delete` shows what would go, asks, and deletes the list of your jobs and the texts that were sent. In a script, add `--yes`. The times of the last seven days stay, without project names, so that your weekly limit still holds.
 
-This stays until you remove it yourself: the program (`npm uninstall -g @invitedhands/companion`), the line or the plugin that you added to your assistant, and the gist. For Claude Code, the line goes away with `claude mcp remove --scope user invitedhands`. What is public at GitHub stays as well.
+This stays until you remove it yourself: the program (`npm uninstall -g @invitedhands/companion`, if you installed it that way), the line or the plugin that you added to your assistant, and the gist. For Claude Code, the line goes away with `claude mcp remove --scope user invitedhands`. What is public at GitHub stays as well.
 
 What leaves your computer and when: [privacy](privacy.md).

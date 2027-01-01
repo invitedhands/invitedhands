@@ -97,7 +97,7 @@ for (const version of ['2026-07-28', '2025-06-18'] as const)
     assert.doesNotMatch(JSON.stringify(program.forms), /Read on|[Aa]ddress of the noticeboard/);
 
     const { roles, budget, login, wherever } = person.config();
-    assert.deepEqual([roles, wherever, login], [['correctness', 'security'], true, 'ada']);
+    assert.deepEqual([roles, wherever, login], [['implementer', 'correctness', 'security'], true, 'ada']);
     assert.deepEqual([budget.max_jobs_per_week, budget.max_minutes_per_job], [1, 15]);
     // The model works with what the server sends, apart from the forms.
     const read = program.output.filter((line) => !line.includes('requestedSchema')).join('\n');
@@ -120,7 +120,7 @@ test('whoever wants the details gets one question after the other', async (t) =>
   assert.match(role!.message, /^Question 2 of 4\. How would you like to help\?/);
   assert.match(sentencesOf(last!), /^Question 4 of 4\. Is this right\? .*at most one job a week/);
   const { review, write, test: tests } = role!.requestedSchema.properties;
-  assert.deepEqual([review!.default, write!.default, tests], [true, false, undefined]);
+  assert.deepEqual([review!.default, write!.default, tests], [true, true, undefined]);
   assert.equal(program.forms.length, 7);
 });
 
@@ -258,6 +258,19 @@ test('a change shows the answer of now, and counts only after the form', async (
   assert.match(program.forms.at(-2)!.message, /What do you want to change\?/);
   assert.match(JSON.stringify(picked.said), /Your GitHub name is shown: no/);
   assert.equal(person.config().consent.attribution, null);
+});
+
+test('splitting large work is not listed while it is off, and is asked when somebody names it', async (t) => {
+  const { person } = await reviewWaiting(t, '', ['review', 'write']);
+  const program = await new Program(person).start();
+  program.answers.push(CLOSED, CLOSED);
+  await program.call('change_settings');
+  await program.call('change_settings', { setting: 'plans' });
+  await program.close();
+  const [menu, plans] = program.forms;
+  assert.match(menu!.message, /What do you want to change\?/);
+  assert.doesNotMatch(JSON.stringify(menu), /split large work/);
+  assert.match(plans!.message, /^Now: no\. .*large work/);
 });
 
 test('choosing a project asks, leaving one alone does not', async (t) => {

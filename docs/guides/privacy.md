@@ -43,6 +43,7 @@ The Invited Hands team runs the public noticeboard of this project (`https://boa
 | | api.github.com | the address of your gist, to see whether its text is right before the board is asked. No token |
 | `connect`, if GitHub's own program `gh` is on your computer | api.github.com | through `gh`: a question which name it is signed in with. Only after your yes to the exact text, the three lines of the gist. `gh` adds its own login, and we never see it |
 | `work`, before you say yes | the board | the kinds of help you chose, that you can make a final check if you review changes for projects you chose, that your week is full and you only want checks that your own projects give to you, up to 20 names of projects you chose, and first of those whose file you saved on this computer when it names people for a check, which company your assistant is from, and which kinds of tests this computer can run, if you chose to run tests |
+| | the board, if there is no job for you and no reason for that | a request for the whole list of projects, to say whether they wait for another kind of help than you chose. Without anything about you |
 | | api.github.com | the offered project and issue, to compare what the board says about them with GitHub. No token |
 | | Docker Hub, registry.npmjs.org | the same as with `doctor --sandbox`, only if you chose to run tests |
 | `work`, after you say yes | github.com | a download of the public project |

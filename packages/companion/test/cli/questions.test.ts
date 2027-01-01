@@ -116,7 +116,7 @@ test('running tests is off at the start, says what it does, and is only there wh
     here(true).map(({ name, on }) => [name, on]),
     [
       ['review', true],
-      ['write', false],
+      ['write', true],
       ['test', false],
     ],
   );
@@ -181,15 +181,23 @@ test('no question of the setup needs more than one page of a form, and its answe
       assert.equal(labelOf(`${title}: ${answer}`), `${title}: ${answer}`);
 });
 
+test('splitting large work is listed to change only once it is on', () => {
+  const draft: Draft = { ...BASE, help: ['write'], agent: 'claude-code' };
+  const listed = (plans: boolean) => summaryOf({ ...draft, plans }).some(({ name }) => name === 'plans');
+  assert.deepEqual([listed(false), listed(true)], [false, true]);
+  const named = summaryOf({ ...draft, plans: false }, { plansToo: true });
+  assert.equal(named.find(({ name }) => name === 'plans')?.answer, 'no');
+});
+
 test('nobody is asked what has only one answer on this computer', async (t) => {
   const person = new Person(t, 'ada', { runner: { adapters: async () => [fakeAdapter()] } });
   installAgent(person.home);
   const short: Answer[] = [
     DETAILS,
     [/Question 1 of 4\. Whom/, { pick: /Wherever help is needed/ }],
-    [/Question 2 of 4\. How[\s\S]*\[x\] Review changes[\s\S]*\[ \] Write changes/, ''],
+    [/Question 2 of 4\. How[\s\S]*\[x\] Review changes[\s\S]*\[x\] Write changes/, ''],
     [/Question 3 of 4\. How many jobs a week/, { pick: /Two, at most 20/ }],
-    [/Claude Code reviews changes[\s\S]*Question 4 of 4\. Is this right\?/, { pick: /Stop/ }],
+    [/Claude Code reviews and writes changes[\s\S]*Question 4 of 4\. Is this right\?/, { pick: /Stop/ }],
   ];
   const none = await person.run(['setup'], short);
   assert.equal(none.code, 5, none.text);

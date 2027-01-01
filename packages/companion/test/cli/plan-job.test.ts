@@ -100,13 +100,15 @@ test('large work is off until somebody who writes changes switches it on, and it
       [/How would you like to help/, '1 2'],
       [/How many jobs a week\?/, { pick: /One, at most/ }],
       [/Is this right\?/, { pick: /Change an answer/ }],
-      [/What do you want to change\?/, { pick: /large work: no/i }],
-      [/raises your limit: every job[\s\S]*split into small parts\?/, 'yes'],
       [/What do you want to change\?/, { pick: /Nothing more/ }],
-      [/splits up changes[\s\S]*Is this right\?/, { pick: /Yes, start/ }],
+      [/Is this right\?/, { pick: /Yes, start/ }],
     ],
   );
   assert.equal(first.code, 0, first.text);
+  assert.doesNotMatch(first.text, /split large work/i, 'not offered in the list while it is off');
+  assert.equal(person.config().write_plans, false);
+  const on = await person.run([...withRole('review,write'), '--write-plans'], [], false);
+  assert.equal(on.code, 0, on.text);
   const limits = () => {
     const { max_minutes_per_job, max_turns_per_job, max_estimated_usd_per_job } = person.config().budget;
     return [max_minutes_per_job, max_turns_per_job, max_estimated_usd_per_job];
@@ -129,6 +131,7 @@ test('large work is off until somebody who writes changes switches it on, and it
     ],
   );
   assert.equal(second.code, 0, second.text);
+  assert.match(second.text, /large work: yes/, 'listed while it is on, so that it can be switched off');
   assert.equal(person.config().write_plans, false, 'it does not stay on by itself');
   assert.deepEqual(limits(), [15, 40, 2], 'and neither does the larger limit');
   const wrong = [...withRole('review'), '--write-plans'];
