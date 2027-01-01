@@ -83,10 +83,16 @@ export const NO_HOST_ADDRESS = [
   'com.docker.network.bridge.inhibit_ipv4=true',
 ];
 
+/** An older Docker can accept the first one and do nothing with it, so there only the second is asked for. */
+export const networkOptions = ({ version }: Pick<Engine, 'version'>): string[] =>
+  Number.parseInt(version, 10) >= 28 ? NO_HOST_ADDRESS : NO_HOST_ADDRESS.slice(1);
+
 async function createNetwork(engine: Engine, name: string, expires: string): Promise<void> {
   const common = ['network', 'create', '--internal', `--label=${LABEL}=1`, `--label=${EXPIRES}=${expires}`];
   const variants =
-    engine.kind === 'docker' ? NO_HOST_ADDRESS.map((option) => [`--opt=${option}`]) : [['--disable-dns']];
+    engine.kind === 'docker'
+      ? networkOptions(engine).map((option) => [`--opt=${option}`])
+      : [['--disable-dns']];
   let why = '';
   for (const variant of variants) {
     const made = await ask(engine.file, [...common, ...variant, name], engine.env);

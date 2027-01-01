@@ -48,6 +48,7 @@ const using = (type: string, name: string): object[] => [message('m', { type, id
 const limit = (status: string, more: object = {}): object[] => [
   { type: 'rate_limit_event', rate_limit_info: { status, ...more } },
 ];
+const ended = (subtype: string, is_error: boolean): object => ({ type: 'result', subtype, is_error });
 const server = (name: string, status = 'connected'): object => ({ mcp_servers: [{ name, status }] });
 const turns = Array.from({ length: 8 }, (_, id) => message(`t${id}`));
 
@@ -76,6 +77,15 @@ const STOPPED: [string, AgentResult['outcome'], Run][] = [
   ['allowance low', 'quota_exhausted', { events: limit('allowed_warning') }],
   ['paid credits', 'quota_exhausted', { events: limit('allowed', { isUsingOverage: true }) }],
   ['too many turns', 'limit_reached', { events: turns }],
+  ['paid credits as a word', 'quota_exhausted', { events: limit('allowed', { isUsingOverage: 'true' }) }],
+  ['unknown allowance state', 'quota_exhausted', { events: limit('throttled') }],
+  ['unreadable allowance event', 'quota_exhausted', { events: [{ type: 'rate_limit_event' }] }],
+  [
+    'an error after a success',
+    'failed',
+    { events: [ended('success', false), ended('error_during_execution', true)], result: null },
+  ],
+  ['a success after an error', 'failed', { events: [ended('error_during_execution', true)] }],
 ];
 const FINE: [string, AgentResult['outcome'], Run][] = [
   ['success', 'completed', {}],

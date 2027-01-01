@@ -4,6 +4,7 @@ import type { TestRun } from '@invitedhands/protocol';
 import { z } from 'zod';
 import {
   bareEnvironment,
+  contextVariables,
   DOCKER_VARIABLES,
   findProgram,
   HERE,
@@ -120,7 +121,7 @@ async function findDocker(emptyDir: string): Promise<Omit<Engine, 'session'> | s
   const context = await ask(
     file,
     ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'],
-    withSettings(DOCKER_VARIABLES),
+    contextVariables(withSettings(DOCKER_VARIABLES)),
   );
   const host = context.code === 0 ? context.stdout.toString('utf8').trim() : usualAddress();
   if (!isOnThisComputer(host)) return 'Docker points at another machine, which is not used.';

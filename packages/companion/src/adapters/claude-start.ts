@@ -38,6 +38,8 @@ export const CLAUDE_FIXED_ENV = {
 export const CLAUDE_OWN_ENV = ['CLAUDE_CONFIG_DIR'] as const;
 /** For its temporary files, which would otherwise stay in the shared folder of the system. */
 export const claudeTemp = (folder: string) => ({ CLAUDE_CODE_TMPDIR: folder });
+/** The same folder under the names of the system, for whatever else writes temporary files. */
+export const systemTemp = (folder: string) => ({ TMPDIR: folder, TEMP: folder, TMP: folder });
 
 /** The complete command line after the program name. Published as part of the standard setup. */
 export function claudeArguments(values: {

@@ -21,6 +21,19 @@ function reportIn<T>({ exit, nonce }: Awaited<ReturnType<typeof runGuest>>, sche
   return line === undefined ? null : parseJson(schema, line);
 }
 
+/** Where local services often listen. */
+const SERVICE_PORTS = [22, 80, 443, 2375, 5432, 8080];
+
+/**
+ * What a container that fetches packages must not reach by itself. The first address of its network usually belongs
+ * to this computer, as the program in the container assumes too.
+ */
+export function directTargets(private_targets: readonly string[], proxy: string): string[] {
+  const gateway = new URL(proxy).hostname.replace(/(?<!\d)\d+$/, '1');
+  const hosts = [...new Set([...private_targets, gateway])];
+  return [...hosts.flatMap((host) => SERVICE_PORTS.map((port) => `${host}:${port}`)), '1.1.1.1:443'];
+}
+
 const PROBE_PROJECT = new MemoryTree([['probe.txt', { bytes: Buffer.from('here\n'), executable: false }]]);
 
 /** Measures on this computer whether its containers are as closed as they have to be. Each answer is asked for once. */
@@ -148,7 +161,7 @@ export class Isolation {
         extra: {
           registry,
           proxy: registries.proxy,
-          direct: [...private_targets.flatMap((host) => [`${host}:22`, `${host}:80`]), '1.1.1.1:443'],
+          direct: directTargets(private_targets, registries.proxy),
           through_proxy: [
             ...private_targets.map((host) => `${host}:443`),
             ...['127.0.0.1:443', 'localhost:443', 'example.com:443', `${registry}:80`, `${registry}:22`],

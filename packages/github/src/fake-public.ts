@@ -63,7 +63,19 @@ export function publicGitHub(
     const found = [...repo.pulls.values()].filter(
       (pull) => pull.head_owner === login && pull.head_ref === ref,
     );
-    return [200, found.map((pull) => ({ number: pull.number, head: { ref, user: { login } } }))];
+    const facts = new Map(github.issuesOf(repo).map(({ issue }) => [issue.number, issue]));
+    return [
+      200,
+      found.map((pull) => ({
+        ...{ number: pull.number, title: facts.get(pull.number)?.title ?? '' },
+        body: facts.get(pull.number)?.body ?? null,
+        head: {
+          ...{ ref, sha: pull.head_commit, user: { login } },
+          repo: { full_name: `${login}/${repo.name}` },
+        },
+        base: { ref: pull.base_ref },
+      })),
+    ];
   }
   const one = github.issuesOf(repo).find(({ issue }) => issue.number === Number(number));
   if (part !== 'issues' || !one) return [404, {}];

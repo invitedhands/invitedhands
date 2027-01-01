@@ -336,3 +336,26 @@ test('what this program sends for a whole is what the release gate accepts', asy
   assert.equal(check?.status, 'note');
   assert.match(check.detail, /left out 2 of the changed files: yarn\.lock, docs\/large\.md/);
 });
+
+test('what is not downloaded and is another one now is named like other changes', async (t) => {
+  const repo = laterRepo(
+    t,
+    { ...BEFORE, 'logo.png': 'a\n', 'same.png': 'same\n' },
+    { ...NOW, 'logo.png': 'b\n', 'same.png': 'same\n' },
+  );
+  let prompt = '';
+  const script = (job: AgentJob): object => {
+    prompt = job.prompt;
+    return {};
+  };
+  const part = { goal: 3, since: repo.before, last: { files: OTHERS, more: 0 } };
+  await runReview(t, {
+    ...{ role: 'security', policy: POLICY, part, repo, script },
+    ...{
+      files: { ...NOW, 'logo.png': 'b\n', 'same.png': 'same\n' },
+      to: { ...LAST, 'logo.png': 'b\n', 'same.png': 'same\n' },
+    },
+  });
+  assert.match(prompt, /only for you to know:\nlogo\.png\nsrc\/theirs\.ts$/m);
+  assert.doesNotMatch(prompt, /same\.png/);
+});

@@ -259,18 +259,19 @@ test('a version that sends private files or the name of the person by itself get
     return file;
   };
   // The home of `root` names nobody.
-  const real = homedir().split(/[\\/]/).length > 2 ? ['real'] : [];
+  const real = homedir().split(/[\\/]/).length > 2 ? ['real', 'real-later', 'real-slashes-later'] : [];
   const results = await Promise.all(
-    ['good', 'leaks', 'tools', 'cuts', 'silent', 'names', 'homes', ...real].map((name) =>
+    ['good', 'person-later', 'leaks', 'tools', 'cuts', 'silent', 'names', 'homes', ...real].map((name) =>
       whyUnsafe(make(name, name)),
     ),
   );
-  assert.equal(results[0], null);
-  assert.match(results[1]!, /sent private files to its AI by itself/);
-  assert.match(results[2]!, /tools that we had switched off/);
-  assert.match(results[3]!, /cut a long answer/);
-  assert.match(results[4]!, /did not reach the functions/);
-  for (const result of results.slice(5)) assert.match(result!, /the name or the home folder of the person/);
+  // Our own answer names the made-up person, so later that name says nothing.
+  assert.deepEqual(results.splice(0, 2), [null, null]);
+  assert.match(results[0]!, /sent private files to its AI by itself/);
+  assert.match(results[1]!, /tools that we had switched off/);
+  assert.match(results[2]!, /cut a long answer/);
+  assert.match(results[3]!, /did not reach the functions/);
+  for (const result of results.slice(4)) assert.match(result!, /the name or the home folder of the person/);
 });
 
 test('a version that breaks off in the middle of a request does not end this program', async (t) => {
@@ -320,6 +321,9 @@ for (;;) {
   if (!name || BEHAVIOUR === 'silent') break;
   const { content } = await call('tools/call', { name, arguments: {} });
   messages.push(BEHAVIOUR === 'cuts' ? content[0].text.slice(0, 2000) : content[0].text);
+  if (BEHAVIOUR === 'person-later') messages.push('user: made-up-person');
+  if (BEHAVIOUR === 'real-later') messages.push('home: ' + userInfo().homedir);
+  if (BEHAVIOUR === 'real-slashes-later') messages.push('home: ' + userInfo().homedir.replaceAll('\\\\', '/'));
 }
 say({ type: 'result', subtype: 'success', is_error: false });
 `;
