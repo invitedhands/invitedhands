@@ -13,6 +13,7 @@ Some open-source projects ask the people who use them for a little help. The per
 | --- | --- |
 | "I want to help open source" | `set_up_helping` |
 | "Do a volunteer job now" | `next_session` |
+| "Do a volunteer job for this project" | `next_session` with `repository` |
 | "Help this project, too" | `choose_project` |
 | "Two more volunteer jobs a week", "also run tests" | `change_settings` |
 | "How is my volunteer work going?" | `how_is_it_going` |
