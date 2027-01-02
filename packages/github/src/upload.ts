@@ -22,6 +22,8 @@ export interface UploadOptions {
   git: GitProgram;
   /** False when nobody is there. Then the push never asks, and uses the login of `gh` and no other. */
   ask?: boolean | undefined;
+  /** The folder of the project that the person works in, see `gitEnvironment`. */
+  checkout?: string | undefined;
 }
 
 interface Branch extends UploadOptions {
@@ -58,7 +60,8 @@ export async function prepareUpload(branch: Branch): Promise<Upload> {
 
   const dir = await mkdtemp(join(tmpdir(), 'invitedhands-submit-'));
   const cleanup = (): Promise<void> => rm(dir, { recursive: true, force: true });
-  const run: RunGit = (args, extra = {}) => git(args, { program: branch.git, cwd: dir, ...extra });
+  const run: RunGit = (args, extra = {}) =>
+    git(args, { program: branch.git, cwd: dir, project: branch.checkout, ...extra });
   try {
     const commit = await commitOnTop(run, { project, changeset, message, author, at });
     const there = (): Promise<string | null> => thereAlready(run, { place: to, branch: name, commit });

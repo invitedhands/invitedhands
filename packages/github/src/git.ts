@@ -53,6 +53,8 @@ export interface GitOptions {
   /** Only for the push. */
   access?: Access;
   env?: Record<string, string>;
+  /** The folder of the project that the person works in. Nothing in it is taken for a folder of theirs. */
+  project?: string | undefined;
 }
 
 /** Where the folders of a person lie below their home folder. */
@@ -74,24 +76,52 @@ function accountHome(): string | null {
   }
 }
 
-/** Replaces every folder that the variables name outside of the home folder of the account. */
-function keepToAccount(env: Record<string, string>, account: string, platform: NodeJS.Platform): void {
+/** Paths that the variables name besides the folders above. A usual one lies outside of the home folder. */
+const OTHER_PLACES = ['SSH_AUTH_SOCK', 'XDG_RUNTIME_DIR'] as const;
+
+interface Bounds {
+  /** Null where the account of this computer stands in no list. */
+  account: string | null;
+  /** Null to leave folders outside of the account as they are. */
+  home: string | null;
+  project: string | undefined;
+  /** The folder of the job, which is ours. */
+  cwd: string;
+}
+
+/** Replaces every folder that the variables name outside of the home folder of the account, or in the project. */
+function keepToAccount(
+  env: Record<string, string>,
+  { account, home, project, cwd }: Bounds,
+  platform: NodeJS.Platform,
+): void {
   const rules = platform === 'win32' ? win32 : posix;
-  const outside = (place: string): boolean => {
-    const way = rules.relative(account, place);
-    return (
-      !rules.isAbsolute(place) || way === '..' || way.startsWith(`..${rules.sep}`) || rules.isAbsolute(way)
-    );
+  const within = (folder: string, place: string): boolean => {
+    const way = rules.relative(folder, place);
+    return way !== '..' && !way.startsWith(`..${rules.sep}`) && !rules.isAbsolute(way);
   };
-  for (const [name, below] of Object.entries(PERSONAL_FOLDERS))
-    if (env[name] && outside(env[name])) env[name] = rules.join(account, ...below);
+  // Somebody who works in their home folder, or above it, has no project that could be told apart from it.
+  const apart =
+    project !== undefined && (account === null || !within(project, account)) ? project : undefined;
+  const inProject = (place: string): boolean =>
+    apart !== undefined && (!rules.isAbsolute(place) || within(apart, place));
+  const untrusted = (place: string): boolean =>
+    inProject(place) || (home !== null && (!rules.isAbsolute(place) || !within(home, place)));
+  for (const [name, below] of Object.entries(PERSONAL_FOLDERS)) {
+    if (!env[name] || !untrusted(env[name])) continue;
+    if (account !== null) env[name] = rules.join(account, ...below);
+    // Node would add the real one on Windows if it were missing.
+    else if (platform === 'win32' && name === 'USERPROFILE') env[name] = cwd;
+    else delete env[name];
+  }
   // `gh` then looks in its usual place, below the folders above.
-  if (env.GH_CONFIG_DIR && outside(env.GH_CONFIG_DIR)) delete env.GH_CONFIG_DIR;
+  if (env.GH_CONFIG_DIR && untrusted(env.GH_CONFIG_DIR)) delete env.GH_CONFIG_DIR;
+  for (const name of OTHER_PLACES) if (env[name] && inProject(env[name])) delete env[name];
 }
 
 /** All that Git gets to see. Only the push may know who this person is. */
 export function gitEnvironment(
-  { cwd, path, access }: { cwd: string; path: string; access: Access },
+  { cwd, path, access, project }: { cwd: string; path: string; access: Access; project?: string | undefined },
   from = process.env,
   platform = process.platform,
   account = accountHome(),
@@ -105,16 +135,20 @@ export function gitEnvironment(
   };
   const names = [...SAFE_ENV, ...(access === 'none' ? [] : PERSONAL_ENV)];
   for (const name of names) if (from[name]) env[name] = from[name];
+  const bounds = { account, home: account, project, cwd };
+  // With `gh` alone, only what lies in the project is replaced.
+  if (access === 'gh') keepToAccount(env, { ...bounds, home: null }, platform);
   if (access === 'person') {
-    if (account !== null) keepToAccount(env, account, platform);
+    keepToAccount(env, bounds, platform);
     // On Windows, Node adds these two from our own environment when they are missing, and Git can take its home from them.
     const { HOMEDRIVE = '', HOMEPATH } = from;
-    if (platform === 'win32' && account !== null && HOMEPATH) {
-      const home = { HOME: `${HOMEDRIVE}${HOMEPATH}` };
-      keepToAccount(home, account, platform);
-      const drive = win32.parse(home.HOME).root.replace(/\\$/, '');
+    if (platform === 'win32' && HOMEPATH) {
+      const own: Record<string, string> = { HOME: `${HOMEDRIVE}${HOMEPATH}` };
+      keepToAccount(own, bounds, platform);
+      const home = own.HOME ?? cwd;
+      const drive = win32.parse(home).root.replace(/\\$/, '');
       env.HOMEDRIVE = drive;
-      env.HOMEPATH = home.HOME.slice(drive.length);
+      env.HOMEPATH = home.slice(drive.length);
     }
     return { ...env, GIT_CONFIG_NOSYSTEM: '1' };
   }
@@ -157,9 +191,9 @@ export function asAccount(address: string, login: string): string {
 }
 
 export function git(args: string[], options: GitOptions): Promise<string> {
-  const { cwd, program, access = 'none' } = options;
+  const { cwd, program, access = 'none', project } = options;
   const asks = access === 'person';
-  const env = { ...gitEnvironment({ cwd, path: program.path, access }), ...options.env };
+  const env = { ...gitEnvironment({ cwd, path: program.path, access, project }), ...options.env };
   const guarded = [
     // Our own folder and a name that is never made. Below `/dev/null`, others could leave hooks on Windows.
     ...['-c', `core.hooksPath=${join(cwd, 'no-hooks')}`],

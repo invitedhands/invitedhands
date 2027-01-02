@@ -86,6 +86,8 @@ interface UploadPorts {
   fetch?: typeof fetch;
   /** `prepareOwnBranch` of `@invitedhands/github/own-branch`, with the Git of this computer. */
   prepareBranch: (options: Omit<OwnBranchOptions, 'git'>) => Promise<OwnBranch>;
+  /** The folder of the project that the person works in. */
+  checkout?: string | undefined;
   now: () => number;
   signal: AbortSignal;
   onProgress: (message: string) => void;
@@ -222,7 +224,7 @@ function compareLink({ repository, base, title, body }: OwnUpload, branch: strin
 export async function uploadOwn(
   given: OwnUpload,
   yes: UploadYes,
-  { gh, fetch: open, prepareBranch, now, signal, onProgress }: UploadPorts,
+  { gh, fetch: open, prepareBranch, now, signal, onProgress, checkout }: UploadPorts,
   rehearse_in?: string,
 ): Promise<Uploaded> {
   const stillWanted = (): void => {
@@ -254,6 +256,7 @@ export async function uploadOwn(
       ...{ repository, changeset, candidate_digest, issue, assistant, author, at: yes.at },
       sign_off: sign_off === 'dco',
       ask: github === null,
+      checkout,
       ...(rehearse_in === undefined ? {} : { remote_url: () => rehearse_in }),
     });
     const { branch: name } = branch;

@@ -35,7 +35,7 @@ export interface Confirmation {
   /** The number of the account that wrote the change, when GitHub confirms it. */
   author: number | null;
   /** The name of that account now, and when it finished the change, by its own clock. */
-  writer?: { login: string | null; finished_at: number };
+  writer?: { login: string | null; finished_at: number; account?: number };
   /** The numbers of the accounts that did the checks, as far as GitHub confirms them. */
   checked_by?: number[];
   /** Whether somebody ran the tests, by the signed statements and not by the word of the board. */
@@ -414,6 +414,21 @@ function aboutOwn(reviewers: readonly Reviewer[]): string {
   return ` ${checks.length} of ${reviewers.length} checks were made by the project itself, for ${andList(people)}, so they are no independent reviews.${late}`;
 }
 
+/**
+ * The statement of whoever wrote the change. One that counts goes first, and among those one that GitHub confirms. Where
+ * none counts, as when the writer has left, a proof that is gone says more than no proof.
+ */
+function writerOf(signed: readonly Signed[], counted: readonly Signed[]): Signed | undefined {
+  const written = counted.filter(isImplementer);
+  const others = signed.filter(isImplementer);
+  return (
+    written.find(({ found }) => found.state === 'confirmed') ??
+    written[0] ??
+    others.find(({ found }) => found.state === 'gone') ??
+    others[0]
+  );
+}
+
 /** All that can be said for certain, once the rules allow the change with the people whom GitHub confirms. */
 async function whoDidIt(
   evidence: Evidence,
@@ -427,8 +442,10 @@ async function whoDidIt(
       (one) => one.statement.assigned_role !== 'implementer' && checked.has(asCounted(one).by.owner),
     ),
   );
-  const wrote = signed.find(({ statement }) => statement.assigned_role === 'implementer');
+  const wrote = writerOf(signed, counted);
   const author = wrote?.found.state === 'confirmed' ? wrote : undefined;
+  // The number counts only where the writer signed it, which `lookUp` has compared with the proof.
+  const account = wrote?.found.state === 'unproven' ? undefined : wrote?.statement.item.proof?.account;
   const without = await madeWithoutWords(
     counted.map(({ statement }) => statement),
     evidence.earlier?.said,
@@ -453,6 +470,7 @@ async function whoDidIt(
       writer: {
         login: wrote.found.state === 'confirmed' ? wrote.found.login : null,
         finished_at: wrote.statement.predicate.finished_at,
+        ...(account !== undefined && { account }),
       },
     }),
     checked_by: people.flatMap(({ found, statement }) =>

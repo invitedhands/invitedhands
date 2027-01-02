@@ -172,6 +172,7 @@ export async function sendToCopy(
     changeset: answer.changeset,
     device_id: identity.key.deviceId,
     fork_name: to.copy,
+    checkout: ctx.deps.cwd,
     author: to.author,
     sign_off: to.signed !== null && release.sign_off !== 'none',
     record: await newestLine(ctx),

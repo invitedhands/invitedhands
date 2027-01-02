@@ -79,7 +79,7 @@ export async function prepareOwnBranch(options: OwnBranchOptions): Promise<OwnBr
   const project =
     options.remote_url?.(repository) ?? `https://github.com/${repository.owner}/${repository.name}.git`;
   const upload = await prepareUpload({
-    ...{ changeset, author, at, git: options.git, ask: options.ask },
+    ...{ changeset, author, at, git: options.git, ask: options.ask, checkout: options.checkout },
     ...{ project, to: project, name: branch, account: options.author.name },
     message: ownCommitMessage({ issue, assistant }, options.sign_off ? author : null),
     whyNot: whyNotInProject,

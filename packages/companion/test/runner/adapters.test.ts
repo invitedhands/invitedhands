@@ -114,6 +114,27 @@ test('Claude Code: folders outside of the account are not handed on, also for th
   assert.equal(existsSync(env.TMPDIR!), false);
 });
 
+test('Claude Code: the home folder in two parts is the one of the account', {
+  skip: process.platform !== 'win32',
+}, async (t) => {
+  const names = ['HOMEDRIVE', 'HOMEPATH'] as const;
+  const before = names.map((name) => [name, process.env[name]] as const);
+  t.after(() => {
+    for (const [name, value] of before)
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  });
+  const account = accountHome()!;
+  for (const folder of [join(parse(account).root, 'elsewhere'), join(process.cwd(), 'home')]) {
+    process.env.HOMEDRIVE = parse(folder).root.slice(0, 2);
+    process.env.HOMEPATH = folder.slice(2);
+    const fake = installFake(tempDir(t), 'claude');
+    await createClaudeCodeAdapter({ test_executable: fake.executable }).authStatus();
+    const { env } = fake.calls().find(({ args }) => args[0] === 'auth')!;
+    assert.equal(`${env.HOMEDRIVE}${env.HOMEPATH}`, account, folder);
+  }
+});
+
 test('Claude Code: nobody gets a tool of the program, only our three functions', () => {
   const args = claudeArguments({ max_turns: '1', max_budget_usd: null, functions: '/x/functions.json' });
   const after = (flag: string): string => args[args.indexOf(flag) + 1]!;

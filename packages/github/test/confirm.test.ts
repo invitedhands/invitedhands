@@ -115,6 +115,26 @@ test('a proof that is gone does not count while the maintainer decides, and turn
   assert.deepEqual([author.result, author.author], ['confirmed', null]);
 });
 
+test('a writer statement without proof does not stand in front of the confirmed one', async () => {
+  const eve = await signer('eve');
+  const unproven = {
+    by: eve,
+    role: 'implementer' as const,
+    says: { proof: undefined },
+    signed: { account: undefined, finished_at: 1 },
+  };
+  const made: Made = { seats: [unproven, ...(await team('ann', 'bob'))] };
+  for (const gone_counts of [false, true]) {
+    const { result, problems, author, writer } = await confirm(made, () => {}, { gone_counts });
+    assert.equal(result, 'confirmed', problems.join());
+    assert.deepEqual(
+      [author, writer?.login, writer?.account],
+      [dana.proof.account, 'dana', dana.proof.account],
+    );
+    assert.notEqual(writer?.finished_at, 1);
+  }
+});
+
 test('what GitHub shows has to fit to the account, the key and the board', async () => {
   const other = (await generateKey()).key;
   const right = proofText(ann.key.deviceId, BOARD);

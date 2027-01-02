@@ -88,7 +88,7 @@ export async function sendUp(
       { digest: upload.digest, at, signs },
       {
         ...(deps.gh && upload.login !== null ? { gh: deps.gh } : {}),
-        ...{ fetch: deps.fetch, prepareBranch, now: deps.now, signal },
+        ...{ fetch: deps.fetch, prepareBranch, now: deps.now, signal, checkout: desk.ctx.deps.cwd },
         onProgress: (message) => person.tell(`  ${safe(message, 200)}`),
       },
       ...(deps.rehearsal ? [deps.rehearsal.upload_to] : []),

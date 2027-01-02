@@ -38,6 +38,7 @@ import {
   RECIPE,
   reported,
   rulesFile,
+  signer,
   taskFor,
   team,
 } from './signed-evidence.ts';
@@ -105,6 +106,8 @@ async function evidence(key = board, freshness: Evidence['freshness'] = []): Pro
 interface World {
   body: string;
   author: string;
+  /** Left out: GitHub's number of that account does not matter. */
+  author_id?: number;
   target: string;
   commits: number;
   /** Of each commit. Left out: what our own program writes for this evidence. */
@@ -208,7 +211,7 @@ async function check(change: (world: World) => void = () => {}): Promise<PullChe
       }
       return json({
         body: world.body,
-        user: { login: world.author },
+        user: { login: world.author, ...(world.author_id !== undefined && { id: world.author_id }) },
         base: { ref: world.target, sha: base, repo: { default_branch: 'main' } },
         head: { sha: head },
       });
@@ -494,6 +497,23 @@ test('whoever waits for a check is told why it cannot be done', async () => {
     });
     assert.deepEqual([nonsense.status, nonsense.problems], ['no_code', []]);
   }
+});
+
+test('a writer under a new name is recognised behind a writer statement without proof', async () => {
+  const eve = await signer('eve');
+  const unproven = {
+    by: eve,
+    role: 'implementer' as const,
+    says: { proof: undefined },
+    signed: { account: undefined },
+  };
+  const seats = await team('ann', 'bob');
+  const bundle = await bundleOf({ seats: [unproven, ...seats], task, changeset });
+  const whole = await certified(board, bundle);
+  const result = await check((world) => {
+    Object.assign(world, { evidence: whole, author: 'dana-new', author_id: seats[0]!.by.proof.account });
+  });
+  assert.equal(result.status, 'genuine', result.problems.join());
 });
 
 test('the first sentence says when the owner did a review and the final check', async () => {

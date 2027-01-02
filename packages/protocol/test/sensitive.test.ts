@@ -83,6 +83,25 @@ test('look-alike letters, separators and entities hide nothing', () => {
     assert.ok(!looksSensitive(text), JSON.stringify(text));
 });
 
+test('a minus sign, and a named dash or soft hyphen, hide nothing', () => {
+  for (const text of [
+    'CVE\u22122026\u22121234',
+    'CVE&minus;2026&minus;1234',
+    'CVE&#x2212;2026&#x2212;1234',
+    'CVE&hyphen;2026&dash;1234',
+    'CVE&ndash;2026&mdash;1234',
+    'secu&shy;rity hole',
+    'security&nbsp;hole',
+    'security&emsp;hole',
+    'security&Tab;hole',
+    'security&NewLine;hole',
+    '`secu&shy;rity hole`',
+  ])
+    assert.ok(looksSensitive(text), JSON.stringify(text));
+  for (const text of ['5 &minus; 3 is 2', 'A well&hyphen;known&shy; word', 'x \u2212 y'])
+    assert.ok(!looksSensitive(text), JSON.stringify(text));
+});
+
 test('numbered entities, markup and Greek letters hide nothing', () => {
   for (const text of [
     'a vulner&#97;bility',

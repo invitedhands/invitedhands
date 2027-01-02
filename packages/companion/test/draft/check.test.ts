@@ -651,6 +651,12 @@ test('a password or a key that is written into a line is never repeated, and a p
     '"refresh_token": "q7Wm2kPz9xLd"',
     'access_token=8fj2kd0s9a',
     'Cookie: "session=8fj2kd0s9a; theme=dark"',
+    'password=abcdefghijkl',
+    'DB_PASSWORD=correcthorsebattery',
+    'api_key=abcdefghijkl',
+    'SECRET_KEY=abcdefghijkl',
+    'password: correcthorsebattery',
+    'password: correcthorsebattery # the database',
   ];
   const harmless = [
     // biome-ignore lint/suspicious/noTemplateCurlyInString: a placeholder as it stands in a file
@@ -664,6 +670,8 @@ test('a password or a key that is written into a line is never repeated, and a p
     'secret = crypto.randomBytes(32)',
     'Password: something that nobody else knows.',
     'The secret: configuration comes first.',
+    'Password: required.',
+    'password=changeme',
     'API_KEY="your-api-key-here"',
     'Authorization: "Bearer <token>"',
     'Authorization: "token $GITHUB_TOKEN"',
