@@ -729,3 +729,34 @@ test('a slash at the end of an address does not switch the public record off', a
     await assert.rejects(asks.isInRecord({ number: 1, digest: RECIPE }), /public record/);
   }
 });
+
+test('without the proof of the writer, the number that they signed has to be the one of who opened it', async () => {
+  const opened = (user: unknown) =>
+    check((world) => {
+      world.github.delete(gistPath(dana));
+      Object.assign(world, { merged: true, user });
+    });
+  const own = await opened({ login: 'dana', id: dana.proof.account });
+  assert.equal(own.status, 'genuine', own.problems.join());
+  const taken = await opened({ login: 'dana', id: 999 });
+  assert.deepEqual(
+    [taken.status, taken.problems],
+    ['altered', ['opened by another account with the name dana than the one that wrote it']],
+  );
+  const unnumbered = await opened({ login: 'dana' });
+  assert.deepEqual(
+    [unnumbered.status, unnumbered.problems],
+    ['unconfirmed', ['GitHub does not show who opened it']],
+  );
+  assert.equal((await opened(null)).status, 'altered');
+});
+
+test('when GitHub fails after a signed report was read, the answer is that nothing is known', async () => {
+  for (const part of ['/compare/', '/git/trees/', '/gists/', `/contents/${POLICY_PATH}`]) {
+    const { status, problems } = await askReport((world) => {
+      world.instead = (path) => (path.includes(part) ? json({}, 500) : null);
+    });
+    assert.equal(status, 'unknown', part);
+    assert.match(problems.join(), /whether somebody checked it is not known/, part);
+  }
+});

@@ -1,5 +1,6 @@
 import type { ApprovalFacts } from '@invitedhands/github';
 import {
+  BARE_FILE_NAMES,
   type Changeset,
   DEFAULT_PLAN_LABEL,
   endsInReport,
@@ -10,7 +11,6 @@ import {
   objection,
   oneLine,
   type Policy,
-  PROTECTED_BARE_NAMES,
   type Predicate,
   type ReviewRole,
   shorten,
@@ -49,11 +49,18 @@ const NOT_A_NOTE = `names a flaw in a file that this change does not touch. Its 
 const NO_FILE = `names a flaw without a file. It could be in code that is merged already, and ${PUBLIC} name the file of this change that it is in`;
 
 /** What looks like a file in a text by an assistant. "e.g." does, too, and then a sentence is only seen by fewer people. */
-const BARE_NAMES: ReadonlySet<string> = new Set(PROTECTED_BARE_NAMES);
+const BARE_NAMES: ReadonlySet<string> = new Set(BARE_FILE_NAMES);
+const withoutPlace = (word: string): string => word.replace(/(:\d+(-\d+)?)*[.:!?]*$/, '');
+/** Markdown for emphasis stands around a name and is no part of it. */
+const withoutStars = (word: string): string =>
+  withoutPlace(withoutPlace(word).replace(/^[*~]+|(?<![*~])[*~]+$/g, ''));
+/** Underscores can be a part of a name, so they are only left out where the rest is a name that we know. */
+const bareName = (word: string): string => withoutPlace(word.replace(/^_+|(?<!_)_+$/g, ''));
 const filesIn = (text: string): string[] =>
   text
     .split(/[\s,;()"'`]+/)
-    .map((word) => word.replace(/(:\d+(-\d+)?)*[.:!?]*$/, ''))
+    .map(withoutStars)
+    .map((word) => (BARE_NAMES.has(bareName(word)) ? bareName(word) : word))
     .filter((word) => /[/\\]|\.\w/.test(word) || BARE_NAMES.has(word));
 
 /**

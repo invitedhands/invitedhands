@@ -9,6 +9,7 @@ import {
   ResultListSchema,
   type Role,
 } from '@invitedhands/protocol';
+import { givesAway } from '../src/merged.ts';
 import { type Answer, HOUR, MINUTE, policyText, REPO, START, testRun, World } from './world.ts';
 
 /** The public list of everything that waits for one maintainer. */
@@ -446,4 +447,34 @@ test('strangers together cause a limited number of requests to GitHub', async ()
   for (const name of refs) answers.push(await w.send(null, 'GET', `/v1/repos/acme/${name}/results`));
   assert.ok(answers.every((answer) => answer.status === 200));
   assert.equal(w.github.calls - calls, 60);
+});
+
+/** Which files the words of an approval name, next to what the same reviewer told only the maintainer. */
+
+const toldAbout = (path: string): Finding => ({
+  ...{ severity: 'low', category: 'other', path, line: null },
+  summary: 'x',
+});
+const saying = (summary: string) =>
+  ({ role: 'correctness', verdict: 'pass', findings: [], summary }) as unknown as Predicate;
+
+test('a file without an ending is found in plain words and in Markdown for emphasis', () => {
+  for (const [path, words] of [
+    ['Makefile', 'See Makefile.'],
+    ['Makefile', 'See **Makefile**.'],
+    ['Dockerfile', 'See _Dockerfile_:3.'],
+    ['LICENSE', 'See ~~LICENSE~~, too.'],
+    ['ci/CODEOWNERS', 'See *CODEOWNERS*.'],
+    ['src/auth.js', 'See **src/auth.js:12**.'],
+  ] as const)
+    assert.notEqual(givesAway(saying(words), [toldAbout(path)]), null, words);
+});
+
+test('ordinary words are no file names', () => {
+  for (const words of ['You should configure the timeout.', 'The license is fine.', 'See **this** too.'])
+    assert.equal(
+      givesAway(saying(words), [toldAbout('configure'), toldAbout('LICENSE'), toldAbout('this')]),
+      null,
+      words,
+    );
 });

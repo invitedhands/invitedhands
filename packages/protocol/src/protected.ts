@@ -120,6 +120,12 @@ const PROTECTED_FOLDERS = [
   'fabfile',
 ];
 
+/**
+ * Protected like the files above. The prompts of the published standard setup name that list, so these join it with the
+ * next version of the setup.
+ */
+export const PROTECTED_BESIDE_PROMPTS: readonly string[] = ['**/SConscript', '**/Taskfile'];
+
 export const PLATFORM_PROTECTED_FOLDERS: readonly string[] = PROTECTED_FOLDERS.map((name) => `**/${name}/**`);
 /** Paths no candidate may touch, whatever the repository policy says. */
 export const PLATFORM_PROTECTED_PATHS: readonly string[] = [

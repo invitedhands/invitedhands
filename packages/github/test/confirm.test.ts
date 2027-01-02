@@ -380,3 +380,55 @@ test('one account does not count twice because one of its proofs is gone', async
   });
   assert.notEqual(result, 'confirmed');
 });
+
+test('after a merge one reviewer who left still counts, and several of them do not', async () => {
+  const task = await taskFor({}, 'quality: {trusted_reviewers: [cem]}\n');
+  const cem = await signer('cem');
+  const last = [...(await team('ann', 'bob')), { by: cem, role: 'final' as const }];
+  const without =
+    (...gone: Parameters<typeof gistPath>[0][]) =>
+    (github: Pages): void => {
+      for (const one of gone) github.delete(gistPath(one));
+    };
+  const one = await confirm({ task, seats: last }, without(bob), { gone_counts: true });
+  assert.equal(one.result, 'confirmed', one.problems.join());
+  const two = await confirm({ task, seats: last }, without(ann, bob), { gone_counts: true });
+  assert.deepEqual(
+    [two.result, two.problems],
+    [
+      'unconfirmed',
+      [
+        'the proof of `ann` is not at GitHub, or not any more',
+        'the proof of `bob` is not at GitHub, or not any more',
+      ],
+    ],
+  );
+  // Where the others are enough, those who left change nothing.
+  const many = [...(await team('ann', 'bob', 'many-0', 'many-1'))];
+  for (const name of ['many-0', 'many-1']) await signer(name);
+  const enough = await confirm({ seats: many }, without(await signer('many-0'), await signer('many-1')), {
+    gone_counts: true,
+  });
+  assert.equal(enough.result, 'confirmed', enough.problems.join());
+});
+
+test('a review that does not count does not stand for the confirmed reviewer either', async () => {
+  const carol = await signer('carol');
+  const second = { ...carol, proof: { ...carol.proof, account: dana.proof.account } };
+  const made = await seats({}, {}, { by: second });
+  const { result } = await confirm(
+    made,
+    (github) => {
+      github.delete(gistPath(dana));
+      github.delete(gistPath(ann));
+      github.set(userPath(second), {
+        id: dana.proof.account,
+        login: 'dana',
+        created_at: '2015-03-01T00:00:00Z',
+      });
+      github.set(gistPath(second), { ...gistPage(second), owner: { login: 'dana', id: dana.proof.account } });
+    },
+    { gone_counts: true },
+  );
+  assert.equal(result, 'unconfirmed');
+});

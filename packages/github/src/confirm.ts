@@ -4,6 +4,7 @@ import {
   type Evidence,
   isNewerAttestation,
   madeWithoutWords,
+  OwnerSchema,
   objection,
   reviewedAndLast,
 } from '@invitedhands/protocol';
@@ -311,12 +312,18 @@ export async function confirmSigners(
   if (wrong.length > 0) return { result: 'misfit', problems: wrong, ...NOTHING };
   if (evidence.gate.decision !== 'qualified') return aboutObjections(signed);
 
+  // An account that never existed looks like one that left. So one of them at most stands in for a reviewer, and with
+  // more of them none does.
+  const left = new Set(
+    signed.filter((one) => one.found.state === 'gone' && isReview(one)).map((one) => asCounted(one).by.owner),
+  );
   const counts = (one: Signed): boolean =>
-    (one.found.state === 'confirmed' || (gone_counts && one.found.state === 'gone')) &&
+    (one.found.state === 'confirmed' ||
+      (gone_counts && one.found.state === 'gone' && !(left.size > 1 && left.has(asCounted(one).by.owner)))) &&
     !countsTwice(one, signed);
   const counted = signed.filter(counts);
   // A merged change keeps its result when somebody leaves, but not when GitHub confirms nobody at all, or no reviewer.
-  const confirmed = signed.filter(({ found }) => found.state === 'confirmed');
+  const confirmed = counted.filter(({ found }) => found.state === 'confirmed');
   if (confirmed.length === 0 || (gone_counts && signed.some(isReview) && !confirmed.some(isReview)))
     return { result: 'unconfirmed', problems: reasons(signed), ...NOTHING };
   // Only the board knows which setups it approved, and a wrong one is no invented person.
@@ -325,10 +332,11 @@ export async function confirmSigners(
     // A proof that is gone takes away the name that a rule may ask for.
     return notQualified(gate, reasons(signed.filter((one) => !counts(one) || one.found.state === 'gone')));
   const reviewers = asTheBoardSays(evidence, gate.reviewers, counted);
-  const checks = reviewers.filter(({ own }) => own);
+  const signers = underSignedNames(reviewers, counted);
+  const checks = signers.filter(({ own }) => own);
   const unclear = await ownProblems(
     evidence,
-    { checks, reviewers, late: checks.some(isLate) },
+    { checks, reviewers: signers, late: checks.some(isLate) },
     until,
     ask,
     pull,
@@ -355,7 +363,25 @@ function asTheBoardSays(
       )
       .map((one) => asCounted(one).by.owner),
   );
-  return reviewers.map((one) => (theirs.has(one.owner) ? { ...one, own: true as const } : one));
+  // The last check is made for the project by whom it named, see `isChosen`.
+  return reviewers.map((one) =>
+    one.role !== 'final' && theirs.has(one.owner) ? { ...one, own: true as const } : one,
+  );
+}
+
+/**
+ * For the rules that go by name, an account without its proof has the name under which it signed. The stand-in would
+ * match none of them, neither the project's own people nor whoever asked for the work.
+ */
+function underSignedNames(reviewers: Gate['reviewers'], counted: readonly Signed[]): Gate['reviewers'] {
+  const names = new Map(
+    counted.flatMap((one) =>
+      one.found.state === 'gone' && OwnerSchema.safeParse(one.statement.item.owner).success
+        ? [[asCounted(one).by.owner, one.statement.item.owner.toLowerCase()] as const]
+        : [],
+    ),
+  );
+  return reviewers.map((one) => ({ ...one, owner: names.get(one.owner) ?? one.owner }));
 }
 
 /** Somebody objected. It says who only when GitHub confirms every one of them. */
