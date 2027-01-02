@@ -127,6 +127,8 @@ async function behindTheGap(
 }
 /** No record is as old as this. */
 const BEFORE_THE_FIRST = '2025-01-01';
+const FIRST_YEAR = Number(BEFORE_THE_FIRST.slice(0, 4));
+const DAY_MS = 86_400_000;
 
 /** The noticeboard sends at most 100 lines at once. This is enough for more than ten years. */
 const MOST_ASKED = 50;
@@ -189,10 +191,13 @@ async function fromFirst(
 ): Promise<Found> {
   const { lines: sure, behind: mine } = asked;
   const here = [...own, ...sure, ...mine];
+  // Every year, also one of which nothing is here yet: a new copy has no line of an earlier year.
   const files = new Set(here.map(({ line }) => recordFile(line.day)));
-  files.add(recordFile(recordDay(world.now)));
+  const from = Math.min(FIRST_YEAR, ...here.map(({ line }) => Number(line.day.slice(0, 4))));
+  const to = Number(recordDay(world.now + DAY_MS).slice(0, 4));
+  for (let year = from; year <= to; year++) files.add(recordFile(`${year}-01-01`));
   const theirs: unknown[] = [];
-  for (const file of files) {
+  for (const file of [...files].sort()) {
     const url = `https://raw.githubusercontent.com/${first}/HEAD/${file}`;
     const text = await textAt(url, MOST_BYTES_A_YEAR, world);
     if (text === null) return { lines: sure, behind: mine, silent: true };

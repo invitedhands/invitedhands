@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { follow, type KeptLine, nextLine, signLine } from '../../protocol/src/record.ts';
-import { add } from '../src/files.ts';
+import { add, Damaged, readOwn } from '../src/files.ts';
 import {
   type Around,
   BOARD,
@@ -451,4 +459,69 @@ test('after a new key, what came in the place of old lines is told also behind a
     const { text } = found.problems.find(({ title }) => title === replaced)!;
     assert.ok(text.includes(real[5]!.envelope.payload) && text.includes(right[5]!.envelope.payload));
   }
+});
+
+test('a new copy in a later year reads every earlier year of the first repository', async () => {
+  const first = filesOf(real);
+  const now = Date.parse('2027-01-02T02:00:00Z');
+  for (const board of [sent([]), (): Error => new Error('no connection')]) {
+    const folder = folderOf(keys, {});
+    const found = await run(folder, COPY, { board, first }, now);
+    assert.deepEqual(numbers(found.added), numbers(real));
+    assert.deepEqual(
+      found.problems.map(({ title }) => title),
+      ['The record has stopped after line 8'],
+    );
+    assert.deepEqual(readFiles(folder), first);
+    for (const year of [2025, 2026, 2027])
+      assert.ok(
+        found.asked.some((url) => url.endsWith(`/${year}.jsonl`)),
+        `${year}`,
+      );
+  }
+});
+
+test('a new copy gets the lines of an earlier year when the noticeboard has only later ones', async () => {
+  // The first two lines are of 2025.
+  const long = await recordOf(key, 4);
+  const first = filesOf(long);
+  for (const board of [sent([]), () => Response.json({ lines: sent(long.slice(1)) })]) {
+    const folder = folderOf(keys, {});
+    const found = await run(folder, COPY, { board, first }, morningAfter(long.at(-1)!));
+    assert.deepEqual(numbers(found.added), numbers(long));
+    assert.deepEqual(readFiles(folder), first);
+    assert.ok(found.asked.some((url) => url.endsWith('/2025.jsonl')));
+  }
+});
+
+/** Windows lets only some people make a link. */
+function linked(target: string, link: string): boolean {
+  try {
+    symlinkSync(target, link);
+    return true;
+  } catch (error) {
+    if (process.platform !== 'win32') throw error;
+    return false;
+  }
+}
+
+test('a file of a year that is a link is neither read nor written to', async (t) => {
+  const folder = folderOf(keys, filesOf(real.slice(0, 7)));
+  const file = path.join(folder, '2026.jsonl');
+  const target = path.join(folder, 'elsewhere.txt');
+  renameSync(file, target);
+  if (!linked(target, file)) return t.skip('no link can be made here');
+  const before = readFileSync(target, 'utf8');
+  await assert.rejects(readOwn(folder, keys), Damaged);
+  assert.throws(() => add(folder, [real[7]!]), Damaged);
+  const found = await run(folder, FIRST, { board: sent(real) }, NOW);
+  assert.equal(found.problem!.title, '2026.jsonl cannot be read any more');
+  assert.equal(readFileSync(target, 'utf8'), before);
+  // Also one that leads nowhere yet makes no file.
+  const nowhere = path.join(folder, 'not-there.txt');
+  symlinkSync(nowhere, path.join(folder, '2025.jsonl.new'));
+  renameSync(path.join(folder, '2025.jsonl.new'), path.join(folder, '2025.jsonl'));
+  const [first] = await recordOf(key, 1);
+  assert.throws(() => add(folder, [first!]), /2025\.jsonl cannot be read any more/);
+  assert.ok(!existsSync(nowhere));
 });

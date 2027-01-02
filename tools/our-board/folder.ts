@@ -48,7 +48,9 @@ export async function makeFolder(
   data_in: PlaceForData,
 ): Promise<BoardFile> {
   const inside = path.relative(realPath(root), realPath(folder));
-  if (!inside.startsWith('..') && !path.isAbsolute(inside))
+  // A folder inside of the project may have a name that begins with two dots.
+  const outside = inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside);
+  if (!outside)
     throw new Problem(
       `${folder} is in the project, and the project is public. A key goes into this folder, so name one outside, such as ../my-board.`,
     );

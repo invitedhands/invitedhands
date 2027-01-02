@@ -15,6 +15,10 @@ export interface Talk {
 
 export class Stopped extends Error {}
 
+/** For error texts, which can hold anything. Line breaks stay, and other signs that steer or hide text become `?`. */
+export const plain = (text: string): string =>
+  text.replace(/(?!\n)[\p{Cc}\u2028\u2029\p{Default_Ignorable_Code_Point}]/gu, '?');
+
 /** Gets what is typed while a question is open. */
 let answer: ((text: string) => void) | null = null;
 const STOP = '\u0003';

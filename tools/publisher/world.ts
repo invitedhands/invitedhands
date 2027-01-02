@@ -31,7 +31,7 @@ import { fetchList } from '../../packages/companion/src/program/update.ts';
 import { fromBoard } from './board.ts';
 import type { LockedKey } from './keys.ts';
 import type { Drive } from './places.ts';
-import type { Talk } from './talk.ts';
+import { plain, type Talk } from './talk.ts';
 
 /** What the commands share. */
 
@@ -75,7 +75,7 @@ export function orProblem<T>(make: () => T): T {
     return make();
   } catch (error) {
     throw new Problem(
-      `The source at GitHub cannot be used: ${(error as Error).message}. Nothing was signed.`,
+      `The source at GitHub cannot be used: ${plain((error as Error).message)}. Nothing was signed.`,
     );
   }
 }

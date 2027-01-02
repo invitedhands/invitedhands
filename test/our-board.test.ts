@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, globSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
@@ -11,9 +11,9 @@ import { startBoard } from '../packages/board/src/node.ts';
 import { requestFrom } from '../packages/board/src/operate.ts';
 import { NO_MODES, newFolder } from '../packages/companion/test/system.ts';
 import type { Files } from '../tools/our-board/cloudflare.ts';
-import { addressFrom } from '../tools/our-board/folder.ts';
+import { addressFrom, makeFolder } from '../tools/our-board/folder.ts';
 import { ourBoard, type World } from '../tools/our-board/main.ts';
-import { type Version, versionOf } from '../tools/our-board/version.ts';
+import { type Version, versionOf, whatGoesUp } from '../tools/our-board/version.ts';
 
 /** The real board, and a made-up Cloudflare that starts it on this computer. Nothing is put on the internet. */
 
@@ -364,7 +364,8 @@ test('a real board is a version that Git has, and one for trying may be anything
     }
 });
 
-test('a file with a new name is one file that is different, and not two', (t) => {
+/** A repository that is thrown away, and Git in it. */
+function repository(t: TestContext) {
   const folder = newFolder('our-board-', (remove) => t.after(remove));
   const git = (...words: string[]): string =>
     execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', ...words], {
@@ -373,6 +374,42 @@ test('a file with a new name is one file that is different, and not two', (t) =>
       env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
     });
   git('init', '--quiet');
+  return { folder, git };
+}
+
+test('a file that Git ignores counts where it would go up, and not elsewhere', (t) => {
+  const { folder, git } = repository(t);
+  mkdirSync(path.join(folder, 'packages/web'), { recursive: true });
+  writeFileSync(path.join(folder, '.gitignore'), 'node_modules/\n*.log\n');
+  git('add', '.');
+  git('commit', '--quiet', '--message', 'Begin');
+  mkdirSync(path.join(folder, 'node_modules/library'), { recursive: true });
+  writeFileSync(path.join(folder, 'node_modules/library/index.js'), '');
+  writeFileSync(path.join(folder, 'notes.log'), '');
+  assert.deepEqual(versionOf(folder).changed, []);
+  assert.match(whatGoesUp(versionOf(folder), true), /^This is the version /);
+
+  writeFileSync(path.join(folder, 'packages/web/debug.log'), '');
+  assert.deepEqual(versionOf(folder).changed, ['packages/web/debug.log']);
+  assert.throws(() => whatGoesUp(versionOf(folder), true), /packages\/web\/debug\.log/);
+});
+
+test('the name of a changed file cannot give orders to the terminal', (t) => {
+  const { folder, git } = repository(t);
+  writeFileSync(path.join(folder, 'first.txt'), '');
+  git('add', '.');
+  git('commit', '--quiet', '--message', 'Begin');
+  // Windows takes no ESC in a name, and does take a sign that turns the direction of text.
+  const name = process.platform === 'win32' ? 'a\u202eb' : 'a\u001b[2J\u202eb';
+  writeFileSync(path.join(folder, name), '');
+  assert.throws(
+    () => whatGoesUp(versionOf(folder), true),
+    ({ message }: Error) => message.includes('a?b') && !/[\u001b\u202e]/.test(message),
+  );
+});
+
+test('a file with a new name is one file that is different, and not two', (t) => {
+  const { folder, git } = repository(t);
   writeFileSync(path.join(folder, 'before.txt'), 'the same text\n');
   git('add', '.');
   git('commit', '--quiet', '--message', 'Begin');
@@ -389,6 +426,38 @@ test('no folder with a key inside of the project', async (t) => {
     );
   assert.match(text(), /is in the project, and the project is public/);
   assert.ok(!existsSync(path.join(ROOT, 'board')));
+});
+
+test('a folder inside of the project is refused also when its name begins with two dots', async (t) => {
+  const parent = newFolder('our-board-', (remove) => t.after(remove));
+  const root = path.join(parent, 'project');
+  mkdirSync(root);
+  const make = (folder: string) => makeFolder(root, folder, 'a.workers.dev', false, 'eu');
+  await assert.rejects(make(path.join(root, '..board')), /is in the project/);
+  assert.deepEqual(readdirSync(root), []);
+  await make(path.join(parent, 'board'));
+  assert.ok(existsSync(path.join(parent, 'board', 'operator.key.json')));
+});
+
+test('what a board answers cannot give orders to the terminal', async (t) => {
+  const { run, world, text } = setting(t);
+  await run('new', ['somebody.workers.dev']);
+  assert.equal(await run('up'), 0, text());
+  const board = world.fetch;
+  const odd = '\u001b[2J\u202e';
+  world.fetch = async (input, init) => {
+    const answer = await board(input, init);
+    if (!String(input).endsWith('/v1/admin')) return answer;
+    const body = (await answer.json()) as { metrics: Record<string, unknown> };
+    return Response.json({ ...body, data_in: odd, metrics: { ...body.metrics, accounts: odd } });
+  };
+  assert.equal(await run('look'), 0, text());
+  assert.doesNotMatch(text(), /[\u001b\u202e]/);
+  assert.equal(await run('ask', ['metrics']), 0, text());
+  assert.doesNotMatch(text(), /\u202e/);
+  world.fetch = async () => new Response(`no ${odd}`, { status: 500 });
+  assert.equal(await run('look'), 1);
+  assert.doesNotMatch(text(), /[\u001b\u202e]/);
 });
 
 test('a folder is made once, and a failed try leaves it as it was', async (t) => {
