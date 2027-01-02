@@ -79,6 +79,11 @@ async function choiceLines(ctx: Context, config: Config): Promise<string[]> {
           `Runs tests on this computer: ${runsTests(config) ? 'yes, in an isolated container' : 'no, nothing of a project is run here'}`,
         ]
       : []),
+    ...(config.read_in_chat
+      ? [
+          `Finished changes are shown in the chat of your assistant. To turn that off: ${bin} read-in-chat off`,
+        ]
+      : []),
     ...(config.keep_images
       ? [
           `Kept for tests: ${kept ?? 'unknown, because the container program does not answer'}. To change that: ${bin} setup`,

@@ -3,7 +3,8 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { Context, type Deps } from '../../src/context.ts';
-import { openToRead } from '../../src/flow/to-read.ts';
+import { filesToRead, openToRead } from '../../src/flow/to-read.ts';
+import { OwnDesk } from '../../src/maintainer/own-desk.ts';
 import { MODERN } from '../../src/mcp/server.ts';
 import { NO_MODES } from '../system.ts';
 import {
@@ -203,7 +204,7 @@ test('the file to read is named in one row, also when the home folder has a long
   const { said, forget } = await openToRead(new Context(deps), 'A long text.');
   const row = said.split('\n')[1]!;
   if (process.platform !== 'win32') assert.ok(row.startsWith('~/') && row.length <= 74, row);
-  assert.equal(readFileSync(row.replace(/^~/, home), 'utf8'), 'A long text.\n');
+  assert.match(readFileSync(row.replace(/^~/, home), 'utf8'), /<p>A long text\.<\/p>/);
   forget();
   assert.ok(!existsSync(row.replace(/^~/, home)));
 });
@@ -229,7 +230,10 @@ test('a result is sent only after a second yes, and can be read in full first', 
     opened.map((one) => [one.file, one.mode]),
     [[file, 0]],
   );
-  assert.match(opened[0]!.text, /"statement"[\s\S]*"verdict": "pass"[\s\S]*"finished_at"/);
+  assert.match(
+    opened[0]!.text,
+    /&quot;statement&quot;[\s\S]*&quot;verdict&quot;: &quot;pass&quot;[\s\S]*&quot;finished_at&quot;/,
+  );
   assert.ok(!existsSync(file), 'it is gone after the answer');
   await program.close();
   assert.ok(!existsSync(file!), 'gone together with the program');
@@ -605,4 +609,52 @@ test('next_session looks in the project that the person names', async (t) => {
     String(content(reply).error),
     /do not type it for them: invitedhands work --project acme\/widgets$/,
   );
+});
+
+test('the page to read runs no script, escapes everything and marks the lines of a diff', async (t) => {
+  const { person } = await reviewWaiting(t);
+  const text = [
+    'Your AI wrote a change. <script>alert(1)</script> & "more"',
+    '',
+    'The change:',
+    '    --- a/sum.js',
+    '    +++ b/sum.js',
+    '    @@ -1,1 +1,1 @@',
+    '    - return a - b; // </pre><img src=x onerror=alert(1)>',
+    '    + return a + b;',
+    '    +',
+    '',
+    '  | - a list of a stranger, not a diff line',
+  ].join('\n');
+  const ctx = new Context(person.deps());
+  const { forget } = await openToRead(ctx, text);
+  const [file, ...more] = filesToRead(ctx.paths);
+  assert.deepEqual(more, []);
+  assert.match(path.basename(file!), /^read-[0-9a-f]{6}\.html$/);
+  if (!NO_MODES) assert.equal(statSync(file!).mode & 0o077, 0);
+  const page = readFileSync(file!, 'utf8');
+  assert.match(page, /content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'"/);
+  assert.doesNotMatch(page, /<script|<img|<\/pre><img|javascript:|https?:\/\//i);
+  assert.match(page, /&lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; &quot;more&quot;/);
+  assert.match(page, /<span class="file">--- a\/sum\.js<\/span>/);
+  assert.match(page, /<span class="hunk">@@ -1,1 \+1,1 @@<\/span>/);
+  assert.match(page, /<span class="del">- return a - b; \/\/ &lt;\/pre&gt;/);
+  assert.match(page, /<span class="add">\+ return a \+ b;<\/span><span class="add">\+<\/span>/);
+  assert.match(page, /<blockquote>- a list of a stranger, not a diff line<\/blockquote>/);
+  forget();
+  assert.deepEqual(filesToRead(ctx.paths), []);
+});
+
+test('the end of something is closed with a word that cannot be taken for closing a pull request', async (t) => {
+  const { person } = await reviewWaiting(t);
+  const seen: string[] = [];
+  const asked = {
+    choose: async ({ choices }: { choices: { value: string; label: string }[] }) => {
+      seen.push(...choices.map(({ label }) => label));
+      return choices[0]!.value;
+    },
+  };
+  const desk = new OwnDesk(new Context(person.deps()), { owner: 'octo', name: 'demo' });
+  assert.equal(await desk.tell(asked as never, 'The pull request is open.'), true);
+  assert.deepEqual(seen, ['OK, done']);
 });

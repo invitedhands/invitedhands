@@ -14,10 +14,10 @@ import {
   HERE,
   neutralFolder,
   onlyInstalled,
-  partOfWindows,
   pick,
   searchFolders,
   statePaths,
+  textCommand,
   trustedHome,
   WINDOWS_VARIABLES,
 } from './platform/index.ts';
@@ -74,14 +74,6 @@ function leadOnFile(url: string, home: string, cwd: string): string {
   );
   setTimeout(() => removePrivate(paths.leadOn), LEAD_ON_MS).unref();
   return paths.leadOn;
-}
-
-/** Without a screen, Linux could start an editor inside somebody's terminal. Never tried on macOS and Windows. */
-function textCommand(file: string): [string, string[]] | null {
-  if (process.platform === 'darwin') return ['/usr/bin/open', ['-t', file]];
-  if (process.platform === 'win32') return [partOfWindows('notepad.exe', HERE), [file]];
-  const opener = process.env.DISPLAY || process.env.WAYLAND_DISPLAY ? findProgram('xdg-open') : null;
-  return opener ? [opener, [file]] : null;
 }
 
 function openWith(command: [string, string[]] | null): Promise<boolean> {

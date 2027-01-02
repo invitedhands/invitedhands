@@ -54,7 +54,7 @@ test('on the page: one question before the start, the whole change, and one yes 
   assert.equal(sent.length, 0);
   await browser.press('I have read it. Upload it');
   assert.match(browser.text, /The pull request is open: https:\/\/github\.com\/octo\/demo\/pull\/77/);
-  await browser.press('Close this');
+  await browser.press('OK, done');
   assert.match(browser.text, /Issue 12: is at GitHub/);
   assert.deepEqual([sent.length, jobs()[0]!.uploaded?.number], [1, 77]);
 });
@@ -104,7 +104,7 @@ test('an old window cannot act on a project that is not shown any more', async (
   const { browser, person, jobs } = await desk(t, { script: () => ({ outcome: 'quota_exhausted' }) });
   await browser.press(BEGIN, { repository: 'octo/demo', what: '12' });
   await browser.press('Yes, start');
-  await browser.press('Close this');
+  await browser.press('OK, done');
   const old = browser.form('Throw away what waits');
   // Meanwhile somebody looks at another project in another window.
   const store = new OwnStore(person.paths, () => NOW);
@@ -127,7 +127,7 @@ test('without "gh" the page sends the person to a terminal for the upload, and t
   await browser.press('I have read it. Go on to the upload');
   assert.match(browser.text, /works only in a terminal/);
   assert.match(browser.text, /invitedhands do/);
-  await browser.press('Close this');
+  await browser.press('OK, done');
   assert.deepEqual([jobs().length, branches().length], [1, 1]);
 });
 

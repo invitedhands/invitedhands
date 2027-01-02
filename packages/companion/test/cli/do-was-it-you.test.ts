@@ -94,7 +94,7 @@ test('in an assistant the question fits a form, and the model learns nothing fro
   rewrite(world);
   const runs = world.told.length;
   const program = await new Program(world.person, { version: '2025-11-25' }).start();
-  program.answers.push(afterReading(/^Yes, start$/), afterReading(/^No$/), afterReading(/^Close this$/));
+  program.answers.push(afterReading(/^Yes, start$/), afterReading(/^No$/), afterReading(/^OK, done$/));
   const { said } = content(await program.call('let_my_ai_work', { repository: 'octo/demo', issues: [15] }));
   assert.deepEqual(said, ['Issue 15 is not finished, and goes on where it stopped.']);
   const seen = sentencesOf(...program.forms);

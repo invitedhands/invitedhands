@@ -37,7 +37,7 @@ export const textOf = (forms: Form[]): string => forms.map(({ message }) => mess
 export const sentencesOf = (...forms: Form[]): string => textOf(forms).replace(/\s+/g, ' ');
 /** The file that a form names. On Windows, a long path goes on in the next row. */
 export const fileIn = (message: string, home: string): string =>
-  /It is in this file:(.+?\.txt)/.exec(message.replaceAll('\n', ''))![1]!.replace(/^~/, () => home);
+  /It is in this file:(.+?\.html)/.exec(message.replaceAll('\n', ''))![1]!.replace(/^~/, () => home);
 
 /**
  * What a person can see of a form in a window of 80 columns, measured with Claude Code 2.1.358: four lines, each cut and not

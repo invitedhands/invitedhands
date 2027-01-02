@@ -42,7 +42,7 @@ export async function showSent(ctx: Context, person: Person): Promise<number | n
           label: `${localDay(entry.at)}, ${subjectOf(entry)}`,
           hint: roleText(entry.role, entry.plan),
         })),
-        { value: CLOSE, label: 'None, close this' },
+        { value: CLOSE, label: 'None, I am done' },
       ],
     });
     const found = jobs.find(({ number }) => number === picked);
@@ -53,7 +53,7 @@ export async function showSent(ctx: Context, person: Person): Promise<number | n
       ask: 'Do you want to look at another job?',
       choices: [
         { value: 'more', label: 'Yes, another one' },
-        { value: CLOSE, label: 'No, close this' },
+        { value: CLOSE, label: 'No, I am done' },
       ],
     });
     forget();

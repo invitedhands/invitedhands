@@ -104,6 +104,7 @@ export class OwnWork extends OwnDesk {
           : []),
       ],
       brief: changeBriefly(entry, result),
+      about: nameOf(entry.job),
       ask: upload
         ? `Should exactly this go up to ${this.name}?`
         : `What should happen with this change for ${this.name}?`,
@@ -114,6 +115,8 @@ export class OwnWork extends OwnDesk {
         { value: 'away', label: 'Throw it away' },
       ],
     });
+    // Nothing is decided yet. The person reads it in the chat and is asked the next time.
+    if (answer === 'chat') return true;
     if (answer === 'upload' && upload) return sendUp(this, person, entry, upload, this.ctx.deps.now());
     if (answer === 'by_hand') return uploadByHand(this, person, entry, result);
     if (answer === 'away') this.store.drop(entry);

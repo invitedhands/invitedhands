@@ -10,8 +10,9 @@ import {
 import type { Config } from '../config.ts';
 import type { Context } from '../context.ts';
 import { CliError, EXIT, type ExitCode, messageOf } from '../errors.ts';
-import { aboutReminders, setReminders } from '../flow/helping.ts';
+import { aboutReading, aboutReminders, setReadInChat, setReminders } from '../flow/helping.ts';
 import { lacksProject, NO_PROJECT, noneChosenAnyMore, saidYes, whomText } from '../flow/setup.ts';
+import { ABOUT_CHAT } from '../flow/to-read.ts';
 import { boardFor, listed, noBoard, register } from '../maintainer/listing.ts';
 import { isNameTaken, takenNames } from '../names.ts';
 import {
@@ -221,4 +222,33 @@ const reminders: Command = {
   },
 };
 
-export const projectCommands = [projects, reminders];
+const readInChat: Command = {
+  name: 'read-in-chat',
+  summary: 'Choose whether finished changes are shown in the chat of your assistant.',
+  usage: ['read-in-chat', 'read-in-chat off', 'read-in-chat on'],
+  about: [
+    'When your own AI has finished a change, it opens in a read-only page in your browser, and your assistant never reads',
+    'it. You can have it shown in the chat instead. Your assistant reads it then, and text inside a change could try to',
+    'steer what it says about it. You still approve each change in a form.',
+  ],
+  options: {},
+  actions: ['show', 'on', 'off'],
+  defaultAction: 'show',
+  positionals: { min: 0, max: 0 },
+  async run(ctx, args): Promise<ExitCode> {
+    const config = ctx.requireConfig();
+    if (args.action === 'on') {
+      ctx.refuseAgents('Showing changes in the chat');
+      ctx.term.print(ABOUT_CHAT);
+    }
+    if (args.action !== 'show') setReadInChat(ctx, args.action === 'on');
+    const on = args.action === 'show' ? config.read_in_chat : args.action === 'on';
+    ctx.term.print(
+      aboutReading(ctx),
+      `To turn it ${on ? 'off' : 'on'}: ${bin} read-in-chat ${on ? 'off' : 'on'}`,
+    );
+    return EXIT.ok;
+  },
+};
+
+export const projectCommands = [projects, reminders, readInChat];

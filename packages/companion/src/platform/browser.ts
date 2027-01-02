@@ -34,3 +34,19 @@ export function browserCommand(
   const opener = screen ? findProgram('xdg-open', here) : null;
   return opener ? [opener, [url]] : null;
 }
+
+/**
+ * Opens a file of our own for reading: a page in the default browser. Without a screen, Linux could start an editor
+ * inside somebody's terminal.
+ */
+export function textCommand(file: string, here: Computer = HERE): [string, string[]] | null {
+  const page = file.endsWith('.html');
+  if (here.platform === 'darwin') return ['/usr/bin/open', page ? [file] : ['-t', file]];
+  if (here.platform === 'win32')
+    return page
+      ? [partOfWindows('rundll32.exe', here), ['url.dll,FileProtocolHandler', file]]
+      : [partOfWindows('notepad.exe', here), [file]];
+  const screen = variable('DISPLAY', here) || variable('WAYLAND_DISPLAY', here);
+  const opener = screen ? findProgram('xdg-open', here) : null;
+  return opener ? [opener, [file]] : null;
+}
