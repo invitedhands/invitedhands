@@ -10,7 +10,15 @@ import { forget, welcome } from './known.ts';
 import { forgetOldOpenings } from './openings.ts';
 import { startProject } from './operator.ts';
 import { idsOf } from './rules.ts';
-import { expireLeases, mayOffer, releaseOf, settle, taskById, updateTask } from './tasks.ts';
+import {
+  expireLeases,
+  mayOffer,
+  PARTICIPATION_TABLES,
+  releaseOf,
+  settle,
+  taskById,
+  updateTask,
+} from './tasks.ts';
 
 /** What runs without anybody asking: deadlines, deleting, looking at GitHub again. */
 
@@ -74,12 +82,13 @@ function retain(db: Db, now: number): void {
     now - RETENTION.submittedMs,
   );
   for (const task of old) deleteContent(db, task);
-  db.sql.exec(
-    `DELETE FROM participation WHERE granted_at <= CASE type WHEN 'plan' THEN ? ELSE ? END
-     AND task_id NOT IN (SELECT id FROM tasks)`,
-    now - RETENTION.planPeopleMs,
-    now - LIMITS.sameAuthorMs,
-  );
+  for (const table of PARTICIPATION_TABLES)
+    db.sql.exec(
+      `DELETE FROM ${table} WHERE granted_at <= CASE type WHEN 'plan' THEN ? ELSE ? END
+       AND task_id NOT IN (SELECT id FROM tasks)`,
+      now - RETENTION.planPeopleMs,
+      now - LIMITS.sameAuthorMs,
+    );
   db.sql.exec('DELETE FROM private_notes WHERE at <= ?', now - RETENTION.privateNotesMs);
   db.sql.exec('DELETE FROM given_back WHERE at <= ?', now - RETENTION.givenBackMs);
   db.sql.exec('DELETE FROM spoken_for WHERE since <= ?', now - LONGEST_CLAIM_MS);
@@ -181,18 +190,20 @@ export function purge(db: Db, tasks: TaskRow[]): void {
   }
   // Whoever wrote or read a plan reviews none of its parts, however long those take. Whose plan it was does not matter.
   const plans = tasks.filter((task) => task.type === 'plan' && task.state === 'checked');
-  if (plans.length > 0)
+  for (const table of PARTICIPATION_TABLES) {
+    if (plans.length > 0)
+      db.sql.exec(
+        `UPDATE ${table} SET author = NULL WHERE task_id IN (SELECT value FROM json_each(?))`,
+        idsOf(plans.map((task) => task.id)),
+      );
+    // Who reviewed whom is needed for longer than the work itself.
     db.sql.exec(
-      'UPDATE participation SET author = NULL WHERE task_id IN (SELECT value FROM json_each(?))',
-      idsOf(plans.map((task) => task.id)),
+      `DELETE FROM ${table} WHERE task_id IN (SELECT value FROM json_each(?))
+       AND (author IS NULL OR outcome IS NOT NULL OR granted_at <= ?)`,
+      idsOf(tasks.filter((task) => !plans.includes(task)).map((task) => task.id)),
+      db.clock() - LIMITS.sameAuthorMs,
     );
-  // Who reviewed whom is needed for longer than the work itself.
-  db.sql.exec(
-    `DELETE FROM participation WHERE task_id IN (SELECT value FROM json_each(?))
-     AND (author IS NULL OR outcome IS NOT NULL OR granted_at <= ?)`,
-    idsOf(tasks.filter((task) => !plans.includes(task)).map((task) => task.id)),
-    db.clock() - LIMITS.sameAuthorMs,
-  );
+  }
 }
 
 /**

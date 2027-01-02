@@ -24,6 +24,7 @@ import {
 /** The final check: who gets it, that it needs no choice of its own, and what it costs in somebody's own project. */
 
 const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const POLICY = withTests('test_profile: node-test, trusted_reviewers: [acme, noor]');
 const options = (world: World): PersonOptions => ({ fetch: world.fetch, now: () => world.now });
 
@@ -159,6 +160,8 @@ test('a no to a check of their own lets everything else go first for an hour', a
   world.now += 2 * HOUR;
   assert.doesNotMatch(await offered(/make the final check/), /You said no to a check/);
 
+  // Every no counts, also to the same check. Three in a day are enough, so this goes on the next day.
+  world.now += DAY;
   // Whoever helps nobody else has no other work, and is never asked for one from anywhere.
   await owner.run([...INIT, '--only-my-projects'], [], false);
   await offered(/make the final check/);

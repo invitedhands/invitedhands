@@ -319,3 +319,52 @@ test('the rules of a project about one person count for whoever opens it', async
     ).pull_requests.length;
   assert.deepEqual([facts('bob'), facts('author1')], [1, 0]);
 });
+
+test('whoever closed what they had opened cannot report it or another one any more', async () => {
+  const { w, author, task, bob } = await aDayLater();
+  await ask(w, bob);
+  const { branch } = await allowed(w, bob, task);
+  w.openPull(7, branch, 'bob');
+  assert.equal((await report(w, bob, task, 7)).status, 200);
+  w.now += HOUR;
+  w.openPull(7, branch, 'bob', { state: 'closed', closed_by: 'bob' });
+  await w.event(7);
+  w.openPull(7, branch, 'bob');
+  assert.equal(refusal(await report(w, bob, task, 7)), 'nothing_allowed');
+  assert.equal(w.state(task), 'qualified');
+
+  w.openPull(7, branch, 'bob', { state: 'closed', closed_by: 'bob' });
+  w.now += HOUR;
+  w.openPull(9, branch, 'bob');
+  assert.equal(refusal(await report(w, bob, task, 9)), 'nothing_allowed');
+  assert.equal((await allowed(w, author, task)).submitter_login, author.login, 'nor is it found');
+});
+
+test('after a no of the writer or their own, whoever had the turn cannot report', async () => {
+  for (const who of ['writer', 'opener'] as const) {
+    const { w, author, task, bob } = await aDayLater();
+    await ask(w, bob);
+    const { branch } = await allowed(w, bob, task);
+    assert.equal((await notSent(w, who === 'writer' ? author : bob, task)).status, 200);
+    w.now += MINUTE;
+    w.openPull(7, branch, 'bob');
+    assert.equal(refusal(await report(w, bob, task, 7)), 'nothing_allowed', who);
+    // Made after their turn, so it does not stand in the way either.
+    assert.equal((await allowed(w, author, task)).submitter_login, author.login, who);
+    assert.notEqual(w.state(task), 'submitted', who);
+  }
+});
+
+test('whoever opened it in time may report it late, and so may the writer', async () => {
+  const { w, task, bob } = await aDayLater();
+  await ask(w, bob);
+  const { branch } = await allowed(w, bob, task);
+  w.openPull(7, branch, 'bob');
+  w.now += 31 * MINUTE;
+  assert.equal((await report(w, bob, task, 7)).body.state, 'submitted');
+
+  const other = await aDayLater();
+  const release = await allowed(other.w, other.author, other.task);
+  other.w.openPull(7, release.branch, other.author.login);
+  assert.equal((await report(other.w, other.author, other.task, 7)).body.state, 'submitted');
+});

@@ -5,7 +5,7 @@ import type { Asker, ClaimPlan, DeviceRow, TaskRow } from '../rows.ts';
 import { countUpstream } from './caller.ts';
 import { type Db, repoRow } from './db.ts';
 import { firstWholeDay } from './known.ts';
-import { isNamed } from './named.ts';
+import { isNamed, isSameAccount } from './named.ts';
 import { includes, isOver, type Seats } from './rules.ts';
 import { seatsOf } from './seats.ts';
 import { tasksOf } from './tasks.ts';
@@ -30,7 +30,8 @@ const isForSecurity = (db: Db, { repo, security_by }: TaskRow, person: Person): 
 
 /** The same people as `ownPeople` in the protocol, and with a name of the policy only the account that had it first. */
 export const isOfProject = (db: Db, task: TaskRow, person: Person): boolean =>
-  [projectOwner(task.repo), task.asked_by].includes(person.login.toLowerCase()) ||
+  ([projectOwner(task.repo), task.asked_by].includes(person.login.toLowerCase()) &&
+    isSameAccount(db, task.repo, person)) ||
   isTrusted(db, task, person) ||
   isForSecurity(db, task, person);
 
@@ -54,7 +55,9 @@ export const whoStepsIn = (
   person: Person,
   now: number,
 ): (Asker & { repository: RepoRef }) | null =>
-  projectOwner(task.repo) === person.login.toLowerCase() ? null : askAbout(db, task, person, now);
+  projectOwner(task.repo) === person.login.toLowerCase() && isSameAccount(db, task.repo, person)
+    ? null
+    : askAbout(db, task, person, now);
 
 function askAbout(
   db: Db,

@@ -25290,7 +25290,7 @@ function targetOf(form) {
 }
 function namedIssues(body, repo) {
   const found = /* @__PURE__ */ new Set();
-  for (const part of body.toLowerCase().split(`${repo.owner}/${repo.name}`.toLowerCase()).slice(1, 50)) {
+  for (const part of body.toLowerCase().split(`${repo.owner}/${repo.name}`.toLowerCase()).slice(1)) {
     const match = /^(?:#|\/issues\/)([1-9]\d{0,8})(?!\d)/.exec(part);
     if (match) found.add(Number(match[1]));
   }
@@ -26316,8 +26316,11 @@ function interpret(text2) {
   const problem2 = textProblem(text2, 16 * 1024);
   if (problem2)
     return { kind: "forbids", reason: `${FILE2} ${problem2}. Correct it, or delete it if you left Barnraise.` };
-  const values = text2.split(/\r?\n/).flatMap((line5) => /^\s*max_open_prs\s*:\s*['"]?(\d{1,6})/.exec(line5)?.[1] ?? []);
-  const cap = Number(values.at(-1) ?? 0);
+  const values = text2.split(/\r?\n/).flatMap((line5) => /^\s*max_open_prs\s*:\s*['"]?(\d[^\s'"#]*)/.exec(line5)?.[1] ?? []);
+  const last = values.at(-1) ?? "0";
+  if (!/^0*\d{1,6}$/.test(last))
+    return { kind: "forbids", reason: `${FILE2} has a max_open_prs that is not a usable number. Correct it.` };
+  const cap = Number(last);
   return {
     kind: "restricts",
     // Their app ignores a cap of 0, so 0 is not a ban.
@@ -27332,7 +27335,7 @@ var RepositoryNode = external_exports.object({
   isFork: external_exports.boolean(),
   hasPullRequestsEnabled: external_exports.boolean(),
   pullRequestCreationPolicy: external_exports.string().nullable(),
-  owner: external_exports.object({ login: external_exports.string() }),
+  owner: external_exports.object({ login: external_exports.string(), databaseId: external_exports.int().nullish() }),
   licenseInfo: external_exports.object({ spdxId: external_exports.string().nullable() }).nullable(),
   repositoryTopics: external_exports.object({ nodes: external_exports.array(external_exports.object({ topic: external_exports.object({ name: external_exports.string() }) })) }),
   defaultBranchRef: external_exports.object({

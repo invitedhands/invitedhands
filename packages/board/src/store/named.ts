@@ -1,6 +1,7 @@
+import { projectOwner } from '../assignment.ts';
 import { LIMITS } from '../limits.ts';
 import { type DeviceRow, personKey, type RepoFacts, type RepoRow, summaryOf } from '../rows.ts';
-import { type Db, insert, update } from './db.ts';
+import { type Db, insert, repoRow, update } from './db.ts';
 
 /** The people whom a maintainer names in the policy, and the accounts behind those names. */
 
@@ -28,13 +29,36 @@ export function isNamed(db: Db, repo: string, names: string[] | null, { login, o
   return !known || !owner.startsWith('github:') || personKey(name, known.account) === owner;
 }
 
-/** Whether one of these projects has this name in its policy, for whatever. */
-export const isNamedSomewhere = (db: Db, repos: readonly string[], login: string): boolean =>
-  db.one(
-    'SELECT 1 FROM named WHERE login = ? AND repo IN (SELECT value FROM json_each(?)) LIMIT 1',
-    login.toLowerCase(),
-    JSON.stringify(repos),
-  ) !== null;
+/** Whether one of these projects has this name in its policy, for whatever, and means this account by it. */
+export const isNamedSomewhere = (db: Db, repos: readonly string[], { login, owner }: Person): boolean => {
+  const name = login.toLowerCase();
+  return db
+    .all<{ account: number | null }>(
+      'SELECT account FROM named WHERE login = ? AND repo IN (SELECT value FROM json_each(?))',
+      name,
+      JSON.stringify(repos),
+    )
+    .some(({ account }) => !owner.startsWith('github:') || personKey(name, account) === owner);
+};
+
+/**
+ * For a login that stands in the name of a project or on its label. False when the board knows that another account had
+ * it there: the number of the owner of the project, or what was read for a name in the policy. Where it knows neither,
+ * and for made-up people, the login has to do.
+ */
+export function isSameAccount(db: Db, repo: string, { login, owner }: Person): boolean {
+  if (!owner.startsWith('github:')) return true;
+  const name = login.toLowerCase();
+  const named = db.one<{ account: number | null }>(
+    'SELECT account FROM named WHERE repo = ? AND login = ?',
+    repo,
+    name,
+  );
+  if (named && personKey(name, named.account) !== owner) return false;
+  if (projectOwner(repo) !== name) return true;
+  const account = repoRow(db, repo)?.owner_account ?? null;
+  return account === null || personKey(name, account) === owner;
+}
 
 export function rememberNames(
   db: Db,

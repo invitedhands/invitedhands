@@ -1,8 +1,8 @@
 import { isSaid, type Reason, refusalOf, type Said, say } from '@invitedhands/protocol';
 import { type GivenBackFor, REFUSAL_FOR } from '../given-back.ts';
 import { GITHUB_REQUESTS, LIMITS } from '../limits.ts';
-import type { PullRefusal, StoredRefusal, TaskRow } from '../rows.ts';
-import { ownerOf } from './caller.ts';
+import type { Caller, PullRefusal, StoredRefusal, TaskRow } from '../rows.ts';
+import { ownerOf, spendForClaim } from './caller.ts';
 import { type Db, insert, update } from './db.ts';
 import { forgetSpokenFor } from './people-first.ts';
 import { isAbandoned, isAside, TAKEN, TRIED } from './rules.ts';
@@ -129,16 +129,19 @@ export function takePullRequest(db: Db, deviceId: string, repo: string, number: 
  * It was read, and nothing is wrong with it. Without this the note of `takePullRequest` stays, and the maintainer would
  * read that it is too large. `again`: whether it may be read at once, for example when somebody else had the last place.
  */
-export function leavePullRequest(db: Db, repo: string, number: number, again: boolean): void {
-  db.reading.delete(pullId(repo, number));
-  db.sql.exec(
-    `UPDATE issues SET look_at = CASE ?1 WHEN 1 THEN 0 ELSE look_at END,
-       refusal = CASE json_extract(refusal, '$.noted') WHEN 1 THEN NULL ELSE refusal END
-     WHERE repo = ?2 AND number = ?3`,
-    again ? 1 : 0,
-    repo,
-    number,
-  );
+export function leavePullRequest(db: Db, caller: Caller, repo: string, number: number, again: boolean): void {
+  db.tx(() => {
+    spendForClaim(db, caller);
+    db.reading.delete(pullId(repo, number));
+    db.sql.exec(
+      `UPDATE issues SET look_at = CASE ?1 WHEN 1 THEN 0 ELSE look_at END,
+         refusal = CASE json_extract(refusal, '$.noted') WHEN 1 THEN NULL ELSE refusal END
+       WHERE repo = ?2 AND number = ?3`,
+      again ? 1 : 0,
+      repo,
+      number,
+    );
+  });
 }
 
 /**
@@ -169,8 +172,13 @@ export function countRequests(db: Db, deviceId: string, more: number): void {
   if (owner) db.upstream.add(owner, db.clock(), more);
 }
 
-export function refusePullRequest(db: Db, { repo, number, title, reasons, used, seen }: PullRefusal): void {
+export function refusePullRequest(
+  db: Db,
+  caller: Caller,
+  { repo, number, title, reasons, used, seen }: PullRefusal,
+): void {
   db.tx((now) => {
+    spendForClaim(db, caller);
     db.reading.delete(pullId(repo, number));
     const found = refusalOf(reasons, used ? 'label' : seen === null ? 'nothing' : 'push');
     db.sql.exec(

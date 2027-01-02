@@ -73,6 +73,7 @@ async function repoFacts(
       owner: repo.owner,
       name: repo.name,
       project_id: project.project_id,
+      owner_account: project.owner_id,
       // A project can use this file for other things than help, and then nobody is asked to lend their AI.
       accepting: allowed && wantsVolunteers(policy),
       summary: {

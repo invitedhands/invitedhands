@@ -1062,3 +1062,21 @@ test('an approval has to answer the checklist and use the commands of the projec
   assert.equal((await w.submitReview(ann, work, { checklist })).status, 200);
   assert.equal((await w.release(ann, work.task_id, SPONSOR)).status, 404);
 });
+
+test('a request that only noted something about a pull request counts as sent', async () => {
+  // One that cannot be checked is noted, and one that can gets its seats and a job in the same request.
+  for (const [pull, gets] of [
+    [{ before: {}, after: { 'package.json': '{}\n' } }, false],
+    [{}, true],
+  ] as const) {
+    const w = await start({}, pull);
+    const ann = await w.person('ann');
+    const request = await w.sign(ann.key, 'POST', '/v1/claims', { roles: ['correctness'], profiles: [] });
+    const first = await w.deliver<{ work: unknown }>(request.clone());
+    assert.equal(first.status, 200);
+    assert.equal(first.body.work !== null, gets);
+    const again = await w.deliver<{ error: { says: string } }>(request);
+    assert.equal(again.status, 401);
+    assert.equal(again.body.error.says, 'sent_twice');
+  }
+});

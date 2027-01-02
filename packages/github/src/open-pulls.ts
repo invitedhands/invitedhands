@@ -225,7 +225,7 @@ export const buildBranchQuery = (repo: RepoRef, branch: string): Query => ({
     repository(owner: $owner, name: $name, followRenames: false) {
       pullRequests(headRefName: $branch, first: ${SAME_BRANCH}, orderBy: { field: CREATED_AT, direction: DESC }) {
         totalCount
-        nodes { number state headRefName headRefOid baseRefName ...Opener }
+        nodes { number state createdAt headRefName headRefOid baseRefName ...Opener }
       }
     }
   }
@@ -239,6 +239,7 @@ const BranchNode = z.object({
     nodes: z.array(
       Opener.extend({
         number: z.int(),
+        createdAt: time,
         headRefName: z.string(),
         headRefOid: CommitSchema,
         baseRefName: z.string(),
@@ -257,6 +258,7 @@ export function toBranchPulls(repository: unknown, branch: string): BranchPull[]
     throw new UpstreamError('GitHub answered another question');
   return nodes.map((node) => ({
     ...{ number: node.number, state: node.state, head_commit: node.headRefOid, base_ref: node.baseRefName },
+    created_at: node.createdAt,
     ...openerOf(node),
   }));
 }

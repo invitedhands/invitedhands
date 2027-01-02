@@ -14,6 +14,7 @@ import {
   type Policy,
   type Reason,
   type ReasonCode,
+  randomToken,
   repoKey,
   type Said,
   say,
@@ -60,7 +61,8 @@ import { confirmations, openLimit, weeklyCap } from './releasing.ts';
 
 /** Handing out work. */
 
-export async function claim(board: Board, caller: Caller, body: unknown): Promise<RawJson> {
+export async function claim(board: Board, signed: Caller, body: unknown): Promise<RawJson> {
+  const caller: Caller = { ...signed, request: randomToken() };
   const request = parse(ClaimRequestSchema, body);
   if (request.issue !== undefined) {
     if (request.roles.some((role) => role !== 'implementer'))
@@ -108,7 +110,7 @@ export async function claim(board: Board, caller: Caller, body: unknown): Promis
       );
     if (plan.kind === 'check') {
       looked = true;
-      refused = await lookAtPullRequests(board, caller.device_id, plan.options);
+      refused = await lookAtPullRequests(board, caller, plan.options);
       // The seats of a pull request that was accepted are handed out like all others.
       continue;
     }
@@ -139,7 +141,8 @@ export async function claim(board: Board, caller: Caller, body: unknown): Promis
 }
 
 /** Stops at the first one that can be checked: whoever asked can only take one seat. Returns whether others cannot. */
-async function lookAtPullRequests(board: Board, device: string, options: PullOption[]): Promise<boolean> {
+async function lookAtPullRequests(board: Board, caller: Caller, options: PullOption[]): Promise<boolean> {
+  const device = caller.device_id;
   let refused = false;
   for (const option of options) {
     if (!(await board.store.takePullRequest(device, option.repo, option.number))) continue;
@@ -149,15 +152,15 @@ async function lookAtPullRequests(board: Board, device: string, options: PullOpt
       const { result, requests } = await board.pulls.assess(option);
       await count(requests);
       if (result && 'reasons' in result) {
-        await board.store.refusePullRequest(result);
+        await board.store.refusePullRequest(caller, result);
         refused = true;
-      } else if (result && (await board.store.acceptPullRequest(result))) break;
-      else await board.store.leavePullRequest(option.repo, option.number, result !== null);
+      } else if (result && (await board.store.acceptPullRequest(caller, result))) break;
+      else await board.store.leavePullRequest(caller, option.repo, option.number, result !== null);
     } catch (error) {
       if (!(error instanceof UpstreamError)) throw error;
       // The project could not be read, and that was one.
       await count(1);
-      await board.store.leavePullRequest(option.repo, option.number, true);
+      await board.store.leavePullRequest(caller, option.repo, option.number, true);
       await board.store.backOff(option.repo, error.retry_after_s);
     }
   }

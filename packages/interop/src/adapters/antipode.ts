@@ -61,7 +61,7 @@ function targetOf(form: Map<string, string>): RepoRef | null {
 /** Issue numbers of the target repository that the request names in full. */
 function namedIssues(body: string, repo: RepoRef): Set<number> {
   const found = new Set<number>();
-  for (const part of body.toLowerCase().split(`${repo.owner}/${repo.name}`.toLowerCase()).slice(1, 50)) {
+  for (const part of body.toLowerCase().split(`${repo.owner}/${repo.name}`.toLowerCase()).slice(1)) {
     const match = /^(?:#|\/issues\/)([1-9]\d{0,8})(?!\d)/.exec(part);
     if (match) found.add(Number(match[1]));
   }

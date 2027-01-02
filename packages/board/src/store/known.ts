@@ -5,7 +5,7 @@ import { DAY, LIMITS } from '../limits.ts';
 import type { DeviceRow, Familiar, TaskRow } from '../rows.ts';
 import { personPlace } from './askers.ts';
 import { type Db, insert } from './db.ts';
-import { isNamed } from './named.ts';
+import { isNamed, isSameAccount } from './named.ts';
 
 /**
  * Who is known here and who is new, see "One person with many accounts" in the threat model. Everybody can join, and one
@@ -38,7 +38,7 @@ function isOfProject(
   person: Person,
 ): boolean {
   const login = person.login.toLowerCase();
-  if (projectOwner(repo) === login || asked_by === login) return true;
+  if ((projectOwner(repo) === login || asked_by === login) && isSameAccount(db, repo, person)) return true;
   return [trusted, security_by, invited].some(
     (list) => list !== null && isNamed(db, repo, JSON.parse(list) as string[], person),
   );
@@ -52,9 +52,11 @@ export function familiar(db: Db, place: Place, person: Person, known = isKnown(d
 
 /** The same for whole projects, before anybody has looked at their issues. */
 export const isTheirs = (
+  db: Db,
   { key, asked_by }: { key: string; asked_by: string | null },
-  login: string,
-): boolean => [projectOwner(key), asked_by].includes(login.toLowerCase());
+  person: Person,
+): boolean =>
+  [projectOwner(key), asked_by].includes(person.login.toLowerCase()) && isSameAccount(db, key, person);
 
 /** They write one change after the other. Otherwise the reviews that only others can do would never keep up. */
 export const writesAlready = (db: Db, owner: string, tasks: string): boolean =>

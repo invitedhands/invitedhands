@@ -25,7 +25,7 @@ import {
 } from '../rows.ts';
 import { givenBackBy, rememberAsker } from './askers.ts';
 import { leaveIssue, pullId } from './being-read.ts';
-import { audit, callerOf, requireWork, spend } from './caller.ts';
+import { audit, callerOf, requireWork, spend, spendForClaim } from './caller.ts';
 import { type Db, insert, repoRow, update } from './db.ts';
 import { assignedTo, drawnFor, isDrawn, isTaken } from './draw.ts';
 import { whyNotWrite } from './going-back.ts';
@@ -52,6 +52,7 @@ import {
   expireLeases,
   isApart,
   issueRow,
+  keepParticipation,
   leasesOf,
   moveTask,
   taskById,
@@ -165,6 +166,7 @@ function takeSeat(
     familiar: familiar(db, task, device),
   };
   insert(db, 'leases', lease);
+  keepParticipation(db, { owner: device.owner, task_id: task.id, revision: task.revision, role });
   insert(
     db,
     'participation',
@@ -389,8 +391,9 @@ export function insertCandidate(
  * Opens the seats for a pull request that somebody else made. No device made it, so nobody holds a lease yet. False
  * when it is not available any more; the claim that asked then looks for something else.
  */
-export function acceptPullRequest(db: Db, offer: NewPullCheck): boolean {
+export function acceptPullRequest(db: Db, caller: Caller, offer: NewPullCheck): boolean {
   return db.tx((now) => {
+    spendForClaim(db, caller);
     requireWork(db);
     const approved = stillApproved(db, offer);
     if (approved.refused) return false;
@@ -517,12 +520,17 @@ export function grantReview(
     if (!task || (!choice.checked && now - task.checked_at > LIMITS.reviewFactsMs)) return null;
     expireLeases(db, [task], now);
     const seats = seatsOf(db, [task], now);
-    const mayHave = (): Seat | null => {
-      if (own) return ownSeat(db, device, request, task, seats.get(task.id), now);
+    // How they get it is worked out again, because it can have changed since it was offered.
+    const mayHave = (): (Seat & { assigned: Assigned }) | null => {
+      if (own) {
+        const seat = ownSeat(db, device, request, task, seats.get(task.id), now);
+        return seat && { ...seat, assigned: 'own' };
+      }
       const options = reviewOptions(db, { ...device, request, history }, { tasks: [task], seats }, now);
       const option = options.find(({ seat }) => seat === choice.seat);
       const rows = isDrawn(db) ? drawnFor(db, device.owner) : null;
-      return option && assignedTo(option, rows, now) ? option : null;
+      const assigned = option && assignedTo(option, rows, now);
+      return option && assigned ? { ...option, assigned } : null;
     };
     // Somebody else who picked this project may have been faster.
     const option = mayHave();
@@ -532,8 +540,8 @@ export function grantReview(
       fence: task.fence + 1,
       ...(choice.checked ? { checked_at: now } : {}),
     });
-    const { seat, role } = option;
-    const taking = { seat, role, assigned: choice.assigned, provider: providerOf(request) };
+    const { seat, role, assigned } = option;
+    const taking = { seat, role, assigned, provider: providerOf(request) };
     const lease = takeSeat(db, next, taking, device, now);
     isTaken(db, task.id, device.owner);
     audit(db, now, device.device_id, 'review_claimed', task.id);

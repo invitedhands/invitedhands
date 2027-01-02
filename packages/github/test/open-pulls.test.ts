@@ -276,6 +276,7 @@ test('all pull requests from one branch name come with one request, or none', as
   const branch = 'invitedhands/issue-1-abc';
   const from = (number: number, more: object = {}): object => ({
     ...{ number, state: 'CLOSED', headRefName: branch, headRefOid: commit(number), baseRefName: 'main' },
+    createdAt: '2026-01-02T03:04:05Z',
     ...OPENED,
     ...more,
   });

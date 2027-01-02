@@ -47,13 +47,27 @@ export function callerOf(db: Db, caller: Caller, now: number, allowRevoked = fal
 export const dayOf = (now: number): number => now - (now % DAY);
 
 export function refuseReplay(db: Db, caller: Caller): void {
-  if (db.one('SELECT 1 FROM nonces WHERE created = ? AND nonce = ?', caller.created, caller.nonce))
+  const used = db.one<{ request: string | null }>(
+    'SELECT request FROM nonces WHERE created = ? AND nonce = ?',
+    caller.created,
+    caller.nonce,
+  );
+  // The further steps of the request that used it go on.
+  if (used && (used.request === null || used.request !== caller.request))
     throw new ApiError('unauthenticated', say('sent_twice'));
 }
 
 /** Part of the same transaction as the change it protects. Requests that a second time change nothing store none. */
 export function spend(db: Db, caller: Caller): void {
-  insert(db, 'nonces', { created: caller.created, nonce: caller.nonce });
+  // `refuseReplay` ran before, so a row that is there already was written by an earlier step of this request.
+  insert(db, 'nonces', { created: caller.created, nonce: caller.nonce }, 'ON CONFLICT DO NOTHING');
+}
+
+/** For a change that is made on the way, before the request is over: it counts as sent, and can still go on. */
+export function spendForClaim(db: Db, caller: Caller): void {
+  refuseReplay(db, caller);
+  const row = { created: caller.created, nonce: caller.nonce, request: caller.request ?? null };
+  insert(db, 'nonces', row, 'ON CONFLICT DO NOTHING');
 }
 
 export function countUpstream(

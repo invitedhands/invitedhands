@@ -37,19 +37,19 @@ const counted = (db: Db, owner: string, after: number, until: number): number =>
  */
 export function whyKeptOut(
   db: Db,
-  { owner, login }: Pick<DeviceRow, 'owner' | 'login'>,
+  person: Pick<DeviceRow, 'owner' | 'login'>,
   repos: readonly string[],
   now: number,
 ): Said | null {
-  const row = rowOf(db, owner);
-  if (!row || row.until <= now || areTheirs(db, repos, login)) return null;
+  const row = rowOf(db, person.owner);
+  if (!row || row.until <= now || areTheirs(db, repos, person)) return null;
   return say('kept_out', { day: firstWholeDay(row.until) });
 }
 
-function areTheirs(db: Db, repos: readonly string[], login: string): boolean {
+function areTheirs(db: Db, repos: readonly string[], person: Pick<DeviceRow, 'owner' | 'login'>): boolean {
   const isOwn = (key: string): boolean => {
     const repo = repoRow(db, key);
-    return repo !== null && isTheirs(repo, login);
+    return repo !== null && isTheirs(db, repo, person);
   };
   return repos.length > 0 && repos.every(isOwn);
 }
@@ -67,12 +67,12 @@ export function leftInReview(db: Db, owner: string, now: number): void {
 /** Why this account writes nothing in these projects, or null. */
 export function whyNotWriting(
   db: Db,
-  { owner, login }: Pick<DeviceRow, 'owner' | 'login'>,
+  person: Pick<DeviceRow, 'owner' | 'login'>,
   repos: readonly string[],
   now: number,
 ): Said | null {
-  const row = db.one<{ until: number }>('SELECT until FROM left_in_review WHERE owner = ?', owner);
-  if (!row || row.until <= now || areTheirs(db, repos, login)) return null;
+  const row = db.one<{ until: number }>('SELECT until FROM left_in_review WHERE owner = ?', person.owner);
+  if (!row || row.until <= now || areTheirs(db, repos, person)) return null;
   return say('left_in_review', { day: firstWholeDay(row.until) });
 }
 

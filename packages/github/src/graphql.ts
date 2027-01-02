@@ -426,6 +426,7 @@ export class GraphqlGitHub implements GitHubReader {
     return {
       repo: toRepository(node),
       project_id: node.databaseId,
+      ...(node.owner.databaseId && { owner_id: node.owner.databaseId }),
       issue: node.issue
         ? toIssue(
             node.issue,

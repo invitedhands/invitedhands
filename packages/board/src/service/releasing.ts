@@ -326,21 +326,21 @@ async function authorisedPull(
 
 /**
  * Looks for a pull request that was opened with a permission of ours but never reported, and records it. It can be from
- * anybody who ever could open one for this change. A closed one counts, too: that is an answer of the project, and then
+ * whoever could open one for this change when it was made, see `couldHaveOpened`. A closed one counts, too: that is an answer of the project, and then
  * nobody opens it again. Not so when whoever opened it for the writer closed it, see `endsOnlyTheirTurn`. When GitHub
  * does not answer this throws, and nobody gets a permission.
  */
 export async function findPullRequest(
   board: Board,
-  { release, task, repository, may_have_opened }: Material,
+  { release, task, repository, openings }: Material,
 ): Promise<Pick<BranchPull, 'number' | 'state'> | null> {
   if (!release || release.submitted_at !== null) return null;
   // Anybody can give a branch this name once the evidence is public.
   const theirs = (await board.options.reader.pullRequestsFrom(repository, release.branch))?.filter(
-    ({ account, base_ref }) =>
-      account !== null &&
-      base_ref === release.base_branch &&
-      may_have_opened.includes(personKey('', account)),
+    (pull) =>
+      pull.account !== null &&
+      pull.base_ref === release.base_branch &&
+      couldHaveOpened({ task, release, openings }, personKey('', pull.account), pull.created_at),
   );
   const open = theirs?.find(({ state }) => state === 'open');
   for (const pull of open ? [open] : (theirs ?? [])) {
@@ -350,6 +350,25 @@ export async function findPullRequest(
     return pull;
   }
   return null;
+}
+
+/**
+ * The writer always could. Somebody else while the permission is theirs and their turn was not given up, and otherwise
+ * only when the pull request was made during their turn.
+ */
+function couldHaveOpened(
+  { task, release, openings }: Pick<Material, 'task' | 'release' | 'openings'>,
+  owner: string,
+  created_at: number,
+): boolean {
+  if (owner === task.implementer_owner) return true;
+  const turns = openings.filter((one) => one.owner === owner);
+  const gaveUp = turns.some((one) => one.closed_at !== null || one.returned === 1);
+  if (release?.owner === owner && task.only_writer !== 1 && !gaveUp) return true;
+  return turns.some(
+    ({ at, until, closed_at }) =>
+      at <= created_at && created_at <= until && (closed_at === null || created_at <= closed_at),
+  );
 }
 
 export async function submitted(

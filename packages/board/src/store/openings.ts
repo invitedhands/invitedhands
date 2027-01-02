@@ -35,18 +35,12 @@ const NOT_SENT = `SELECT id FROM tasks INDEXED BY tasks_open WHERE open = 1 AND 
 export const openingOf = (db: Db, task: string, owner: string): OpeningRow | null =>
   db.one<OpeningRow>('SELECT * FROM openings WHERE task_id = ? AND owner = ?', task, owner);
 
-const openingsOf = (db: Db, task: string): OpeningRow[] =>
+export const openingsOf = (db: Db, task: string): OpeningRow[] =>
   db.all<OpeningRow>('SELECT * FROM openings WHERE task_id = ?', task);
 
 /** Whether this computer may read the evidence of this change to open its pull request. */
 export const mayReadToOpen = (db: Db, task: string, device: string): boolean =>
   openingsOf(db, task).some(({ device_id, until }) => device_id === device && until > db.clock());
-
-/** Everybody whose pull request for this change can exist, see `personKey`. */
-export const mayHaveOpened = (db: Db, { id, implementer_owner }: TaskRow): string[] => [
-  ...(implementer_owner === null ? [] : [implementer_owner]),
-  ...openingsOf(db, id).map(({ owner }) => owner),
-];
 
 /** Throws unless it is their turn. The writer always can, except while somebody else is at it. */
 export function requireTurn(db: Db, task: TaskRow, given: OpeningRow | null, now: number): void {
@@ -176,7 +170,7 @@ export function claimOpening(
     const until = now + LIMITS.openings.forMs;
     insert(db, 'openings', {
       ...{ task_id: task.id, owner: device.owner, device_id: device.device_id },
-      ...{ at: now, until, closed_at: null, passed_on: 0 },
+      ...{ at: now, until, closed_at: null, passed_on: 0, returned: 0 },
     });
     return { opening: { task: statusOf(db, task, device.owner), until }, reasons: [] };
   });
@@ -254,8 +248,19 @@ export function notSent(db: Db, caller: Caller, taskId: string): TaskStatus {
         device.owner,
         now,
       );
-    if (releaseOf(db, task)?.device_id === device.device_id)
-      endPermissions(db, device.device_id, now, task.id);
+    // After a no of the writer no permission for it holds, whoever has it. Somebody else ends only their own.
+    if (writes)
+      db.sql.exec(
+        `UPDATE releases SET expires_at = MIN(expires_at, ?) WHERE repo = ? AND task_id = ? AND submitted_at IS NULL`,
+        now,
+        task.repo,
+        task.id,
+      );
+    else {
+      if (releaseOf(db, task)?.device_id === device.device_id)
+        endPermissions(db, device.device_id, now, task.id);
+      db.sql.exec('UPDATE openings SET returned = 1 WHERE task_id = ? AND owner = ?', task.id, device.owner);
+    }
     db.sql.exec(
       'UPDATE openings SET until = MIN(until, ?) WHERE task_id = ? AND (? OR owner = ?)',
       now,
@@ -282,7 +287,7 @@ function endPermissions(db: Db, device: string, now: number, task: string | null
 export function endOpenings(db: Db, { device_id, owner }: DeviceRow, now: number): void {
   endPermissions(db, device_id, now);
   db.sql.exec(
-    'UPDATE openings SET until = MIN(until, ?) WHERE owner = ? AND device_id = ?',
+    'UPDATE openings SET until = MIN(until, ?), returned = 1 WHERE owner = ? AND device_id = ?',
     ...[now, owner, device_id],
   );
 }
