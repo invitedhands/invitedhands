@@ -6,7 +6,16 @@ import { boardOrigin } from '../../src/client.ts';
 import { parseCommandLine } from '../../src/command.ts';
 import { COMMANDS } from '../../src/main.ts';
 import { statePaths } from '../../src/platform/index.ts';
-import { cli, environment, homeDir, INIT, installAgent, installDocker, Person } from './helpers.ts';
+import {
+  cli,
+  environment,
+  homeDir,
+  INIT,
+  installAgent,
+  installDocker,
+  Person,
+  reviewWaiting,
+} from './helpers.ts';
 
 /** Most commands run in this process, because each start of Node costs a second on a small computer. */
 const piped = (person: Person, ...args: string[]) => person.run(args, [], false);
@@ -228,4 +237,15 @@ test('reminders are about the questions of an assistant, and a person can switch
   assert.match((await person.run(['reminders', 'off'])).text, /are off\. Nobody asks you/);
   assert.match((await person.run(['reminders'])).text, /are off/);
   assert.match((await person.run(['reminders', 'on'])).text, /are on/);
+});
+
+test('changes are shown in the chat only after a person switched that on', async (t) => {
+  const { person } = await reviewWaiting(t);
+  assert.equal(person.config().read_in_chat, false);
+  assert.match((await person.run(['read-in-chat'])).text, /browser[\s\S]*read-in-chat on/);
+  assert.match((await person.run(['read-in-chat', 'on'])).text, /steer what it says[\s\S]*shown in the chat/);
+  assert.equal(person.config().read_in_chat, true);
+  assert.match((await person.run(['status'])).text, /shown in the chat of your assistant/);
+  await person.run(['read-in-chat', 'off']);
+  assert.equal(person.config().read_in_chat, false);
 });

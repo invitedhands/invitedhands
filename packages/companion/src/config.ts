@@ -64,6 +64,8 @@ export const ConfigSchema = z.strictObject({
   any_project: z.boolean().default(false),
   /** Whether what was downloaded for tests stays here for the next job. */
   keep_images: z.boolean().default(false),
+  /** Whether finished changes are shown in the chat, where the assistant reads them. Otherwise only the person does. */
+  read_in_chat: z.boolean().default(false),
   consent: z
     .strictObject({
       /** When the person confirmed each item, or null. */

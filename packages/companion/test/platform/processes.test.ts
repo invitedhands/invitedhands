@@ -15,6 +15,7 @@ import {
   type Start,
   type SystemPrograms,
   systemPrograms,
+  textCommand,
 } from '../../src/platform/index.ts';
 import { tempDir } from '../runner/helpers.ts';
 import { NO_SHELL } from '../system.ts';
@@ -227,4 +228,17 @@ test('on Linux the page only opens where there is a screen', { skip: NO_SHELL },
   assert.equal(open({}), null);
   assert.deepEqual(open({ DISPLAY: ':0' }), [join(folder, 'xdg-open'), [page]]);
   assert.deepEqual(open({ WAYLAND_DISPLAY: 'wayland-0' }), [join(folder, 'xdg-open'), [page]]);
+});
+
+test('a page to read opens in the default browser, and an old text file in an editor', () => {
+  const page = 'C:\\Users\\A Person\\read-012345.html';
+  assert.deepEqual(textCommand(page, WINDOWS), [
+    'D:\\Windows\\System32\\rundll32.exe',
+    ['url.dll,FileProtocolHandler', page],
+  ]);
+  assert.match(textCommand('read-012345.txt', WINDOWS)![0], /notepad\.exe$/);
+  const mac: Computer = { platform: 'darwin', env: {} };
+  assert.deepEqual(textCommand('/x/read-012345.html', mac), ['/usr/bin/open', ['/x/read-012345.html']]);
+  assert.deepEqual(textCommand('/x/read-012345.txt', mac), ['/usr/bin/open', ['-t', '/x/read-012345.txt']]);
+  assert.equal(textCommand('/x/read-012345.html', { platform: 'linux', env: {} }), null);
 });

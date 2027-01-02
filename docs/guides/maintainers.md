@@ -132,6 +132,8 @@ invitedhands do --check 45   # only read this pull request, and say what is wron
 
 Your assistant works through them one after the other, on your own plan. There is no limit from us. It has the same locks as a volunteer's: it reads a copy of the project and cannot run anything. A fresh run then reads the change once more. You read each change on your computer, and only after your yes it becomes a pull request in your project. You merge it at GitHub yourself.
 
+When you work through your assistant, a change opens in a read-only page in your browser, and your assistant never reads it. If you would rather see it in the chat, pick that when you are asked, or type `invitedhands read-in-chat on`. Your assistant reads it then, and text inside a change could try to steer what it says about it. You still approve each change in a form. A very long change only opens in the browser.
+
 The pull request says in its first line that nobody else has checked it. If you want that, let volunteers do it: put the label `ai-check-welcome` on it.
 
 ## What you get

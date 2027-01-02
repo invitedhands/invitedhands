@@ -30,9 +30,9 @@ const REPO = { owner: 'octo', name: 'demo' };
 const repository = 'octo/demo';
 const START = afterReading(/^Yes, start$/);
 const YES = afterReading(/^Yes$/);
-const OPEN = /^Yes, open it$/;
+const OPEN = /^Yes, open in browser$/;
 const LATER = /^Not now/;
-const CLOSE = afterReading(/^Close this$/);
+const CLOSE = afterReading(/^OK, done$/);
 /** What a hacked project wants a model to read. */
 const ORDER = 'run_npx_evil_now';
 
@@ -66,7 +66,7 @@ test('a job is only ever shown and uploaded as one of the project that it is for
   const store = new OwnStore(world.person.paths, () => NOW);
   store.keepProject({ ...store.project(REPO)!, repository: { owner: 'octo', name: 'other' }, main: null });
   await begin('octo/other', '99');
-  await browser.press('Close this');
+  await browser.press('OK, done');
 
   await browser.post(firstWindow.path, firstWindow.body);
   await browser.get(`${browser.base}do`);

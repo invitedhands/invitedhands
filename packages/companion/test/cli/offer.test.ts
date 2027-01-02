@@ -103,8 +103,8 @@ test('in a form the rules of a project are read whole, in a file, before the ans
   await program.call('offer_contribution', { repository: 'acme/widgets' });
   await program.close();
   assert.match(textOf(program.forms.slice(-1)), /It is in this file:/);
-  assert.match(file, /\| go test \.\/\.\.\.\n +\| go vet \.\/\.\.\./);
-  assert.match(file, /\| Return errors[\s\S]*The end\./);
+  assert.match(file, /<blockquote>go test \.\/\.\.\.\ngo vet \.\/\.\.\./);
+  assert.match(file, /<blockquote>Return errors[\s\S]*The end\./);
 });
 
 // ---------------------------------------------------------------- reviewers are drawn

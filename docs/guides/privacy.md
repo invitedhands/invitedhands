@@ -26,7 +26,7 @@ The Invited Hands team runs the public noticeboard of this project (`https://boa
 
 | Command | Goes to | What is sent |
 | --- | --- | --- |
-| `setup` until you connect, `stop`, `resume`, `history`, `reminders`, `assistants` | nobody | nothing |
+| `setup` until you connect, `stop`, `resume`, `history`, `reminders`, `read-in-chat`, `assistants` | nobody | nothing |
 | `status` | the board, once you are connected | the questions whether it still knows your computer and what became of the changes that you wrote or checked, signed by your computer |
 | | api.github.com, if a change of yours is in your copy of a project | the name of the project and your GitHub name, to find your pull request. No token |
 | | api.github.com, for 90 days after you objected to a change | the name of the project, at most once a day, to see whether that change was uploaded all the same. No token and nothing about you. `work` does the same |

@@ -186,8 +186,10 @@ export const HELPING: Tool[] = [
     name: 'change_settings',
     title: 'Change one setting of the volunteer work',
     description:
-      'Shows the person one of their answers from the setup, and they change it in a form. Use it for "two more jobs a week", "also run tests" or "do it in the background". "setting" only says what it is about: help (review changes, write changes, run tests), plans, agent (which assistant), amount (jobs a week and minutes), network, agent_use, attribution, keep_images, by_itself (without asking before each job), reminders (whether you may bring up a project). Leave it out when it is not clear, and they pick.',
-    input: z.strictObject({ setting: z.enum([...QUESTIONS, 'by_itself', 'reminders']).optional() }),
+      'Shows the person one of their answers from the setup, and they change it in a form. Use it for "two more jobs a week", "also run tests" or "do it in the background". "setting" only says what it is about: help (review changes, write changes, run tests), plans, agent (which assistant), amount (jobs a week and minutes), network, agent_use, attribution, keep_images, by_itself (without asking before each job), reminders (whether you may bring up a project), read_in_chat (show finished changes of their own AI in this chat, which means you read them). Leave it out when it is not clear, and they pick.',
+    input: z.strictObject({
+      setting: z.enum([...QUESTIONS, 'by_itself', 'reminders', 'read_in_chat']).optional(),
+    }),
     ask: (ctx, { setting }, person) =>
       unlessClosed(async () => ({
         done: true,
@@ -195,7 +197,13 @@ export const HELPING: Tool[] = [
         next: TELL,
       })),
     typed: (_ctx, { setting }) =>
-      setting === 'by_itself' ? 'schedule on' : setting === 'reminders' ? 'reminders on' : 'setup',
+      setting === 'by_itself'
+        ? 'schedule on'
+        : setting === 'reminders'
+          ? 'reminders on'
+          : setting === 'read_in_chat'
+            ? 'read-in-chat on'
+            : 'setup',
   }),
   defineAsking({
     name: 'choose_project',

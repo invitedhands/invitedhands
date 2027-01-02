@@ -12,6 +12,7 @@ import { askSetup } from './one-yes.ts';
 import { type Typist, yesNo } from './person.ts';
 import { draftOf, type QuestionName, summaryOf } from './questions.ts';
 import { KEEPS_LOG, limitedBy, missingPermissions, possibleRoles, saidYes, setupGap } from './setup.ts';
+import { ABOUT_CHAT } from './to-read.ts';
 
 /** Setting up and changing it in the forms of an assistant. The commands ask the same questions with the same parts. */
 
@@ -81,6 +82,18 @@ const REMINDERS = {
 export const aboutReminders = (ctx: Context): string =>
   ctx.notices.load().never_ask ? REMINDERS.off : REMINDERS.on;
 
+/** Whether finished changes of the person's own AI are shown in the chat. */
+export function setReadInChat(ctx: Context, on: boolean): string {
+  ctx.configs.update((old) => ({ ...old, read_in_chat: on }));
+  return on ? READING.on : READING.off;
+}
+const READING = {
+  on: 'Finished changes are shown in the chat, where your assistant reads them. You still approve each one in a form.',
+  off: 'Finished changes open in a read-only page in your browser. Your assistant does not read them.',
+};
+export const aboutReading = (ctx: Context): string =>
+  ctx.configs.load()?.read_in_chat ? READING.on : READING.off;
+
 async function connect(ctx: Context, person: Typist): Promise<Outcome> {
   const config = ctx.requireConfig();
   const identity = await ctx.keys.load();
@@ -114,7 +127,7 @@ async function offerAlone(ctx: Context, person: Typist, answer: boolean | null =
   }
 }
 
-export type Setting = QuestionName | 'by_itself' | 'reminders';
+export type Setting = QuestionName | 'by_itself' | 'reminders' | 'read_in_chat';
 
 /** One answer, with the old one above it. */
 export async function changeSetting(ctx: Context, person: Typist, wanted: Setting | null): Promise<string[]> {
@@ -132,6 +145,14 @@ export async function changeSetting(ctx: Context, person: Typist, wanted: Settin
       choices: yesNo('Yes', 'No reminders'),
     });
     return [answer === null ? 'Nothing was changed.' : setReminders(ctx, answer === 'yes')];
+  }
+  if (wanted === 'read_in_chat') {
+    const answer = await person.choose({
+      ...{ facts: [ABOUT_CHAT], only: [ABOUT_CHAT] },
+      ask: 'Show finished changes in the chat?',
+      choices: yesNo('Yes, in the chat', 'No, in the browser'),
+    });
+    return [answer === null ? 'Nothing was changed.' : setReadInChat(ctx, answer === 'yes')];
   }
   const answers = await askOneChange(ctx, person, before, wanted);
   const { said } = await keep(ctx, before, answers, before.board);
