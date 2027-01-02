@@ -6,7 +6,7 @@ var __export = (target, all) => {
 };
 
 // packages/keeper/index.ts
-import { appendFileSync as appendFileSync2, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync as writeFileSync2 } from "node:fs";
 import path3 from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 
@@ -12626,7 +12626,16 @@ async function beginningOf(response, most) {
 }
 
 // packages/keeper/src/files.ts
-import { appendFileSync, readdirSync, readFileSync, statSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  fstatSync,
+  lstatSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync
+} from "node:fs";
 import path from "node:path";
 var Damaged = class extends Error {
   place;
@@ -12635,11 +12644,28 @@ var Damaged = class extends Error {
     this.place = place;
   }
 };
+function withFile(file2, flags, use) {
+  const name = path.basename(file2);
+  const before = lstatSync(file2, { throwIfNoEntry: false });
+  if (before && !before.isFile()) throw new Damaged(name);
+  const handle = openSync(file2, flags | (constants.O_NOFOLLOW ?? 0));
+  try {
+    const found = fstatSync(handle);
+    if (!found.isFile()) throw new Damaged(name);
+    return use(handle, found.size);
+  } finally {
+    closeSync(handle);
+  }
+}
 async function readOwn(folder, keys) {
   const files = readdirSync(folder).filter((name) => /^\d{4}\.jsonl$/.test(name));
   const lines = /* @__PURE__ */ new Map();
   for (const file2 of files.sort()) {
-    const text = readFileSync(path.join(folder, file2), "utf8");
+    const text = withFile(
+      path.join(folder, file2),
+      constants.O_RDONLY,
+      (handle) => readFileSync(handle, "utf8")
+    );
     const ends = text === "" || text.endsWith("\n");
     if (!ends || Buffer.byteLength(text) > MOST_BYTES_A_YEAR) throw new Damaged(file2);
     for (const [at, one] of text.split("\n").slice(0, -1).entries()) {
@@ -12662,9 +12688,10 @@ function add(folder, lines) {
     const file2 = path.join(folder, recordFile(line.day));
     const text = `${JSON.stringify(envelope)}
 `;
-    const size = statSync(file2, { throwIfNoEntry: false })?.size ?? 0;
-    if (size + text.length > MOST_BYTES_A_YEAR) throw new Error(`${recordFile(line.day)} is full.`);
-    appendFileSync(file2, text);
+    withFile(file2, constants.O_WRONLY | constants.O_APPEND | constants.O_CREAT, (handle, size) => {
+      if (size + text.length > MOST_BYTES_A_YEAR) throw new Error(`${recordFile(line.day)} is full.`);
+      writeFileSync(handle, text);
+    });
   }
 }
 
@@ -12853,6 +12880,8 @@ async function behindTheGap(read, lines, keys, now) {
   return [...found.values()];
 }
 var BEFORE_THE_FIRST = "2025-01-01";
+var FIRST_YEAR = Number(BEFORE_THE_FIRST.slice(0, 4));
+var DAY_MS2 = 864e5;
 var MOST_ASKED = 50;
 var MOST_BYTES_AN_ANSWER = 1024 * 1024;
 var AnswerSchema = external_exports.object({ lines: external_exports.array(external_exports.unknown()).max(100) });
@@ -12896,9 +12925,11 @@ async function fromFirst(world, first, keys, own2, asked) {
   const { lines: sure, behind: mine } = asked;
   const here = [...own2, ...sure, ...mine];
   const files = new Set(here.map(({ line }) => recordFile(line.day)));
-  files.add(recordFile(recordDay(world.now)));
+  const from = Math.min(FIRST_YEAR, ...here.map(({ line }) => Number(line.day.slice(0, 4))));
+  const to = Number(recordDay(world.now + DAY_MS2).slice(0, 4));
+  for (let year = from; year <= to; year++) files.add(recordFile(`${year}-01-01`));
   const theirs = [];
-  for (const file2 of files) {
+  for (const file2 of [...files].sort()) {
     const url2 = `https://raw.githubusercontent.com/${first}/HEAD/${file2}`;
     const text = await textAt(url2, MOST_BYTES_A_YEAR, world);
     if (text === null) return { lines: sure, behind: mine, silent: true };
@@ -12920,7 +12951,7 @@ async function fromFirst(world, first, keys, own2, asked) {
 
 // packages/keeper/index.ts
 var { GITHUB_OUTPUT, GITHUB_REPOSITORY, RUNNER_TEMP } = process.env;
-var tell = (name, value) => appendFileSync2(GITHUB_OUTPUT, `${name}=${value}
+var tell = (name, value) => appendFileSync(GITHUB_OUTPUT, `${name}=${value}
 `);
 try {
   const { added, says, problems } = await keep({
@@ -12936,7 +12967,7 @@ try {
     const folder = path3.join(RUNNER_TEMP, "problems");
     mkdirSync(folder);
     for (const [at, { title, text, red }] of problems.entries())
-      writeFileSync(path3.join(folder, `${at}.${red ?? "news"}`), `${title}
+      writeFileSync2(path3.join(folder, `${at}.${red ?? "news"}`), `${title}
 ${text}`);
     tell("problems", folder);
   }

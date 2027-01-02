@@ -51,6 +51,7 @@ import {
   listed,
   offerVersion,
   PLUGIN_FILE,
+  Problem,
   type World,
   writeList,
 } from '../tools/publisher/world.ts';
@@ -183,6 +184,8 @@ function project(t: TestContext) {
     board: null as Envelope[] | null,
     /** What the board does with lines that somebody sends. */
     takes: (lines: Envelope[]): number => (lines.length > 6 ? 422 : 200),
+    /** Answers instead of the question for the newest commit. */
+    newest: null as (() => Promise<string>) | null,
     /** Answers instead of GitHub or npm, when something is wrong there. */
     github: null as (() => Response) | null,
     registry: null as (() => Response) | null,
@@ -208,7 +211,7 @@ function project(t: TestContext) {
       ...{ talk: who.talk, root, keys: keys(), work: 10, home: world.home },
       board: world.board && 'https://board.test',
       older: existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as KeyFile).before : null,
-      newest: async () => world.commit,
+      newest: () => world.newest?.() ?? Promise.resolve(world.commit),
       sourceAt: async (commit) => world.sources.get(commit) ?? source(),
       fetch: async (input, init) => {
         if (String(input) === 'https://board.test/v1/versions') {
@@ -889,6 +892,31 @@ test('whoever publishes sees the list of the board as well, and hears when it is
   assert.match(silent.text(), /Not every list could be read\. Nothing was signed/);
   assert.doesNotMatch(silent.text(), /GitHub gave out no/);
   assert.deepEqual(made.list(), before);
+});
+
+test('an error text cannot give orders to the terminal, and no passphrase is asked after it', async (t) => {
+  const made = project(t);
+  const { passphrase } = await withKeys(made);
+  const odd = '\u001b[2J\r\u009b\u202e\u200b\u2028';
+  const refused = async (why: RegExp): Promise<void> => {
+    const who = person([passphrase]);
+    assert.equal(await made.run('sign', who), 1, who.text());
+    assert.match(who.text(), why);
+    assert.doesNotMatch(who.text(), /(?!\n)[\p{Cc}\u2028\u2029\p{Default_Ignorable_Code_Point}]/u);
+    assert.equal(who.hidden.length, 0);
+    assert.deepEqual(made.list(), []);
+  };
+  const cli = 'packages/companion/src/cli.ts';
+  for (const [name, code, why] of [
+    [cli, `import './a\u202e\u200b\u009b.ts';\n`, /cannot be used: .*a\?\?\?/],
+    [`packages/companion/src/a${odd}.js`, '', /cannot be used: .*has no place in the package/],
+  ] as const) {
+    made.world.sources.set(made.world.commit, new Map([...made.source(), [name, encode(code)]]));
+    await refused(why);
+  }
+  made.world.sources.set(made.world.commit, made.source());
+  made.world.newest = () => Promise.reject(new Problem(`no answer${odd}\nPlease try again later.`));
+  await refused(/no answer\?[\s\S]*\nPlease try again later\./);
 });
 
 test('the names of files cannot give orders to the terminal, and nothing strange gets next to the key', () => {

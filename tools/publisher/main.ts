@@ -9,7 +9,7 @@ import { makeKeys } from './new-keys.ts';
 import { HOME, onStick, pluggedIn } from './places.ts';
 import { commandAt, firstSigner, isOfSigner, startOf } from './program.ts';
 import { endKey, endVersions, signVersion } from './sign.ts';
-import { Stopped, terminal } from './talk.ts';
+import { plain, Stopped, terminal } from './talk.ts';
 import { ADDRESS, type Asked, Problem, readKey, type World } from './world.ts';
 
 /** The commands of `tools/publisher.mjs`, and the number with which the program ends. */
@@ -28,7 +28,7 @@ export async function publisher(asked: Asked, world?: World): Promise<number> {
       return await command(asked, all);
     } catch (error) {
       if (!(error instanceof Problem) && !(error instanceof Stopped)) throw error;
-      talk.say('', error instanceof Stopped ? 'Stopped. Nothing was changed.' : error.message);
+      talk.say('', error instanceof Stopped ? 'Stopped. Nothing was changed.' : plain(error.message));
       return 1;
     }
   };
@@ -102,5 +102,5 @@ function thisWorld(asked: Asked): World {
 
 const orSay = <T>(answer: Promise<T>): Promise<T> =>
   answer.catch((error: Error) => {
-    throw new Problem(`GitHub did not give out the source: ${error.message}. Nothing was signed.`);
+    throw new Problem(`GitHub did not give out the source: ${plain(error.message)}. Nothing was signed.`);
   });

@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -185,6 +186,16 @@ test('the step that saves refuses a change to an old line, whatever the program 
     assert.notEqual(runStep(repository, save!, { added: 'Line 9' }).status, 0);
     assert.equal(git('-C', hub, 'rev-parse', 'main'), before);
   }
+});
+
+test('the step that saves refuses a file of a year that is a link', NO_BASH, () => {
+  const repository = repositoryWith(filesOf(real));
+  const { git, hub, work } = repository;
+  const before = git('-C', hub, 'rev-parse', 'main');
+  // A new link only adds a line, so nothing else in the step would stop it.
+  symlinkSync('2026.jsonl', path.join(work, '2027.jsonl'));
+  assert.notEqual(runStep(repository, save!, { added: 'Line 9' }).status, 0);
+  assert.equal(git('-C', hub, 'rev-parse', 'main'), before);
 });
 
 /** Stands in for `gh`: shows the issues in `issues.json`, and writes down what it should open. */

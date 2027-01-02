@@ -1,16 +1,15 @@
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { stripVTControlCharacters } from 'node:util';
 import { type AdminRequest, generateKey, type Info, InfoSchema } from '@invitedhands/protocol';
 import { PLACES_FOR_DATA, type PlaceForData, PlaceRefused } from '../../packages/board/src/config.ts';
 import { askAsOperator, requestFrom } from '../../packages/board/src/operate.ts';
-import { Stopped, type Talk, terminal } from '../publisher/talk.ts';
+import { plain, Stopped, type Talk, terminal } from '../publisher/talk.ts';
 import { Problem } from '../publisher/world.ts';
 import { type Cloudflare, cloudflare } from './cloudflare.ts';
 import { configurationFor, isFree } from './configuration.ts';
 import { type BoardFile, makeFolder, operatorKey, readBoard, writeBoard } from './folder.ts';
-import { type Version, versionOf, whatGoesUp } from './version.ts';
+import { shown, type Version, versionOf, whatGoesUp } from './version.ts';
 
 /** The commands of `tools/our-board.mjs`, and the number with which the program ends. */
 
@@ -50,7 +49,7 @@ export async function ourBoard(asked: Asked, world: World = thisWorld()): Promis
     return (await command(asked, world)) ? 0 : 1;
   } catch (error) {
     if (!(error instanceof Problem) && !(error instanceof Stopped)) throw error;
-    world.talk.say('', error instanceof Stopped ? 'Stopped.' : error.message);
+    world.talk.say('', error instanceof Stopped ? 'Stopped.' : plain(error.message));
     return 1;
   }
 }
@@ -244,8 +243,8 @@ function ourInfo(board: BoardFile, found: Info | NoBoard): Info {
     throw new Problem(`Another board answers at ${board.address}. Its key is not the one of this folder.`);
   return found;
 }
-/** What comes from an address can be anything. */
-const shown = (text: string): string => stripVTControlCharacters(text).replace(/\s+/g, ' ').slice(0, 300);
+/** The board should send a number here, and what comes from an address can be anything. */
+const count = (value: unknown): string => shown(String(value));
 
 /** A new address of Cloudflare needs a moment, sometimes some minutes. */
 async function firstAnswer(world: World, board: BoardFile): Promise<void> {
@@ -279,13 +278,13 @@ async function look(world: World, folder: string, board: BoardFile, is_new = fal
   talk.say(
     '',
     `Your board answers: ${board.address}`,
-    `Its key: ${board.board_key}`,
+    `Its key: ${shown(board.board_key ?? '')}`,
     found.simulated ? 'It is for trying. No pull request can open.' : 'It is a real one.',
     `Hands out work: ${yes(found.accepting_work)}. Lets pull requests open: ${yes(found.releases_enabled)}.`,
     data_in === (board.data_in === 'anywhere' ? null : board.data_in)
       ? `Its database is ${PLACES[board.data_in]}.`
       : `Its database is NOT ${PLACES[board.data_in]}, as this folder says. Cloudflare says: ${shown(data_in ?? 'anywhere')}. Something is wrong.`,
-    `${metrics.accounts} people with ${metrics.devices} computers, ${metrics.repositories} projects.`,
+    `${count(metrics.accounts)} people with ${count(metrics.devices)} computers, ${count(metrics.repositories)} projects.`,
     ...((metrics.kept_out_accounts ?? 0) > 0
       ? [
           `${accounts(metrics.kept_out_accounts!)} no work for a while, because reviewers kept finding something dangerous in what they wrote. A program decided that. To end it for one: ${line('ask', folder)} unblock_owner login=<name>`,
@@ -320,16 +319,16 @@ const noSuchPlace = (folder: string, { data_in, real }: BoardFile): string =>
   ].join('\n');
 
 const yes = (is: boolean): string => (is ? 'yes' : 'no');
-const many = (n: number, what: string): string => `${n} ${what}${n === 1 ? '' : 's'}`;
-const accounts = (n: number): string => (n === 1 ? '1 account gets' : `${n} accounts get`);
+const many = (n: number, what: string): string => `${count(n)} ${what}${n === 1 ? '' : 's'}`;
+const accounts = (n: number): string => (n === 1 ? '1 account gets' : `${count(n)} accounts get`);
 
 /** The board notes it about once an hour. */
 const needsHelp = (minutes: number | undefined): boolean => minutes === undefined || minutes > 90;
 
 function timer(what: string, minutes: number | undefined): string {
   if (minutes === undefined) return `${what}: not yet. The first time can take half an hour.`;
-  if (needsHelp(minutes)) return `${what}: NOT for ${minutes} minutes. Something is wrong.`;
-  return `${what}: works, noted ${minutes} minutes ago.`;
+  if (needsHelp(minutes)) return `${what}: NOT for ${count(minutes)} minutes. Something is wrong.`;
+  return `${what}: works, noted ${count(minutes)} minutes ago.`;
 }
 
 async function tell(
@@ -342,7 +341,11 @@ async function tell(
   const answer = await askAsOperator(address, key, request, fetch).catch(() => null);
   if (!answer) throw new Problem(`${address} does not answer.`);
   if (!answer.ok) throw new Problem(`The board refused: ${shown(answer.text)}`);
-  return JSON.parse(answer.text);
+  try {
+    return JSON.parse(answer.text);
+  } catch {
+    throw new Problem(`The board answered with something that cannot be read: ${shown(answer.text)}`);
+  }
 }
 
 async function ask(world: World, folder: string, board: BoardFile, words: string[]): Promise<boolean> {
@@ -352,7 +355,7 @@ async function ask(world: World, folder: string, board: BoardFile, words: string
   } catch (error) {
     throw new Problem(error instanceof Error ? error.message : String(error));
   }
-  world.talk.say(JSON.stringify(await tell(world, folder, board, request), null, 2));
+  world.talk.say(plain(JSON.stringify(await tell(world, folder, board, request), null, 2)));
   return true;
 }
 
@@ -413,7 +416,7 @@ async function takeDown(world: World, folder: string, board: BoardFile): Promise
       );
     refuseOthers(there, board);
     const people = await tell(world, folder, board, { action: 'metrics' }).then(
-      (answer) => `${(answer as { metrics: Record<string, number> }).metrics.accounts} people use it.`,
+      (answer) => `${count((answer as { metrics: Record<string, number> }).metrics.accounts)} people use it.`,
       () => 'It does not answer, so nobody knows how many people use it.',
     );
     talk.say(
