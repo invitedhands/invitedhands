@@ -2,7 +2,7 @@
 
 With it, you help open-source projects by talking to your assistant, and it can tell you that a project you use asks for a little help. Before it does anything, you are asked in a form. Your assistant cannot answer for you, unless you let it run every command without asking or trust a folder whose settings do that.
 
-> **Status:** alpha, published on npm as `@invitedhands/companion`. Installing it from GitHub and npm with the two lines below was tried in the real Claude Code 2.1.358 on Linux: it loads the seven skills, the two hooks and the MCP server without errors. Earlier, without a login and with a made-up AI, the short commands worked and the forms appeared. Nobody has had a real conversation with it yet, and nobody has tried it on Windows, on a Mac or in the desktop app.
+> **Status:** alpha, published on npm as `@invitedhands/companion`. Installing it from GitHub and npm with the two lines below was tried in the real Claude Code 2.1.358 on Linux: it loads the seven skills, the two hooks and the MCP server without errors. Earlier, without a login and with a made-up AI, the short commands worked and the forms appeared. On Windows, also in the Claude desktop app, it has since been used in real conversations to set up volunteering and do writing jobs from the public noticeboard. Nobody has tried it on a Mac yet.
 
 ## Install
 

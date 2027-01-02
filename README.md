@@ -69,7 +69,7 @@ One person started this, and it needs more. You do not have to know the code.
 
 - Maintainers: try the practice version, and tell us what would stop you from using it.
 - TypeScript developers: some issues are marked `good first issue`, and there is [a map of the code](packages/README.md).
-- People with a Mac, or who use Windows every day: nobody here has a Mac. The tests pass on Windows in our automatic checks, but on a real Windows computer only the sandbox and the packaging have been tried.
+- People with a Mac, or who use Windows every day: nobody here has a Mac. The tests pass on Windows in our automatic checks, and the plugin, the commands, the sandbox and the packaging have been tried on a real Windows computer. We still want more testers on Windows and macOS.
 - People who use another assistant than Claude Code: try it there, and tell us what is missing.
 - Anybody who likes to break things: try it here, and [tell us privately](SECURITY.md) what you find.
 - People who run a similar project: tell us which of your formats or lists we should read.
@@ -79,11 +79,12 @@ One person started this, and it needs more. You do not have to know the code.
 
 ## What is untried
 
-- **Tested, on one Linux computer:** the rules, the signatures, the noticeboard, the commands, isolated test runs, the GitHub Action, and reading the files of other platforms. On one Windows 10 computer: the sandbox and the packaging.
+- **Tested, on one Linux computer:** the rules, the signatures, the noticeboard, the commands, isolated test runs, the GitHub Action, and reading the files of other platforms.
 - **Tried with the real Claude, on Linux, only on test material of our own:** three trial jobs, a security check of ten cases, and one pull request made with `invitedhands do` in a test project.
+- **Tried on one Windows 10 computer:** setup, the Claude Code plugin (also in the Claude desktop app), the sandbox, the packaging, and real volunteer writing jobs through the public noticeboard. The changes from those jobs are waiting for independent reviews.
 - **Only in the demo, with made-up people, assistants and GitHub:** the whole way with volunteers, from the label to the finished pull request.
 - **Written, and switched off until it was tried for real:** work in the background. That is about a twentieth of the code.
-- **Never tried:** a pull request that volunteers made through the public noticeboard, a maintainer from outside this project, macOS.
+- **Still untried:** a pull request that volunteers finished through the public noticeboard and that was merged, a maintainer from outside this project, macOS.
 
 So far only Claude Code can do the work. [What we know about the others](docs/guides/assistants.md)
 

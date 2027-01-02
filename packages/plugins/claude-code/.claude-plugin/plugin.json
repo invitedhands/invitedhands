@@ -1,6 +1,6 @@
 {
   "name": "invitedhands",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets your assistant tell you when a project you use asks for a little help. It asks you before it does anything.",
   "author": {
     "name": "InvitedHands contributors"

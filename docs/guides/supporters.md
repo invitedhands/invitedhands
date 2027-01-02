@@ -4,7 +4,7 @@ Do you pay for Claude, and use a program that other people make for free? Your C
 
 **Does my AI plan allow this?** You use your own login, on your own computer, and you approve each job. No account or key is shared. Your provider's rules apply to what your assistant does; for Claude Code, read [legal and compliance](https://code.claude.com/docs/en/legal-and-compliance). A provider's terms can restrict unattended or automated use, so check yours before you let anything run without you. We cannot promise what your provider allows.
 
-> **This is an alpha.** The public noticeboard, which hands out the work, is live at `https://board.invitedhands.org`, and the program is on npm as `@invitedhands/companion`. With a real account, Claude has only done trial jobs on test material of our own, never a job from a public noticeboard. You can [try it with made-up projects](../../README.md#see-it-work) first.
+> **This is an alpha.** The public noticeboard, which hands out the work, is live at `https://board.invitedhands.org`, and the program is on npm as `@invitedhands/companion`. Real volunteer writing jobs have been run through the public noticeboard on Windows, but no change has passed all its reviews and become a finished pull request yet. You can [try it with made-up projects](../../README.md#see-it-work) first.
 
 - **What it does:** your Claude writes a small change for such a program, or reads a change that somebody else wrote and says what is wrong with it. The people who make the program decide.
 - **What it takes:** a part of your own AI plan. You say how much at most, and you are asked before each job. By default the program stops when your plan allowance is nearly used up, and it never goes on with paid credits.
@@ -30,7 +30,7 @@ The easiest way is our plugin for Claude Code. You need no terminal.
 
    > I want to help open source.
 
-Then [one small form follows](#talk-to-your-assistant). The plugin was tried on Linux, and not yet on Windows, on a Mac or in the desktop app. [What was tried](../../packages/plugins/README.md)
+Then [one small form follows](#talk-to-your-assistant). The plugin was tried on Linux and on Windows, including in the Claude desktop app, and not yet on a Mac. [What was tried](../../packages/plugins/README.md)
 
 ## Set it up safely
 
