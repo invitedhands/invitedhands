@@ -121,9 +121,13 @@ test('the same signed request twice at the same moment is one job', async () => 
   const body = { roles: ['implementer'], profiles: ['node-test'] };
   const request = await w.sign(alice.key, 'POST', '/v1/claims', body);
   const copy = request.clone();
-  w.meanwhile(async () => assert.ok((await w.deliver<{ work: Work | null }>(copy)).body.work));
-  const late = await w.deliver(request);
-  assert.notEqual(late.status, 500);
+  let second = 0;
+  w.meanwhile(async () => {
+    second = (await w.deliver(copy)).status;
+  });
+  const first = await w.deliver<{ work: Work | null }>(request);
+  assert.deepEqual([first.status, second], [200, 401]);
+  assert.ok(first.body.work);
   assert.deepEqual([w.count('tasks'), w.count('leases')], [1, 1]);
 });
 

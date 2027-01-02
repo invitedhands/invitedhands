@@ -13,6 +13,7 @@ import {
   UnfinishedSchema,
   type WentBack,
 } from '@invitedhands/protocol';
+import { addPart, LARGE, POLICY, planned, start } from './planned.ts';
 import { andQuality, DAY, HOUR, type Person, policyText, REPO, saysOf, serious, World } from './world.ts';
 
 /**
@@ -555,4 +556,84 @@ test('a project that gets the name of another one starts without its pull reques
   // The same issue number can be worked on again.
   const work = await w.mustClaim(await w.person('ben'), ['implementer'], NAMED);
   assert.equal(work.task.issue.number, 1);
+});
+
+/** Another project gets the name, and somebody registers it. */
+async function takeName(w: World): Promise<void> {
+  w.github.repo(REPO).project_id += 1000;
+  w.now += 2 * HOUR;
+  await w.register(await w.person('newcomer-to-the-name'));
+}
+
+test('parts of the project before do not count for a plan of the one that has its name now', async () => {
+  const w = await start(POLICY);
+  await planned(w);
+  addPart(w, 21);
+  addPart(w, 22);
+  const part = await w.candidate(21);
+  await w.approve(part.task);
+  await w.submit(part, 101);
+  const key = 'acme/widgets';
+  const before = w.store.goal(key, LARGE)!;
+  assert.deepEqual([before.pulls, before.builders.length], [[101], 1]);
+
+  await takeName(w);
+  await planned(w, ['quinn', 'ria', 'sol']);
+  const after = w.store.goal(key, LARGE)!;
+  assert.deepEqual([after.begun, after.done, after.pulls, after.builders], [[], [], [], []]);
+});
+
+test('who worked on a number or read a plan before is free to do so in the project that has the name now', async () => {
+  const w = await start(POLICY.replace('[documentation]', '[documentation], max_active: 5'));
+  const { paula } = await planned(w);
+  w.addIssue(1);
+  const old = await w.candidate(1);
+
+  await takeName(w);
+  // Wrote issue 1 before.
+  const again = await w.mustClaim(old.author, ['implementer'], { repositories: [REPO], issue: 1 });
+  const answer = await w.submitCandidate(old.author, again, await w.changeset('AGAIN'));
+  assert.equal(answer.status, 200, JSON.stringify(answer.body));
+  // Wrote the plan before, and that issue 1 was never theirs.
+  addPart(w, 21);
+  await w.candidate(21);
+  const review = await w.mustClaim(paula, ['correctness'], { repositories: [REPO] });
+  assert.ok([1, 21].includes(review.task.issue.number));
+  await w.submitReview(paula, review);
+  const next = await w.mustClaim(paula, ['correctness'], { repositories: [REPO] });
+  assert.deepEqual(
+    [review.task.issue.number, next.task.issue.number].sort((a, b) => a - b),
+    [1, 21],
+  );
+});
+
+test('reports about the project before do not stand in the way of reports about the one with its name', async () => {
+  const w = await World.create({
+    policy: policyText('tasks: {types: [documentation], max_active: 9}\n').replace(
+      'per_week: 1',
+      'per_week: 9',
+    ),
+  });
+  w.addIssue(2);
+  w.addIssue(3);
+  await w.register(await w.person('founder'));
+  const [ann, ben] = await w.experienced('ann', 'ben');
+  const report = async (by: Person, issue: number): Promise<void> => {
+    const { lease } = await w.mustClaim(by, ['implementer'], { repositories: [REPO], issue });
+    const body = { fence: lease.fence, reason: 'provider_refused' };
+    const answer = await w.send(by.key, 'POST', `/v1/leases/${lease.id}/release`, body);
+    assert.equal(answer.status, 200, JSON.stringify(answer.body));
+  };
+  const stopped = () => w.driver.exec('SELECT stopped_at FROM repositories')[0]!.stopped_at;
+  await report(ann!, 1);
+
+  await takeName(w);
+  await report(ann!, 2);
+  assert.equal(stopped(), null);
+  await report(ben!, 3);
+  assert.notEqual(stopped(), null);
+  const kept = w.driver.exec(
+    "SELECT settled FROM given_back WHERE owner = (SELECT owner FROM devices WHERE login = 'ann')",
+  );
+  assert.equal(kept.length, 2, 'what ann reported before still counts for ann');
 });

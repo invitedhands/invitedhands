@@ -98,7 +98,7 @@ export async function claim(board: Board, signed: Caller, body: unknown): Promis
     const plan = await board.store.planClaim(caller, request, looked, except);
     if ('stale' in plan && plan.stale && !refreshed) {
       refreshed = true;
-      if (await refreshStale(board, request)) continue;
+      if (await refreshStale(board, request, caller)) continue;
     }
     // Whoever names a project wants to know what is wrong with it. Everybody else only wants work.
     if (plan.kind === 'none')
@@ -145,7 +145,7 @@ async function lookAtPullRequests(board: Board, caller: Caller, options: PullOpt
   const device = caller.device_id;
   let refused = false;
   for (const option of options) {
-    if (!(await board.store.takePullRequest(device, option.repo, option.number))) continue;
+    if (!(await board.store.takePullRequest(caller, option.repo, option.number))) continue;
     const count = (requests: number) =>
       correctCount(board, device, requests, GITHUB_REQUESTS.new_pull_request);
     try {
@@ -161,7 +161,7 @@ async function lookAtPullRequests(board: Board, caller: Caller, options: PullOpt
       // The project could not be read, and that was one.
       await count(1);
       await board.store.leavePullRequest(caller, option.repo, option.number, true);
-      await board.store.backOff(option.repo, error.retry_after_s);
+      await board.store.backOff(option.repo, error.retry_after_s, caller);
     }
   }
   return refused;
@@ -321,7 +321,7 @@ async function startImplementation(
     } catch (error) {
       if (!(error instanceof UpstreamError)) throw error;
       await board.store.leaveIssue(caller, option.repo, option.issue);
-      await board.store.backOff(option.repo, error.retry_after_s);
+      await board.store.backOff(option.repo, error.retry_after_s, caller);
       reasons = [unreadable(error)];
       continue;
     }
@@ -334,7 +334,9 @@ async function startImplementation(
     }
     // Now we know who asks. Whoever adds one organization after the other had their turn with another project.
     const { asked_by, asked_by_account } = offer;
-    if (option.asked_by === null && asked_by !== null) {
+    const lacksAccount =
+      option.asked_by === asked_by && option.asked_by_account === null && asked_by_account !== null;
+    if (asked_by !== null && (option.asked_by === null || lacksAccount)) {
       const first = await board.store.noteAsker(option.repo, asked_by, asked_by_account);
       if (!first && request.repositories.length === 0) {
         later.push(offer);

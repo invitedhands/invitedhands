@@ -33,7 +33,34 @@ test('a home folder outside the one of the account does not count for the real p
   const outside = path.join(path.parse(account).root, 'made-up-home');
   assert.equal(trustedHome(outside), account);
   assert.equal(trustedHome(path.join(account, 'sub')), path.join(account, 'sub'));
-  assert.equal(trustedHome(outside, null), outside);
+  assert.equal(trustedHome(outside, undefined, null), outside);
+});
+
+test('a home folder inside the project does not count for the real program', () => {
+  const account = accountHome()!;
+  const project = path.join(account, 'project');
+  for (const home of [project, path.join(project, 'sub')])
+    assert.equal(trustedHome(home, project), account, home);
+  for (const [home, cwd] of [
+    [account, project],
+    [account, account],
+    [path.join(account, 'other'), project],
+    [project, path.join(project, 'sub')],
+  ] as const)
+    assert.equal(trustedHome(home, cwd), home, `${home} from ${cwd}`);
+});
+
+test('our files stay out of a project that a variable calls the home folder', () => {
+  const account = '/home/a';
+  const project = `${account}/project`;
+  for (const platform of ['linux', 'darwin'] as const) {
+    const usual = statePaths({}, platform, account, project, account);
+    assert.ok(usual.key.startsWith('/home/a/'), usual.key);
+    assert.deepEqual(statePaths({}, platform, account, account, account), usual);
+    const env = { XDG_CONFIG_HOME: `${project}/config`, XDG_STATE_HOME: `${project}/state` };
+    for (const home of [project, `${project}/sub`])
+      assert.deepEqual(statePaths(env, platform, home, project, account), usual, `${platform} ${home}`);
+  }
 });
 
 test('with the home folder of the account, no folder for settings leads out of it', {

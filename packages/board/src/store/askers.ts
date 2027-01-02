@@ -51,7 +51,12 @@ export function noteAsker(db: Db, repo: string, login: string, account: number |
 
 export function rememberAsker(db: Db, repo: string, login: string, account: number | null): boolean {
   const row = repoRow(db, repo);
-  if (!row || row.asked_by !== null) return true;
+  if (!row) return true;
+  if (row.asked_by !== null) {
+    if (row.asked_by === login && row.asked_by_account === null && account !== null)
+      backfillAccount(db, repo, login, account);
+    return true;
+  }
   const place = personPlace(db, login);
   const others = [place, place + PLACES];
   db.sql.exec(
@@ -65,6 +70,17 @@ export function rememberAsker(db: Db, repo: string, login: string, account: numb
     WHERE offers IN (${ANYTHING.join(', ')}) AND place IN (?, ?) AND key <> ? LIMIT 1`;
   // With the place of this person it already took turns with the others.
   return others.includes(row.place) || !db.one(hasOthers, ...others, repo);
+}
+
+/** For rows that were written before the number of the account was read. Who asks and their place stay as they are. */
+function backfillAccount(db: Db, repo: string, login: string, account: number): void {
+  db.sql.exec('UPDATE repositories SET asked_by_account = ? WHERE key = ?', account, repo);
+  db.sql.exec(
+    'UPDATE tasks SET asked_by_account = ? WHERE repo = ? AND asked_by = ? AND asked_by_account IS NULL',
+    account,
+    repo,
+    login,
+  );
 }
 
 /** The person behind each of these projects, see `askerOf`. */

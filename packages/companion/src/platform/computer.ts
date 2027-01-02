@@ -72,7 +72,7 @@ export function isIn(folder: string, place: string, { platform }: Pick<Computer,
 /**
  * Whether a place lies in the folder that the program was started in, which can be the project of a stranger, also
  * without any mark of Git. Somebody who works in their home folder, or above it, has no project that could be told
- * apart from it.
+ * apart from it. A folder below the home folder of the account stays a project, also when a variable calls it home.
  */
 export function isInProject(
   place: string,
@@ -85,7 +85,9 @@ export function isInProject(
   const account = here.platform === process.platform ? accountHome() : null;
   if (
     account
-      ? isIn(cwd, account, here) || (isIn(home, cwd, here) && isIn(cwd, home, here))
+      ? isIn(cwd, account, here) ||
+        // A home folder outside the one of the account, as tests make one up.
+        (!isIn(account, cwd, here) && isIn(home, cwd, here) && isIn(cwd, home, here))
       : isIn(cwd, home, here)
   )
     return false;

@@ -64,7 +64,7 @@ async function sentBack(
 
 /** Why there is nothing for this person, or null when there is something. Nothing is handed out. */
 function why(w: World, { key }: Person, repositories = [REPO]): string | null {
-  const caller = { device_id: key.deviceId, nonce: '', created: 0 };
+  const caller = { device_id: key.deviceId, nonce: '', created: 0, request: 'r' };
   const request = { roles: ['implementer', 'correctness', 'security'], repositories, ...PROFILES };
   const plan = w.store.planClaim(caller, request as never);
   return plan.kind === 'none' ? plan.reasons.map(inWords).join() : null;

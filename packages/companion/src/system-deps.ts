@@ -30,9 +30,9 @@ import { WATCH_ON } from './watch/here.ts';
 
 /** The real world: this terminal, this network, this computer. Loaded in pieces so that `--help` stays instant. */
 
-async function loadRunner(deps: Pick<Deps, 'env' | 'platform' | 'home'>): Promise<RunnerPort> {
+async function loadRunner(deps: Pick<Deps, 'env' | 'platform' | 'home' | 'cwd'>): Promise<RunnerPort> {
   const { createRunner } = await import('./runner/index.ts');
-  const { stateDir } = statePaths(deps.env, deps.platform, deps.home);
+  const { stateDir } = statePaths(deps.env, deps.platform, deps.home, deps.cwd);
   const runner = createRunner({ state_dir: stateDir });
   return {
     ...runner,
@@ -65,8 +65,8 @@ function gitSetting(name: string, cwd: string): Promise<string | null> {
 const LEAD_ON_MS = 60 * 1000;
 
 /** For systems on which other users can see the address that a browser is started with. */
-function leadOnFile(url: string, home: string): string {
-  const paths = statePaths(process.env, process.platform, home);
+function leadOnFile(url: string, home: string, cwd: string): string {
+  const paths = statePaths(process.env, process.platform, home, cwd);
   ensurePrivateDir(paths.stateDir);
   writePrivate(
     paths.leadOn,
@@ -147,15 +147,15 @@ export function systemDeps(): Deps {
     process.stderr,
     new StreamPrompter(process.stdin, process.stdout, interactive),
   );
-  const home = trustedHome(homedir());
-  const base = { env: process.env, platform: process.platform, home };
+  const cwd = process.cwd();
+  const home = trustedHome(homedir(), cwd);
+  const base = { env: process.env, platform: process.platform, home, cwd };
   let runner: Promise<RunnerPort> | null = null;
   const gh = findProgram('gh');
   const updates = updatesHere();
   const record = ourRecord();
   return {
     ...base,
-    cwd: process.cwd(),
     terminal,
     stdin: process.stdin,
     stdout: process.stdout,
@@ -183,8 +183,8 @@ export function systemDeps(): Deps {
     },
     gitIdentity: async () => {
       // From the home folder, so that a repository in the current folder cannot suggest a name.
-      const cwd = path.resolve(home);
-      const [name, email] = [await gitSetting('user.name', cwd), await gitSetting('user.email', cwd)];
+      const from = path.resolve(home);
+      const [name, email] = [await gitSetting('user.name', from), await gitSetting('user.email', from)];
       return name && email ? { name, email } : null;
     },
     ...(OFFERED || WATCH_ON ? { system: { ...thisSystem(onlyInstalled()), jobs: OFFERED } } : {}),
@@ -193,7 +193,7 @@ export function systemDeps(): Deps {
     ...(record ? { record } : {}),
     watch: WATCH_ON,
     own: OWN_ON,
-    openBrowser: (url) => openWith(browserCommand(url, (to) => leadOnFile(to, home))),
+    openBrowser: (url) => openWith(browserCommand(url, (to) => leadOnFile(to, home, cwd))),
     openText: (file) => openWith(textCommand(file)),
     onInterrupt: (handler) => {
       // Ctrl+C, the end of the program, and a closed window. After the last one there is nothing left to write to, and

@@ -7,7 +7,7 @@ import { PRODUCT } from '@invitedhands/protocol';
 import type { Context } from '../context.ts';
 import { CliError, EXIT, exitCodeOf, messageOf } from '../errors.ts';
 import { isInProject } from '../platform/computer.ts';
-import { isFullPath, pick, searchFolders, WINDOWS_VARIABLES } from '../platform/index.ts';
+import { isFullPath, pick, searchFolders, trustedHome, WINDOWS_VARIABLES } from '../platform/index.ts';
 import { hasItsNode, installedAt, rememberNode, rememberWhereFrom } from '../program/came-from.ts';
 import { ownFolder, readOwn } from '../program/own.ts';
 import { type ProgramPlace, placeHere, settle } from '../program/place.ts';
@@ -59,14 +59,18 @@ function whereItStarts(): Pick<System, 'script' | 'place' | 'settle' | 'from'> {
 /** What leads a program of the system to the person's session and settings. */
 const LEADING = ['XDG_CONFIG_HOME', 'XDG_STATE_HOME', 'XDG_DATA_HOME', 'XDG_RUNTIME_DIR', 'LOCALAPPDATA'];
 
+/** Variables that name the home folder. */
+const HOMES = ['HOME', 'USERPROFILE'];
+
 /** Without what a project set to lead into itself. */
 function session(env: Record<string, string>): Record<string, string> {
   const here = { platform: process.platform };
   const cwd = process.cwd();
+  const home = trustedHome(homedir(), cwd);
   return Object.fromEntries(
-    Object.entries(env).filter(
-      ([name, value]) => !LEADING.includes(name) || !isInProject(value, cwd, homedir(), here),
-    ),
+    Object.entries(env)
+      .filter(([name, value]) => !LEADING.includes(name) || !isInProject(value, cwd, home, here))
+      .map(([name, value]) => [name, HOMES.includes(name) ? trustedHome(value, cwd) : value]),
   );
 }
 

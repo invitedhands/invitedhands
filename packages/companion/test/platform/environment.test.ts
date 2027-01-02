@@ -99,7 +99,7 @@ test('the usual address of Docker is known for each system, and only this comput
   assert.equal(usualAddress(on('linux', { HOME: '/home/a' }), all), 'unix:///var/run/docker.sock');
   assert.equal(usualAddress(on('darwin', { HOME: '/Users/a' }), none), 'unix:///var/run/docker.sock');
   assert.equal(
-    usualAddress(on('darwin', { HOME: '/Users/a' }), all, '/work/project', null),
+    usualAddress(on('darwin', { HOME: '/Users/a' }), all, '/work/project', '/Users/a'),
     'unix:///Users/a/.docker/run/docker.sock',
   );
   assert.equal(usualAddress(WINDOWS, none), 'npipe:////./pipe/docker_engine');
@@ -165,7 +165,8 @@ test('Docker is not asked with settings from the project', () => {
 
 test('only the places of the system and of this account count for a socket or a pipe', () => {
   const here = on('linux', { HOME: '/home/a' });
-  const is = (address: string): boolean => isOnThisComputer(address, here, '/work/project', '/home/a');
+  const files: SocketFiles = { lstat: () => null, stat: () => null, uid: 1000 };
+  const is = (address: string): boolean => isOnThisComputer(address, here, '/work/project', '/home/a', files);
   for (const address of [
     'unix:///run/user/1000/docker.sock',
     'unix:///run/podman/podman.sock',
@@ -262,4 +263,25 @@ test('a file where Docker Desktop puts its socket on a Mac does not hide the usu
   mkdirSync(join(home, '.docker', 'run'), { recursive: true });
   writeFileSync(join(home, '.docker', 'run', 'docker.sock'), '');
   assert.equal(address(), 'unix:///var/run/docker.sock');
+});
+
+test('the folder of running programs counts only for the user whose number it has', () => {
+  const here = on('linux', { HOME: '/home/a' });
+  const is = (socket: string, uid: number | undefined): boolean => {
+    const files: SocketFiles = { lstat: () => null, stat: () => null, uid };
+    return isOnThisComputer(`unix://${socket}`, here, '/work/project', '/home/a', files);
+  };
+  for (const folder of ['/run/user', '/var/run/user']) {
+    assert.ok(is(`${folder}/1000/docker.sock`, 1000), folder);
+    assert.ok(!is(`${folder}/1001/docker.sock`, 1000), folder);
+    assert.ok(!is(`${folder}/1000/docker.sock`, undefined), folder);
+  }
+});
+
+test('on a Mac without an account, the usual address is one that counts', () => {
+  const here = on('darwin', { HOME: '/Users/a' });
+  const address = usualAddress(here, () => true, '/work/project', null);
+  assert.equal(address, 'unix:///var/run/docker.sock');
+  assert.ok(isOnThisComputer(address, here, '/work/project', null));
+  assert.ok(!isOnThisComputer('unix:///Users/a/.docker/run/docker.sock', here, '/work/project', null));
 });

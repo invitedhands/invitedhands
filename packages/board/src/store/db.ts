@@ -57,6 +57,11 @@ export class Db {
     return this.all<T>(sql, ...params)[0] ?? null;
   }
 
+  /** Rows inserted, updated or deleted since the database was opened. */
+  written(): number {
+    return this.one<{ n: number }>('SELECT total_changes() AS n')!.n;
+  }
+
   tx<T>(body: (now: number) => T): T {
     return this.sql.transaction(() => body(this.clock()));
   }
