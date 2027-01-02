@@ -1,6 +1,6 @@
 {
   "name": "@invitedhands/board",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The server that hands out work to volunteers, chooses the reviewers and signs the result",
   "type": "module",
   "exports": {
@@ -20,9 +20,9 @@
     "measure:accounts": "node measure/many-accounts.ts"
   },
   "dependencies": {
-    "@invitedhands/github": "0.1.0",
-    "@invitedhands/interop": "0.1.0",
-    "@invitedhands/protocol": "0.1.0",
+    "@invitedhands/github": "0.1.1",
+    "@invitedhands/interop": "0.1.1",
+    "@invitedhands/protocol": "0.1.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
