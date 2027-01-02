@@ -2,7 +2,7 @@ import type { ProjectPast } from '@invitedhands/github';
 import { type RepoRef, repoKey } from '@invitedhands/protocol';
 import { projectOwner } from '../assignment.ts';
 import { DAY, LIMITS } from '../limits.ts';
-import type { DeviceRow, Familiar, TaskRow } from '../rows.ts';
+import type { DeviceRow, Familiar, RepoRow, TaskRow } from '../rows.ts';
 import { personPlace } from './askers.ts';
 import { type Db, insert } from './db.ts';
 import { isNamed, isSameAccount } from './named.ts';
@@ -29,16 +29,18 @@ export function forget(db: Db, owner: string): void {
   db.sql.exec('DELETE FROM helped WHERE owner = ?', owner);
 }
 
-type Place = Pick<TaskRow, 'repo' | 'trusted' | 'security_by' | 'invited' | 'asked_by'>;
+type Place = Pick<TaskRow, 'repo' | 'trusted' | 'security_by' | 'invited' | 'asked_by' | 'asked_by_account'>;
 
 /** Whoever the policy names, owns the project or put the label on. That says nothing about them anywhere else. */
 function isOfProject(
   db: Db,
-  { repo, trusted, security_by, invited, asked_by }: Place,
+  { repo, trusted, security_by, invited, asked_by, asked_by_account }: Place,
   person: Person,
 ): boolean {
   const login = person.login.toLowerCase();
-  if ((projectOwner(repo) === login || asked_by === login) && isSameAccount(db, repo, person)) return true;
+  const asker = { asked_by, asked_by_account };
+  if ((projectOwner(repo) === login || asked_by === login) && isSameAccount(db, repo, person, asker))
+    return true;
   return [trusted, security_by, invited].some(
     (list) => list !== null && isNamed(db, repo, JSON.parse(list) as string[], person),
   );
@@ -53,10 +55,11 @@ export function familiar(db: Db, place: Place, person: Person, known = isKnown(d
 /** The same for whole projects, before anybody has looked at their issues. */
 export const isTheirs = (
   db: Db,
-  { key, asked_by }: { key: string; asked_by: string | null },
+  { key, ...asker }: Pick<RepoRow, 'key' | 'asked_by' | 'asked_by_account'>,
   person: Person,
 ): boolean =>
-  [projectOwner(key), asked_by].includes(person.login.toLowerCase()) && isSameAccount(db, key, person);
+  [projectOwner(key), asker.asked_by].includes(person.login.toLowerCase()) &&
+  isSameAccount(db, key, person, asker);
 
 /** They write one change after the other. Otherwise the reviews that only others can do would never keep up. */
 export const writesAlready = (db: Db, owner: string, tasks: string): boolean =>

@@ -45,18 +45,19 @@ export function isStillNew({ place, since, helpers, asked_by }: RepoRow, now: nu
  * Remembers who put the label on. False when this person has other projects here, so that somebody else is next. The
  * first one counts, or two people who label in turn would move their project back and forth.
  */
-export function noteAsker(db: Db, repo: string, login: string): boolean {
-  return db.tx(() => rememberAsker(db, repo, login));
+export function noteAsker(db: Db, repo: string, login: string, account: number | null = null): boolean {
+  return db.tx(() => rememberAsker(db, repo, login, account));
 }
 
-export function rememberAsker(db: Db, repo: string, login: string): boolean {
+export function rememberAsker(db: Db, repo: string, login: string, account: number | null): boolean {
   const row = repoRow(db, repo);
   if (!row || row.asked_by !== null) return true;
   const place = personPlace(db, login);
   const others = [place, place + PLACES];
   db.sql.exec(
-    'UPDATE repositories SET asked_by = ?, place = ? WHERE key = ?',
+    'UPDATE repositories SET asked_by = ?, asked_by_account = ?, place = ? WHERE key = ?',
     login,
+    account,
     row.place >= PLACES ? place + PLACES : place,
     repo,
   );

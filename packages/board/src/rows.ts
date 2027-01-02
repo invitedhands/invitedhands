@@ -154,6 +154,8 @@ export interface RepoRow {
   spot: number;
   /** Who put the label on, in small letters. Null until we have read the first issue. */
   asked_by: string | null;
+  /** GitHub's number for the account of `asked_by`. Null when it was not read. */
+  asked_by_account: number | null;
   since: number;
   /** JSON list of numbers that stand for people who finished something here, two at most. Only while it is new. */
   helpers: string;
@@ -363,6 +365,8 @@ export interface TaskRow {
   built_by: string | null;
   /** See `NewWork`. */
   asked_by: string | null;
+  /** See `RepoRow`. */
+  asked_by_account: number | null;
   /** Who made the change is new here, or not. As it was when they got it. */
   author_is: Familiar;
   /** 1 when somebody new gave back a review of this candidate. Then the others are for people we know. */
@@ -575,6 +579,7 @@ export interface ImplementationOption {
   issue: number;
   /** See `RepoRow`. */
   asked_by: string | null;
+  asked_by_account: number | null;
   known: KnownIssue | null;
   /** See `RepoSummary`. */
   taken?: boolean;
@@ -660,6 +665,8 @@ export interface NewWork {
   by_licence: boolean;
   /** Who put the label on, in small letters. Null when the policy alone asks for this. */
   asked_by: string | null;
+  /** See `RepoRow`. */
+  asked_by_account: number | null;
   /** See `TaskRow`. */
   own_from: number | null;
   max_active: number;

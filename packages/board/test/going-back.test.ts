@@ -524,3 +524,35 @@ test('nothing noted about a project stays when another one has its name', async 
   assert.deepEqual(w.driver.exec('SELECT number FROM issues WHERE spent = 1 OR plan_task IS NOT NULL'), []);
   assert.equal(w.state(task), 'cancelled');
 });
+
+test('a project that gets the name of another one starts without its pull requests and people', async () => {
+  const w = await World.create();
+  const maintainer = await w.person('maintainer');
+  const { author, task } = await w.candidate();
+  await w.approve(task);
+  const key = 'acme/widgets';
+  await w.submit({ author, task }, 17);
+  assert.equal(w.state(task), 'submitted');
+  assert.deepEqual(w.store.openPullRequests(key), [17]);
+  w.driver.exec('INSERT INTO joined (repo, owner, at) VALUES (?, ?, ?)', key, 'someone', w.now);
+  w.driver.exec(
+    `INSERT INTO reports (repo, pull, head_commit, task_id, candidate_digest, listed, rank, decided_at, base_branch)
+     VALUES (?, 9, 'a', 'task_old', 'b', 1, 0, ?, 'main')`,
+    key,
+    w.now,
+  );
+  const count = (table: string) =>
+    w.driver.exec(`SELECT COUNT(*) AS n FROM ${table} WHERE repo = ?`, key)[0]!.n;
+  assert.deepEqual([count('joined'), count('reports'), count('releases')], [1, 1, 1]);
+
+  w.github.repo(REPO).project_id += 1000;
+  w.now += 2 * HOUR;
+  await w.register(maintainer);
+  assert.deepEqual([count('joined'), count('reports'), count('releases')], [0, 0, 0]);
+  assert.equal(w.state(task), 'closed');
+  assert.deepEqual(w.driver.exec('SELECT id FROM tasks WHERE open = 1'), []);
+  assert.deepEqual(w.store.openPullRequests(key), []);
+  // The same issue number can be worked on again.
+  const work = await w.mustClaim(await w.person('ben'), ['implementer'], NAMED);
+  assert.equal(work.task.issue.number, 1);
+});

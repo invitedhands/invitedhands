@@ -24,7 +24,7 @@ import {
   type WorkParts,
 } from '../rows.ts';
 import { givenBackBy, rememberAsker } from './askers.ts';
-import { leaveIssue, pullId } from './being-read.ts';
+import { endIssueReading, pullId } from './being-read.ts';
 import { audit, callerOf, requireWork, spend, spendForClaim } from './caller.ts';
 import { type Db, insert, repoRow, update } from './db.ts';
 import { assignedTo, drawnFor, isDrawn, isTaken } from './draw.ts';
@@ -269,7 +269,7 @@ export function grantImplementation(db: Db, caller: Caller, offer: NewTask): Gra
     spend(db, caller);
     // The abandoned attempt was bound to an older commit, so every attempt gets a task of its own.
     if (previous) moveTask(db, previous, 'superseded', now);
-    if (!isNew) leaveIssue(db, offer.repo, offer.issue);
+    if (!isNew) endIssueReading(db, offer.repo, offer.issue);
     else
       insert(
         db,
@@ -296,12 +296,13 @@ export function grantImplementation(db: Db, caller: Caller, offer: NewTask): Gra
 }
 
 /** How a task remembers whose project it is. */
-const placeOf = ({ repo, trusted, security_by, invited, asked_by }: NewWork) => ({
+const placeOf = ({ repo, trusted, security_by, invited, asked_by, asked_by_account }: NewWork) => ({
   repo,
   trusted: trusted && JSON.stringify(trusted),
   security_by: security_by && JSON.stringify(security_by),
   invited: invited && JSON.stringify(invited),
   asked_by,
+  asked_by_account,
 });
 
 function insertTask(
@@ -448,7 +449,7 @@ export function acceptPullRequest(db: Db, caller: Caller, offer: NewPullCheck): 
         repo: offer.repo,
         task_id: task.id,
       });
-    if (offer.asked_by !== null) rememberAsker(db, offer.repo, offer.asked_by);
+    if (offer.asked_by !== null) rememberAsker(db, offer.repo, offer.asked_by, offer.asked_by_account);
     audit(db, now, null, 'pull_request_accepted', task.id);
     return true;
   });

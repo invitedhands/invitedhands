@@ -42,7 +42,7 @@ const noteOf = (code: 'issue_not_read' | 'pull_request_not_read', again_at: numb
  * then nobody is left to say so. The note goes away with `leaveIssue` or when the work begins. If it stays, the issue
  * is left alone for an hour, or everybody who draws it would fail. Returns why it cannot be read now, or null.
  */
-export function takeIssue(db: Db, repo: string, number: number): Said | null {
+export function takeIssue(db: Db, caller: Caller, repo: string, number: number): Said | null {
   return db.tx((now) => {
     const row = issueRow(db, repo, number);
     if (isAside(row, now)) return say('issue_left_alone');
@@ -54,6 +54,7 @@ export function takeIssue(db: Db, repo: string, number: number): Said | null {
       number,
     );
     if (task && !isAbandoned(task)) return TAKEN;
+    spendForClaim(db, caller);
     forgetSpokenFor(db, repo, number);
     const look_at = now + LIMITS.pullAgainMs;
     insert(
@@ -68,6 +69,20 @@ export function takeIssue(db: Db, repo: string, number: number): Said | null {
 
 /** `refused`: why nobody can take it, when it was read. */
 export function leaveIssue(
+  db: Db,
+  caller: Caller,
+  repo: string,
+  number: number,
+  refused: { reasons: Reason[]; title: string | null } | null = null,
+): void {
+  db.tx(() => {
+    spendForClaim(db, caller);
+    endIssueReading(db, repo, number, refused);
+  });
+}
+
+/** For use inside of a transaction that has counted the request already, or that has none. */
+export function endIssueReading(
   db: Db,
   repo: string,
   number: number,
@@ -150,7 +165,7 @@ export function leavePullRequest(db: Db, caller: Caller, repo: string, number: n
  */
 export function startPolicy(db: Db, digest: string, project = '', issue: number | null = null): boolean {
   return db.tx((now) => {
-    if (issue !== null) leaveIssue(db, project.toLowerCase(), issue);
+    if (issue !== null) endIssueReading(db, project.toLowerCase(), issue);
     const note = db.one<{ started_at: number }>(
       'SELECT started_at FROM unread_policies WHERE digest = ?',
       digest,

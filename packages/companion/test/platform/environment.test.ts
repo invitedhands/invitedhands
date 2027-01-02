@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
@@ -13,6 +14,7 @@ import {
   neutralFolder,
   onlyInstalled,
   pick,
+  type SocketFiles,
   usualAddress,
   variable,
 } from '../../src/platform/index.ts';
@@ -197,4 +199,67 @@ test('Docker is not asked with settings or a socket from outside of the account'
     usualAddress(on('darwin', { HOME: '/tmp/h' }), () => true, '/work/project', '/Users/a'),
     'unix:///Users/a/.docker/run/docker.sock',
   );
+});
+
+test('what is there under the folders of running programs has to be a socket of the system or of this person', () => {
+  const here = on('linux', { HOME: '/home/a' });
+  const entry = (uid: number, socket = true) => ({ uid, isSocket: () => socket });
+  const is = (
+    socket: string,
+    found: Partial<Record<'lstat' | 'stat', ReturnType<typeof entry>>>,
+  ): boolean => {
+    const files: SocketFiles = {
+      lstat: () => found.lstat ?? null,
+      stat: () => found.stat ?? null,
+      uid: 1000,
+    };
+    return isOnThisComputer(`unix://${socket}`, here, '/work/project', '/home/a', files);
+  };
+  const system = '/var/run/docker.sock';
+  assert.ok(is(system, {}), 'not there');
+  assert.ok(is(system, { lstat: entry(0, false), stat: entry(0) }), 'a link to a socket of the system');
+  assert.ok(is(system, { lstat: entry(0, false), stat: entry(1000) }), 'a link to a socket of this person');
+  assert.ok(!is(system, { stat: entry(0, false) }), 'a file');
+  assert.ok(!is(system, { stat: entry(1001) }), 'of somebody else');
+
+  const own = '/run/user/1000/docker.sock';
+  assert.ok(is(own, {}), 'not there');
+  assert.ok(is(own, { lstat: entry(1000) }));
+  assert.ok(!is(own, { lstat: entry(1000, false), stat: entry(1000) }), 'a link or a file');
+  assert.ok(!is(own, { lstat: entry(1001) }), 'of somebody else');
+  assert.ok(!is(own, { lstat: entry(0) }), 'of the system');
+
+  assert.ok(!is('/home/a/docker.sock', { lstat: entry(1001) }), 'of somebody else in the account');
+  assert.ok(!is('/run/other.sock', {}), 'no usual name');
+  assert.ok(!is('/var/run/other/docker.sock', { lstat: entry(0), stat: entry(0) }), 'no usual name');
+});
+
+test('without an account, no variable says where the home folder is', () => {
+  const nothing: SocketFiles = { lstat: () => null, stat: () => null, uid: 1000 };
+  for (const HOME of ['/work/project', '/work', '/tmp/h']) {
+    const here = on('linux', { HOME });
+    const is = (socket: string): boolean =>
+      isOnThisComputer(`unix://${socket}`, here, '/work/project', null, nothing);
+    assert.ok(!is(`${HOME}/docker.sock`), HOME);
+    assert.ok(!is(`${HOME}/.docker/run/docker.sock`), HOME);
+    for (const socket of ['/var/run/docker.sock', '/run/docker.sock', '/run/podman/podman.sock'])
+      assert.ok(is(socket), socket);
+    const asked = contextVariables(
+      { HOME, DOCKER_HOST: `unix://${HOME}/docker.sock` },
+      here,
+      '/work/project',
+      null,
+    );
+    assert.equal(asked.DOCKER_HOST, undefined, HOME);
+  }
+});
+
+test('a file where Docker Desktop puts its socket on a Mac does not hide the usual address', (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ih-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const address = () => usualAddress(on('darwin'), undefined, '/work/project', home);
+  assert.equal(address(), 'unix:///var/run/docker.sock');
+  mkdirSync(join(home, '.docker', 'run'), { recursive: true });
+  writeFileSync(join(home, '.docker', 'run', 'docker.sock'), '');
+  assert.equal(address(), 'unix:///var/run/docker.sock');
 });

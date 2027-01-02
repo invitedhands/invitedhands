@@ -271,6 +271,15 @@ export class FakeGitHub implements GitHubReader {
     return repo;
   }
 
+  /** As GitHub does, names the account of whoever put a label on. */
+  private withAccounts<T extends IssueSnapshot | null>(issue: T): T {
+    if (!issue) return issue;
+    const label_events = issue.label_events.map((event) =>
+      event.actor === null ? event : { actor_id: this.accountId(event.actor), ...event },
+    );
+    return { ...issue, label_events };
+  }
+
   private enter(): void {
     this.calls++;
     if (this.outage) throw new UpstreamError(this.outage);
@@ -293,7 +302,8 @@ export class FakeGitHub implements GitHubReader {
       repo: snapshotOf(repo),
       project_id: repo.project_id,
       owner_id: this.accountId(repo.owner),
-      issue: request.issue === undefined ? null : this.issueWithClaims(repo, request.issue),
+      issue:
+        request.issue === undefined ? null : this.withAccounts(this.issueWithClaims(repo, request.issue)),
       blobs,
       text_files: texts,
       pull_request: found ? (pull as PullSnapshot) : null,
@@ -432,7 +442,7 @@ export class FakeGitHub implements GitHubReader {
       const pull = this.pullsOf(repo).find(({ number }) => number === ref.number);
       if (repo && pull) {
         const { updated_at: _, ...facts } = pull;
-        reading = { repo: snapshotOf(repo), ...facts };
+        reading = { repo: snapshotOf(repo), ...facts, snapshot: this.withAccounts(facts.snapshot) };
       }
       const count = reading?.changed_files ?? 0;
       const most =

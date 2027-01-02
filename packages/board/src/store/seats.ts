@@ -176,7 +176,7 @@ function stepsIn(
   if (!hasWaited(task, now) || mayBeNew(role, seats.newcomer)) return false;
   // Whether an objection counts is no question for one review among others.
   if (!seats.reviewed.includes(other) || seats.disputed.includes(role)) return false;
-  return isTheirs(db, { key: task.repo, asked_by: task.asked_by }, person);
+  return isTheirs(db, { ...task, key: task.repo }, person);
 }
 
 /** Somebody who asks for a review, now or in the last day, and what they had before. */

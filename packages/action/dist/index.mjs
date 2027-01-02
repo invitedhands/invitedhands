@@ -25069,7 +25069,15 @@ var init_snapshot = __esm({
        * The event that put each current label in place. `actor` is null when a bot, an app or an agent applied it,
        * because automation cannot consent. A label with no known event is left out.
        */
-      label_events: external_exports.array(external_exports.strictObject({ label: external_exports.string(), actor: login.nullable(), at: instant })),
+      label_events: external_exports.array(
+        external_exports.strictObject({
+          label: external_exports.string(),
+          actor: login.nullable(),
+          /** GitHub's number for the account behind `actor`. Left out when unknown. */
+          actor_id: external_exports.int().positive().nullable().optional(),
+          at: instant
+        })
+      ),
       /** Latest title change or body edit, or null when never edited. */
       edited_at: instant.nullable(),
       edited_by: login.nullable(),
@@ -27329,7 +27337,7 @@ var DiscussionNode = external_exports.object({
         __typename: external_exports.enum(["LabeledEvent", "UnlabeledEvent"]),
         createdAt: time4,
         label: external_exports.object({ name: external_exports.string() }),
-        actor: actor.optional(),
+        actor: actor.unwrap().extend({ databaseId: external_exports.int().nullish() }).nullable().optional(),
         intent: external_exports.unknown().optional()
       })
     )

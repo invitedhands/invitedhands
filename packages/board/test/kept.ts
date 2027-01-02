@@ -124,7 +124,9 @@ export const KEPT: Record<string, Kept> = {
       'repositories: summary',
     ],
   },
-  'Who put the label on.': { columns: ['repositories: asked_by', 'tasks: asked_by'] },
+  'Who put the label on.': {
+    columns: ['repositories: asked_by asked_by_account', 'tasks: asked_by asked_by_account'],
+  },
   'Who helped a new project first.': { columns: ['repositories: helpers'] },
 
   'Who wants to do an issue themselves.': {

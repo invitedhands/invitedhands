@@ -105,7 +105,7 @@ export function whyNotWrite(db: Db, task: TaskRow, who: Writes, by_project = fal
   if (!by_project && waitsToWrite(writersOf(task), person.owner, LIMITS.rounds, now))
     return say('write_again_later');
   if (!by_project && gaveBack(who, task)) return say('issue_tried_before');
-  if (who.known || isTheirs(db, { key: task.repo, asked_by: task.asked_by }, person)) return null;
+  if (who.known || isTheirs(db, { ...task, key: task.repo }, person)) return null;
   if (who.busy) return say('waits_for_its_reviews');
   const issue = issueRow(db, task.repo, task.issue);
   return issue && isForOthers(issue, now) ? TAKEN : null;

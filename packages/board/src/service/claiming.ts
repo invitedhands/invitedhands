@@ -310,7 +310,7 @@ async function startImplementation(
   let reasons = [say('nothing_waiting')];
   const later: NewTask[] = [];
   for (const option of worthTrying.slice(0, LIMITS.issueReadsPerClaim)) {
-    const aside = await board.store.takeIssue(option.repo, option.issue);
+    const aside = await board.store.takeIssue(caller, option.repo, option.issue);
     if (aside !== null) {
       if (named) reasons = [aside];
       continue;
@@ -320,32 +320,32 @@ async function startImplementation(
       offer = await offerFor(board, option, caller, request);
     } catch (error) {
       if (!(error instanceof UpstreamError)) throw error;
-      await board.store.leaveIssue(option.repo, option.issue);
+      await board.store.leaveIssue(caller, option.repo, option.issue);
       await board.store.backOff(option.repo, error.retry_after_s);
       reasons = [unreadable(error)];
       continue;
     }
     if ('reasons' in offer) {
       // What is in the way of one person is nothing that the maintainer has to know.
-      await board.store.leaveIssue(option.repo, option.issue, offer.personal ? null : offer);
+      await board.store.leaveIssue(caller, option.repo, option.issue, offer.personal ? null : offer);
       board.unavailable.set(offer.personal ? mine(option) : id(option), now + LIMITS.listRefreshMs);
       if (named) reasons = [forVolunteers(offer.reasons)];
       continue;
     }
     // Now we know who asks. Whoever adds one organization after the other had their turn with another project.
-    const { asked_by } = offer;
+    const { asked_by, asked_by_account } = offer;
     if (option.asked_by === null && asked_by !== null) {
-      const first = await board.store.noteAsker(option.repo, asked_by);
+      const first = await board.store.noteAsker(option.repo, asked_by, asked_by_account);
       if (!first && request.repositories.length === 0) {
         later.push(offer);
         // It has been read, so somebody else may have it meanwhile.
-        await board.store.leaveIssue(option.repo, option.issue);
+        await board.store.leaveIssue(caller, option.repo, option.issue);
         continue;
       }
     }
     const grant = await board.store.grantImplementation(caller, offer);
     if ('work' in grant) return assigned(grant.work);
-    await board.store.leaveIssue(option.repo, option.issue);
+    await board.store.leaveIssue(caller, option.repo, option.issue);
     if (named) reasons = [grant.refused];
   }
   // Nobody else waits.
@@ -374,7 +374,8 @@ async function offerFor(
   const place = type === 'plan' ? null : await placeOf(board, option.repo, project);
   if (place && 'waits' in place) return refuse(place.waits);
   const isPlan = type === 'plan';
-  const asked_by = whoAsked(issue, (isPlan ? policy.plans! : policy.tasks).eligible_labels);
+  const asker = whoAsked(issue, (isPlan ? policy.plans! : policy.tasks).eligible_labels);
+  const asked_by = asker?.login ?? null;
   const { own_checks, own_from } = isPlan
     ? { own_checks: null, own_from: null }
     : ownChecksOf(policy, repo.owner, asked_by, board.now());
@@ -401,6 +402,7 @@ async function offerFor(
     ...namedIn(policy, isPlan),
     by_licence: policy.invitation.condition !== undefined,
     asked_by,
+    asked_by_account: asker?.account ?? null,
     own_from,
     profile: isPlan ? null : neededProfile(policy),
     ...limitsOf(policy, isPlan),

@@ -168,17 +168,20 @@ export function namedIn(
   };
 }
 
-/** Who put on the newest of these labels that is there now, in small letters. Null when GitHub names nobody. */
+/**
+ * Who put on the newest of these labels that is there now: the login in small letters and, when known, GitHub's number
+ * for the account. Null when GitHub names nobody.
+ */
 export function whoAsked(
   { labels, label_events }: Pick<IssueSnapshot, 'labels' | 'label_events'>,
   wanted: readonly string[],
-): string | null {
+): { login: string; account: number | null } | null {
   const here = new Set(labels.map((name) => name.toLowerCase()));
   const counts = new Set(wanted.map((name) => name.toLowerCase()).filter((name) => here.has(name)));
   const [newest] = label_events
     .filter(({ label }) => counts.has(label.toLowerCase()))
     .sort((a, b) => b.at - a.at);
-  return newest?.actor?.toLowerCase() ?? null;
+  return newest?.actor ? { login: newest.actor.toLowerCase(), account: newest.actor_id ?? null } : null;
 }
 
 /** What a volunteer needs to run the tests of this project, or null when the maintainer leaves them to the project. */

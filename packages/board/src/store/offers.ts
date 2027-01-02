@@ -181,7 +181,7 @@ export function offerIn(db: Db, row: RepoRow, now: number): Offer {
   const summary = summaryOf(row);
   const tasks = summary ? tasksOf(db, row.key, now) : [];
   const known = summary ? listedIssues(db, row) : new Map<number, IssueRow>();
-  const { key: repo, owner, name, asked_by } = row;
+  const { key: repo, owner, name, asked_by, asked_by_account } = row;
   if (summary?.checks) offer.pulls = pullsIn(db, row, tasks, known, now);
   if (summary && row.accepting === 1) {
     const taken = new Set(tasks.filter((task) => !isAbandoned(task)).map((task) => task.issue));
@@ -189,7 +189,7 @@ export function offerIn(db: Db, row: RepoRow, now: number): Offer {
       numbersOf(list)
         .filter((issue) => !taken.has(issue) && !isAside(known.get(issue), now))
         .map((issue) => ({
-          ...{ repo, owner, name, issue, asked_by, known: knownIssue(known.get(issue)) },
+          ...{ repo, owner, name, issue, asked_by, asked_by_account, known: knownIssue(known.get(issue)) },
           taken: summary.taken?.includes(issue) ?? false,
         }));
     if (summary.types.length > 0) offer.issues = free(row.issues);
@@ -329,10 +329,12 @@ export function implementationOptions(
   offerOf: (row: RepoRow) => Offer,
 ): { options: ImplementationOption[]; full: boolean; absent: boolean } {
   const { person } = search;
-  const untried = ({ repo, issue, known, asked_by }: ImplementationOption): boolean =>
+  const untried = ({ repo, issue, known, asked_by, asked_by_account }: ImplementationOption): boolean =>
     !known ||
     (!triedBefore(history, repo, issue, known.epoch) &&
-      (search.known || !isForOthers(known, search.now) || isTheirs(db, { key: repo, asked_by }, person)));
+      (search.known ||
+        !isForOthers(known, search.now) ||
+        isTheirs(db, { key: repo, asked_by, asked_by_account }, person)));
   let full = false;
   let absent = false;
   const found: ImplementationOption[] = [];
