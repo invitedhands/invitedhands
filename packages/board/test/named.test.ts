@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { POLICY_PATH, type Role } from '@invitedhands/protocol';
 import { Db } from '../src/store/db.ts';
 import { isTheirs } from '../src/store/known.ts';
-import { isNamedSomewhere } from '../src/store/named.ts';
+import { isNamed, isNamedSomewhere, namesThatDoNotCount } from '../src/store/named.ts';
 import { DAY, type Person, policyText, REPO, World } from './world.ts';
 
 /**
@@ -101,7 +101,7 @@ test('GitHub is asked about new names at once, and about all of them once a week
   assert.deepEqual(asked.slice(2), [['ann']]);
   const open = await World.create();
   await open.register(await open.person('maintainer'));
-  assert.deepEqual(open.driver.exec('SELECT * FROM named'), []);
+  assert.deepEqual(open.driver.exec('SELECT * FROM named_lists'), []);
 });
 
 test('a name in a policy also means one account when pull requests are offered', async () => {
@@ -120,4 +120,30 @@ test('whoever takes over the name of the owner of a project is not one of it', a
   const theirs = (owner: string) =>
     isTheirs(dbOf(w), { key: 'acme/widgets', asked_by: null }, { login: 'acme', owner });
   assert.deepEqual([theirs('github:5'), theirs('github:6')], [true, false]);
+});
+
+test('a long list of names costs few rows to write, also without an account', async () => {
+  const logins = (prefix: string, count: number): string[] =>
+    Array.from({ length: count }, (_, n) => `${prefix}${n}`);
+  const [only, trusted, security] = [logins('only', 200), logins('trusted', 50), logins('security', 50)];
+  const w = await World.create({
+    policy: policyText(
+      `volunteers: {only: [${only}]}\nquality: {trusted_reviewers: [${trusted}], security_reviewers: [${security}]}\n`,
+    ),
+  });
+  w.github.numbers.set('only0', 5);
+  w.github.nobody.add('only1');
+  const register = async (): Promise<number> => {
+    const before = w.written();
+    const { status, body } = await w.send(null, 'POST', '/v1/repositories', REPO);
+    assert.equal(status, 200, JSON.stringify(body));
+    return w.written() - before;
+  };
+  assert.ok((await register()) < 10);
+  w.now += 8 * DAY;
+  assert.ok((await register()) < 10);
+  const db = dbOf(w);
+  const named = (owner: string) => isNamed(db, 'acme/widgets', ['only0'], { login: 'Only0', owner });
+  assert.deepEqual([named('github:5'), named('github:6')], [true, false]);
+  assert.deepEqual(namesThatDoNotCount(db, 'acme/widgets'), [{ login: 'only1', account: 'none' }]);
 });

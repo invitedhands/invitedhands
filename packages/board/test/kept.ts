@@ -119,6 +119,7 @@ export const KEPT: Record<string, Kept> = {
   'Names in the file of a project.': {
     columns: [
       'named: repo login account present looked_at',
+      'named_lists: repo people',
       'tasks: trusted security_by invited',
       'repositories: summary',
     ],

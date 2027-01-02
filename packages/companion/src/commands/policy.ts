@@ -26,8 +26,8 @@ function printProblems(ctx: Context, name: string, problems: PolicyProblem[]): v
     `${name} does not work yet. Until it is fixed, nobody can start anything in your project.`,
     ...problems.flatMap((item) => [
       '',
-      `${item.line === null ? '' : `Line ${item.line}: `}${item.where}: ${item.what}`,
-      `  Fix: ${item.fix}`,
+      `${item.line === null ? '' : `Line ${item.line}: `}${safe(item.where, 200)}: ${safe(item.what, 500)}`,
+      `  Fix: ${safe(item.fix, 1000)}`,
     ]),
   );
 }
@@ -97,7 +97,7 @@ async function check(ctx: Context, args: Args): Promise<ExitCode> {
   if (switches.includes(NOTHING_ON)) term.print(`To choose what you would like: ${bin} policy init`);
   const meaning = describePolicy(result.policy).filter((line) => !switches.includes(line));
   if (meaning.length > 0) term.print('', 'It means:', ...meaning.map((line) => `  ${line}`));
-  for (const warning of warnings) term.print('', `Please check: ${warning}`);
+  for (const warning of warnings) term.print('', `Please check: ${safe(warning, 1000)}`);
   return EXIT.ok;
 }
 

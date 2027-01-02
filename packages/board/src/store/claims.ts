@@ -218,7 +218,8 @@ function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): voi
     `INSERT INTO joined (repo, owner, at) SELECT key, ?1, ?2 FROM repositories
      WHERE key IN (SELECT value FROM json_each(?3))
        AND EXISTS (SELECT 1 FROM json_each(summary, '$.only') WHERE value = ?4)
-       AND NOT EXISTS (SELECT 1 FROM named WHERE repo = key AND login = ?4 AND account IS NOT COALESCE(?6, account))
+       AND NOT EXISTS (SELECT 1 FROM named_lists n CROSS JOIN json_each(n.people) p
+         WHERE n.repo = key AND p.key = ?4 AND p.value ->> 0 IS NOT COALESCE(?6, p.value ->> 0))
      ON CONFLICT (repo, owner) DO UPDATE SET at = excluded.at WHERE at <= excluded.at - ?5`,
     owner,
     now,

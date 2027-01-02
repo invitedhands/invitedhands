@@ -304,6 +304,7 @@ test('a database of the first version gets what was added since, and keeps its r
   migrate(sql);
   // Back to how the first version left it.
   sql.exec('DROP TABLE participation_before');
+  sql.exec('DROP TABLE named_lists');
   for (const [table, column] of [
     ['openings', 'returned'],
     ['repositories', 'owner_account'],
@@ -312,12 +313,23 @@ test('a database of the first version gets what was added since, and keeps its r
     sql.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
   sql.exec('UPDATE schema_version SET version = 1');
   sql.exec(`INSERT INTO openings (task_id, owner, device_id, at, until) VALUES ('t', 'o', 'd', 1, 2)`);
+  sql.exec(`INSERT INTO named (repo, login, account, present, looked_at)
+    VALUES ('a/b', 'ann', 5, 6, 7), ('a/b', 'typo', NULL, NULL, 8), ('c/d', 'bob', 9, 9, 10)`);
   migrate(sql);
+  const lists = sql.exec('SELECT repo, people FROM named_lists ORDER BY repo');
+  assert.deepEqual(
+    lists.map(({ repo, people }) => [repo, JSON.parse(String(people))]),
+    [
+      ['a/b', { ann: [5, 6, 7], typo: [null, null, 8] }],
+      ['c/d', { bob: [9, 9, 10] }],
+    ],
+  );
+  assert.deepEqual(sql.exec('SELECT * FROM named'), []);
   assert.deepEqual(
     { ...sql.exec('SELECT task_id, returned FROM openings')[0] },
     { task_id: 't', returned: 0 },
   );
   assert.deepEqual(sql.exec('SELECT * FROM participation_before'), []);
-  assert.equal(sql.exec('SELECT version FROM schema_version')[0]!.version, 2);
+  assert.equal(sql.exec('SELECT version FROM schema_version')[0]!.version, 3);
   sql.close();
 });

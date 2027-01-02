@@ -513,3 +513,18 @@ test('check looks for a script in the folder in which the command runs', async (
     text,
   );
 });
+
+test('check writes out no control characters from the names of settings', async (t) => {
+  const text = 'version: 1\nenabled: true\n"color\\u001b[31m": 1\n';
+  const control = /[^\P{Cc}\n]/u;
+  const result = await checkPolicyText(text);
+  assert.ok(!result.ok);
+  assert.equal(result.problems[0]!.where, 'color[31m');
+  assert.doesNotMatch(Object.values(result.problems[0]!).join('\n'), control);
+  const { person, repo, file } = maintainer(t);
+  put(file, text);
+  const printed = await person.run(['policy', 'check', repo]);
+  assert.equal(printed.code, 1, printed.text);
+  assert.match(printed.text, /this setting does not exist/);
+  assert.doesNotMatch(printed.text, control);
+});

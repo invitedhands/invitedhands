@@ -35,6 +35,7 @@ import { checkPolicyText, type PolicyProblem } from '../policy/check.ts';
 import { allWarnings } from '../policy/other-rules.ts';
 import { wrongNameHere } from '../policy/wrong-name.ts';
 import { lstatOrNull } from '../state/files.ts';
+import { safe } from '../terminal.ts';
 import { draftOf } from './from-file.ts';
 import { currentFile, endsWatch, keptSettings, type SwitchOff, writePolicy } from './save.ts';
 import { TEST_PLAN, type Tried, titleOf } from './words.ts';
@@ -84,7 +85,7 @@ export interface Saved {
 }
 
 export const problemText = (problems: PolicyProblem[]): string =>
-  `The file would not work yet. ${problems.map(({ where, what }) => `${where}: ${what}`).join('; ')}.`;
+  `The file would not work yet. ${problems.map(({ where, what }) => `${safe(where, 200)}: ${safe(what, 500)}`).join('; ')}.`;
 
 const TESTS: readonly Setting[] = ['quality.test_profile', ...TEST_PLAN];
 /** `false` leaves the tests to the project itself, so no volunteer needs a command or an image. */

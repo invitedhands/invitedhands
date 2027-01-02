@@ -9,7 +9,7 @@ import { ASK_LOOK, lookAtNew } from '../maintainer/own-look.ts';
 import { projectFolder } from '../maintainer/project.ts';
 import { IssueRequest } from '../maintainer/request.ts';
 import { type Suggested, usableAgents } from '../maintainer/suggest.ts';
-import { fullText, safe } from '../terminal.ts';
+import { copyText, fullText, safe } from '../terminal.ts';
 import { projectArgument } from './inbox.ts';
 
 const { bin } = PRODUCT;
@@ -82,7 +82,8 @@ async function change({ term }: Context, request: IssueRequest): Promise<void> {
 
 async function openForm({ term, deps }: Context, request: IssueRequest): Promise<void> {
   const { url, paste } = request.link;
-  if (paste) term.print('', 'The text is too long for a link. Copy it from here:', '', request.body, '');
+  if (paste)
+    term.print('', 'The text is too long for a link. Copy it from here:', '', copyText(request.body), '');
   const opened = await deps.openBrowser(url);
   term.print(
     '',
