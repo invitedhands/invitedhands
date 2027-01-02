@@ -99,7 +99,9 @@ test('Claude Code: folders outside of the account are not handed on, also for th
   const fake = installFake(tempDir(t), 'claude');
   const account = accountHome()!;
   const elsewhere = join(parse(account).root, 'elsewhere');
-  for (const name of names) process.env[name] = elsewhere;
+  // The program itself writes into its place for temporary files, so this one must be there.
+  const temporary = tempDir(t);
+  for (const name of names) process.env[name] = name === 'TMPDIR' ? temporary : elsewhere;
   await createClaudeCodeAdapter({ test_executable: fake.executable }).authStatus();
   const { env } = fake.calls().find(({ args }) => args[0] === 'auth')!;
   assert.deepEqual(
