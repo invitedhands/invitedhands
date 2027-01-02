@@ -493,3 +493,34 @@ test('the next version is for the code that the project has now', async () => {
   assert.equal(same.body.state, 'independent_review', 'it can be right with the newer code');
   await w.approve(task);
 });
+
+test('nothing noted about a project stays when another one has its name', async () => {
+  const w = await World.create();
+  const maintainer = await w.person('maintainer');
+  const { task } = await w.candidate();
+  await w.register(maintainer);
+  w.driver.exec(
+    `UPDATE repositories SET asked_by = 'old-asker', helpers = '[1]', stopped_at = 1, states_at = 1, since = 1,
+       standing = '{"next":5,"pulls":[{"number":9,"created_at":1,"head_commit":"a","author":"x"}]}'`,
+  );
+  w.driver.exec(`UPDATE issues SET spent = 1, plan_task = 'task_old', approval = 'old'`);
+  w.github.repo(REPO).project_id += 1000;
+  w.now += 2 * HOUR;
+  await w.register(maintainer);
+  const [row] = w.driver.exec(
+    'SELECT asked_by, helpers, stopped_at, states_at, since, standing FROM repositories',
+  );
+  assert.deepEqual(
+    { ...row },
+    {
+      asked_by: null,
+      helpers: '[]',
+      stopped_at: null,
+      states_at: 0,
+      since: w.now,
+      standing: '{"next":null,"pulls":[]}',
+    },
+  );
+  assert.deepEqual(w.driver.exec('SELECT number FROM issues WHERE spent = 1 OR plan_task IS NOT NULL'), []);
+  assert.equal(w.state(task), 'cancelled');
+});

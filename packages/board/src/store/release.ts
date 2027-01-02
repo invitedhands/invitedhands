@@ -44,6 +44,17 @@ function runningPermission(db: Db, task: TaskRow, device: DeviceRow): ReleaseRow
   return release;
 }
 
+/**
+ * Whether this computer may still say that the pull request is there. The writer may. Somebody else only while the
+ * permission is theirs and they did not give their turn back or close what they had opened. Reporting late is fine.
+ */
+function requireReporter(db: Db, task: TaskRow, { device_id }: DeviceRow, given: OpeningRow | null): void {
+  if (!given) return;
+  const ended = given.closed_at !== null || given.returned === 1 || task.only_writer === 1;
+  if (ended || releaseOf(db, task)?.device_id !== device_id)
+    throw new ApiError('conflict', say('nothing_allowed'));
+}
+
 /** A pause of all work holds for permissions too. */
 function requireReleases(db: Db): void {
   requireWork(db);
@@ -205,7 +216,8 @@ export function prepareSubmission(
 ): Material | TaskStatus {
   return db.tx((now) => {
     const device = callerOf(db, caller, now);
-    const { task } = theirTask(db, device, taskId, now);
+    const { task, given } = theirTask(db, device, taskId, now);
+    requireReporter(db, task, device, given);
     if (task.pull_request !== null) {
       if (task.pull_request === pull) return statusOf(db, task, device.owner);
       throw new ApiError('conflict', say('pull_request_open', { number: task.pull_request! }));
@@ -225,7 +237,8 @@ function awaitsPullRequest(db: Db, task: TaskRow): boolean {
 export function confirmPullRequest(db: Db, caller: Caller, taskId: string, pull: ShownPull): TaskStatus {
   return db.tx((now) => {
     const device = callerOf(db, caller, now);
-    const { task } = theirTask(db, device, taskId, now);
+    const { task, given } = theirTask(db, device, taskId, now);
+    requireReporter(db, task, device, given);
     if (task.pull_request === pull.number) return statusOf(db, task, device.owner);
     if (!awaitsPullRequest(db, task)) throw new ApiError('conflict', say('nothing_allowed'));
     spend(db, caller);

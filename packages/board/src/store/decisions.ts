@@ -26,7 +26,7 @@ import { audit, callerOf } from './caller.ts';
 import { type Db, insert, repoRow, update } from './db.ts';
 import { startOver } from './going-back.ts';
 import { noteDanger } from './kept-out.ts';
-import { mayHaveOpened, openingOf } from './openings.ts';
+import { openingOf, openingsOf } from './openings.ts';
 import { enter } from './record.ts';
 import { roundsOf, saveRounds } from './rounds.ts';
 import { proofOf, requestsFor, TRIED } from './rules.ts';
@@ -134,7 +134,7 @@ export function readMaterial(db: Db, task: TaskRow, whole: boolean): Material {
     gave_back: whole ? gaveBack(db, task) : 0,
     release,
     released_to: release && participantOf(db, release.device_id, release.owner).by.owner,
-    may_have_opened: mayHaveOpened(db, task),
+    openings: openingsOf(db, task.id),
   };
 }
 

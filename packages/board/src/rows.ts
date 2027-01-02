@@ -23,6 +23,8 @@ export interface Caller {
   device_id: string;
   nonce: string;
   created: number;
+  /** Made up by the board for one request that takes several steps. Never taken from what was sent. */
+  request?: string;
 }
 
 /**
@@ -91,6 +93,8 @@ export interface RepoFacts {
   name: string;
   /** GitHub's number for this project, whatever its name. Null when nobody can see one with this name. */
   project_id: number | null;
+  /** GitHub's number for the account that owns it. Left out when unknown. */
+  owner_account?: number | undefined;
   accepting: boolean;
   /** Null when the repository no longer has a valid policy. */
   summary: RepoSummary | null;
@@ -159,6 +163,8 @@ export interface RepoRow {
   stopped_at: number | null;
   /** GitHub's number for the project that had this name when we last saw one. */
   project_id: number | null;
+  /** See `RepoFacts`. Null until it was read. */
+  owner_account: number | null;
 }
 
 /** Null when the project was never read, or is not read any more. */
@@ -392,6 +398,8 @@ export interface OpeningRow {
   closed_at: number | null;
   /** 1 when they gave their turn back before they had a permission. */
   passed_on: number;
+  /** 1 when they said that they do not send it, or were blocked or left. Then no permission of theirs counts. */
+  returned: number;
 }
 
 /** Somebody who wrote a version of a change. They stay here after a new start, and also when they leave. */
@@ -768,8 +776,8 @@ export interface Material {
   release: ReleaseRow | null;
   /** The present name of whoever has or had the last permission, in small letters. */
   released_to: string | null;
-  /** Everybody whose pull request for this change can exist, see `personKey`. */
-  may_have_opened: string[];
+  /** The turns of everybody who got this change to open its pull request. */
+  openings: OpeningRow[];
 }
 
 /** What a project's rules about people may ask. */

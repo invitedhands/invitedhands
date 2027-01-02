@@ -74,7 +74,7 @@ export interface FakeRepo {
    * All there are. One that did not come from `addPullRequest` is old, changes no file and has no text. `closed_by`: who
    * closed it. Without it, GitHub does not say. `project_wrote`: somebody of the project commented.
    */
-  pulls: Map<number, PullSnapshot & { closed_by?: string; project_wrote?: boolean }>;
+  pulls: Map<number, PullSnapshot & { closed_by?: string; project_wrote?: boolean; created_at?: number }>;
 }
 
 type PullFacts = Omit<PullReading, 'repo' | 'requests'> & { updated_at: number };
@@ -287,13 +287,16 @@ export class FakeGitHub implements GitHubReader {
     }
     const texts: Record<string, string | null> = {};
     for (const path of request.text_files ?? []) texts[path] = repo.files[path] ?? null;
+    const found = repo.pulls.get(request.pull_request ?? 0);
+    const { created_at: _, ...pull } = found ?? {};
     return structuredClone({
       repo: snapshotOf(repo),
       project_id: repo.project_id,
+      owner_id: this.accountId(repo.owner),
       issue: request.issue === undefined ? null : this.issueWithClaims(repo, request.issue),
       blobs,
       text_files: texts,
-      pull_request: repo.pulls.get(request.pull_request ?? 0) ?? null,
+      pull_request: found ? (pull as PullSnapshot) : null,
     });
   }
 
@@ -382,7 +385,9 @@ export class FakeGitHub implements GitHubReader {
     const pulls = [...repo.pulls.values()].filter(({ head_ref }) => head_ref === branch);
     return pulls.reverse().map((pull) => {
       const { number, state, head_commit, base_ref } = pull;
-      return { number, state, head_commit, base_ref, ...this.openerOf(pull) };
+      const details = this.pullRequests.get(`${repoKey(repo)}#${number}`);
+      const created_at = pull.created_at ?? details?.snapshot.created_at ?? 0;
+      return { number, state, head_commit, base_ref, created_at, ...this.openerOf(pull) };
     });
   }
 

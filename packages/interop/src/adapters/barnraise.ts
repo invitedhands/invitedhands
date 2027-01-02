@@ -11,10 +11,14 @@ function interpret(text: string): Interpretation {
   if (problem)
     return { kind: 'forbids', reason: `${FILE} ${problem}. Correct it, or delete it if you left Barnraise.` };
   // Their reader accepts flat "key: value" lines and skips the rest, so there is no such thing as a syntax error.
+  // The whole word is read: a part of a number would be another limit, and `0000001` would be none.
   const values = text
     .split(/\r?\n/)
-    .flatMap((line) => /^\s*max_open_prs\s*:\s*['"]?(\d{1,6})/.exec(line)?.[1] ?? []);
-  const cap = Number(values.at(-1) ?? 0);
+    .flatMap((line) => /^\s*max_open_prs\s*:\s*['"]?(\d[^\s'"#]*)/.exec(line)?.[1] ?? []);
+  const last = values.at(-1) ?? '0';
+  if (!/^0*\d{1,6}$/.test(last))
+    return { kind: 'forbids', reason: `${FILE} has a max_open_prs that is not a usable number. Correct it.` };
+  const cap = Number(last);
   return {
     kind: 'restricts',
     // Their app ignores a cap of 0, so 0 is not a ban.

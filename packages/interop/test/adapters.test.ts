@@ -543,3 +543,13 @@ test('ai-policy: a neutral file that refers to a statement asks the person to re
   assert.deepEqual(confirmed('summary: neutral'), []);
   assert.deepEqual(confirmed('summary: neutral\nstatement: CONTRIBUTING.md', ['CONTRIBUTING.md']), []);
 });
+
+test('barnraise: the limit is read as the whole number, or not at all', () => {
+  const of = (value: string) => read(barnraise, '.github/barnraise.yml', `max_open_prs: ${value}\n`);
+  for (const [value, cap] of [
+    ['0000001', 1],
+    ['"25" # per week', 25],
+  ] as const)
+    assert.deepEqual((of(value) as { limits: object }).limits, { max_active: cap }, value);
+  for (const value of ['1000000', '12abc', '1_000']) assert.equal(of(value).kind, 'forbids', value);
+});

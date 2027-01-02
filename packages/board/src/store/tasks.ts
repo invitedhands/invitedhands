@@ -52,8 +52,37 @@ export function releaseOf(db: Db, task: TaskRow): ReleaseRow | null {
   return db.one<ReleaseRow>('SELECT * FROM releases WHERE repo = ? AND task_id = ?', task.repo, task.id);
 }
 
+/** Whatever is deleted or hidden in one of them is in the other as well. */
+export const PARTICIPATION_TABLES = ['participation', 'participation_before'] as const;
+
+const PARTICIPATION =
+  'owner, task_id, revision, role, repo, issue, epoch, granted_at, outcome, ended_at, author, type, apart';
+
+/** Every time this person got a job, also when they took the same seat again. */
 export function historyOf(db: Db, owner: string): ParticipationRow[] {
-  return db.all<ParticipationRow>('SELECT * FROM participation WHERE owner = ?', owner);
+  return db.all<ParticipationRow>(
+    `SELECT ${PARTICIPATION} FROM participation WHERE owner = ?1
+     UNION ALL SELECT ${PARTICIPATION} FROM participation_before WHERE owner = ?1`,
+    owner,
+  );
+}
+
+/** Before a seat is written again for the same person, what stood there is put aside. */
+export function keepParticipation(
+  db: Db,
+  { owner, task_id, revision, role }: Pick<ParticipationRow, 'owner' | 'task_id' | 'revision' | 'role'>,
+): void {
+  db.sql.exec(
+    `INSERT INTO participation_before (${PARTICIPATION}, n)
+     SELECT ${PARTICIPATION},
+       (SELECT COUNT(*) FROM participation_before
+        WHERE owner = ?1 AND task_id = ?2 AND revision = ?3 AND role = ?4)
+     FROM participation WHERE owner = ?1 AND task_id = ?2 AND revision = ?3 AND role = ?4`,
+    owner,
+    task_id,
+    revision,
+    role,
+  );
 }
 
 /**

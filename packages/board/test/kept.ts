@@ -56,6 +56,7 @@ export const KEPT: Record<string, Kept> = {
   'Which jobs you had.': {
     columns: [
       'participation: owner task_id revision role repo issue epoch granted_at outcome ended_at author type apart',
+      'participation_before: owner task_id revision role repo issue epoch granted_at outcome ended_at type apart n',
     ],
     times: [LIMITS.sameAuthorMs, RETENTION.planPeopleMs],
   },
@@ -88,7 +89,7 @@ export const KEPT: Record<string, Kept> = {
     ],
   },
   'Whose turn it was to open a pull request for somebody else.': {
-    columns: ['openings: task_id owner device_id at until closed_at passed_on'],
+    columns: ['openings: task_id owner device_id at until closed_at passed_on returned'],
     times: [LIMITS.openings.closedMs],
   },
   'Why you gave a job back.': {
@@ -137,6 +138,7 @@ export const KEPT: Record<string, Kept> = {
     columns: [
       'tasks: author author_owner',
       'participation: author',
+      'participation_before: author',
       'standing_checks: author started_at repo task_id',
     ],
     times: [RETENTION.submittedMs, LIMITS.taskLifetimeMs],
@@ -145,7 +147,7 @@ export const KEPT: Record<string, Kept> = {
   'Projects.': {
     columns: [
       'repositories: key owner name accepting blocked summary issues pulls checked_at refresh_at quiet_until failures',
-      'repositories: offers place states_at standing plans stopped_at spot since project_id',
+      'repositories: offers place states_at standing plans stopped_at spot since project_id owner_account',
     ],
   },
   'Issues.': {
@@ -170,7 +172,7 @@ export const KEPT: Record<string, Kept> = {
     times: [LIMITS.slowPolicyAgainMs],
   },
   'Numbers of requests.': {
-    columns: ['webhook_deliveries: id received_at', 'nonces: created nonce'],
+    columns: ['webhook_deliveries: id received_at', 'nonces: created nonce request'],
     times: [RETENTION.webhookMs],
   },
   'Switches and times of the board.': { columns: ['settings: key value', 'schema_version: version'] },

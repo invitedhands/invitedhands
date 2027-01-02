@@ -37,6 +37,8 @@ export interface Reading {
    * replacement, because GitHub has two ways to write that.
    */
   project_id: number;
+  /** GitHub's number for the account that owns the project now. Left out when GitHub gave none. */
+  owner_id?: number;
   issue: IssueSnapshot | null;
   /** Blob id at head for each requested path; null when the path does not exist. */
   blobs: Record<string, string | null>;
@@ -108,7 +110,10 @@ export interface PullState {
   closed_by_opener: boolean;
 }
 
-export type BranchPull = Omit<PullState, 'title'>;
+export type BranchPull = Omit<PullState, 'title'> & {
+  /** When it was opened. */
+  created_at: number;
+};
 
 /** Who has a say in a project, as far as GitHub shows it to everybody. */
 export interface ApprovalFacts {

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POLICY_PATH, type Role } from '@invitedhands/protocol';
+import { Db } from '../src/store/db.ts';
+import { isTheirs } from '../src/store/known.ts';
+import { isNamedSomewhere } from '../src/store/named.ts';
 import { DAY, type Person, policyText, REPO, World } from './world.ts';
 
 /**
@@ -9,6 +12,7 @@ import { DAY, type Person, policyText, REPO, World } from './world.ts';
  */
 
 const PICK = { repositories: [REPO] };
+const dbOf = (w: World): Db => new Db(w.driver, () => w.now, { work: true, releases: true });
 const only = (logins: string): string => policyText(`volunteers: {only: [${logins}]}\n`);
 const gets = async (w: World, by: Person, roles: Role[] = ['implementer']): Promise<boolean> =>
   (await w.claim(by, roles, PICK)).work !== null;
@@ -98,4 +102,22 @@ test('GitHub is asked about new names at once, and about all of them once a week
   const open = await World.create();
   await open.register(await open.person('maintainer'));
   assert.deepEqual(open.driver.exec('SELECT * FROM named'), []);
+});
+
+test('a name in a policy also means one account when pull requests are offered', async () => {
+  const w = await World.create({ policy: only('ann') });
+  w.github.numbers.set('ann', 5);
+  const maintainer = await w.person('maintainer');
+  await w.register(maintainer);
+  const named = (owner: string) => isNamedSomewhere(dbOf(w), ['acme/widgets'], { login: 'ann', owner });
+  assert.deepEqual([named('github:5'), named('github:6')], [true, false]);
+});
+
+test('whoever takes over the name of the owner of a project is not one of it', async () => {
+  const w = await World.create({ policy: policyText() });
+  w.github.numbers.set('acme', 5);
+  await w.register(await w.person('maintainer'));
+  const theirs = (owner: string) =>
+    isTheirs(dbOf(w), { key: 'acme/widgets', asked_by: null }, { login: 'acme', owner });
+  assert.deepEqual([theirs('github:5'), theirs('github:6')], [true, false]);
 });

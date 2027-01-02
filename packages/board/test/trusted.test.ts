@@ -11,6 +11,7 @@ import {
   type TestRun,
   type Work,
 } from '@invitedhands/protocol';
+import { LIMITS } from '../src/index.ts';
 import {
   DAY,
   decideAgain,
@@ -222,6 +223,8 @@ test('whoever is trusted may take it again after giving it back, letting it expi
   const slow = await w.mustClaim(maya, ['final'], PICK);
   w.now += HOUR;
   assert.equal((await w.submitReview(maya, slow)).status, 410);
+  assert.match((await w.claim(maya, ['final'], PICK)).reasons.join(), /two jobs from there/, 'two in a day');
+  w.now += DAY;
   await w.review(maya, 'final', { verdict: 'inconclusive' });
   assert.equal(w.state(task), 'independent_review');
   await w.review(maya, 'final');
@@ -417,4 +420,19 @@ test('a list that nobody on it answers can be changed, and the issue is free aga
   await w.service.maintain();
   assert.equal(w.state(task), 'cancelled');
   await w.mustClaim(await w.person('fresh'), ['implementer'], { ...PICK, issue: 1 });
+});
+
+test('every time somebody takes the same seat again counts', async () => {
+  // In a project of their own name, so that the limit for one project does not come first.
+  const w = await start('acme');
+  const { task } = await w.candidate();
+  await others(w);
+  const acme = await w.person('acme');
+  for (let n = 0; n < LIMITS.declinesPerDay; n++)
+    await giveBack(w, acme, await w.mustClaim(acme, ['final'], PICK));
+  const { reasons } = await w.claim(acme, ['final'], PICK);
+  assert.match(reasons.join(), /Too many reviews were given back/);
+  assert.equal(w.state(task), 'independent_review');
+  const { body } = await w.send<{ participation: unknown[] }>(acme.key, 'GET', '/v1/devices/me');
+  assert.equal(body.participation.length, LIMITS.declinesPerDay);
 });

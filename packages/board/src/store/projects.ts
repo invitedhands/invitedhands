@@ -166,18 +166,27 @@ export function refreshRepository(db: Db, facts: RepoFacts): void {
 
 /**
  * Another project has this name now. Whoever renames their account gives the name away, and a stranger can take it. What
- * reviewers wrote for the maintainer alone was about the project that is somewhere else now.
+ * reviewers wrote for the maintainer alone was about the project that is somewhere else now, and so is everything noted
+ * about its issues.
  */
 function forget(db: Db, key: string, now: number): void {
   endAll(db, key, now);
   db.sql.exec('DELETE FROM private_notes WHERE repo = ?', key);
   db.sql.exec('DELETE FROM named WHERE repo = ?', key);
+  for (const table of ['issues', 'spoken_for', 'gave_way', 'standing_checks'])
+    db.sql.exec(`DELETE FROM ${table} WHERE repo = ?`, key);
+  // Who gave something back there keeps their own count, and none of it stops the project that has the name now.
+  db.sql.exec('UPDATE given_back SET settled = 1 WHERE repo = ?', key);
 }
 
 function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refresh_at: number): RepoRow {
   const key = repoKey(facts);
   const project_id = facts.project_id ?? row?.project_id ?? null;
-  if (row && row.project_id !== null && row.project_id !== project_id) forget(db, key, now);
+  // A row without a number was saved before one could be read. That is still the same project.
+  const moved = row !== null && row.project_id !== null && row.project_id !== project_id;
+  if (moved) forget(db, key, now);
+  // Nothing about who asked, who helped or what was listed belongs to the project that has the name now.
+  const before = moved ? null : row;
   const next: RepoRow = {
     key,
     owner: facts.owner,
@@ -192,17 +201,19 @@ function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refre
     refresh_at,
     quiet_until: 0,
     failures: 0,
-    offers: row?.offers ?? OFFERS.nothing,
-    place: row?.place ?? personPlace(db, askerOf({ repo: key, asked_by: null })) + PLACES,
-    spot: row?.spot ?? randomPlace(),
-    asked_by: row?.asked_by ?? null,
-    since: row?.since ?? now,
-    helpers: row?.helpers ?? '[]',
-    states_at: row?.states_at ?? 0,
+    offers: before?.offers ?? OFFERS.nothing,
+    place: before?.place ?? personPlace(db, askerOf({ repo: key, asked_by: null })) + PLACES,
+    spot: before?.spot ?? randomPlace(),
+    asked_by: before?.asked_by ?? null,
+    since: before?.since ?? now,
+    helpers: before?.helpers ?? '[]',
+    states_at: before?.states_at ?? 0,
     stopped_at: null,
-    standing: JSON.stringify(standingList(db, key, row, facts.standing, now)),
+    standing: JSON.stringify(standingList(db, key, before, facts.standing, now)),
     project_id,
+    owner_account: facts.owner_account ?? before?.owner_account ?? null,
   };
+  const anew = ['offers', 'place', 'spot', 'asked_by', 'since', 'helpers', 'states_at', 'stopped_at'];
   insert(
     db,
     'repositories',
@@ -223,6 +234,8 @@ function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refre
       'quiet_until',
       'failures',
       'project_id',
+      'owner_account',
+      ...(moved ? anew : []),
     ),
   );
   if (facts.named) rememberNames(db, key, facts.named, now);

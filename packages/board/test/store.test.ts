@@ -298,3 +298,26 @@ test('maintenance takes due tasks in random order, so one that never finishes ca
   }
   assert.deepEqual([...seen].sort(), tasks.sort());
 });
+
+test('a database of the first version gets what was added since, and keeps its rows', () => {
+  const sql = nodeDriver(':memory:');
+  migrate(sql);
+  // Back to how the first version left it.
+  sql.exec('DROP TABLE participation_before');
+  for (const [table, column] of [
+    ['openings', 'returned'],
+    ['repositories', 'owner_account'],
+    ['nonces', 'request'],
+  ])
+    sql.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+  sql.exec('UPDATE schema_version SET version = 1');
+  sql.exec(`INSERT INTO openings (task_id, owner, device_id, at, until) VALUES ('t', 'o', 'd', 1, 2)`);
+  migrate(sql);
+  assert.deepEqual(
+    { ...sql.exec('SELECT task_id, returned FROM openings')[0] },
+    { task_id: 't', returned: 0 },
+  );
+  assert.deepEqual(sql.exec('SELECT * FROM participation_before'), []);
+  assert.equal(sql.exec('SELECT version FROM schema_version')[0]!.version, 2);
+  sql.close();
+});

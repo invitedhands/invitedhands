@@ -68,7 +68,7 @@ These names are public at GitHub. The people need no account here.
 
 | What | Why | Until when | If you delete your data |
 | --- | --- | --- | --- |
-| **Projects.** The name, what its file allows, and its open issues and pull requests | To hand out work | As long as the project is listed | Stays. The name of a project has the name of its owner in it |
+| **Projects.** The name, the account number of its owner, what its file allows, and its open issues and pull requests | To hand out work | As long as the project is listed | Stays. The name of a project has the name of its owner in it |
 | **Issues.** The title, whether somebody can start, and if not, why | To hand out work | Until the next look. For which text of the issue a plan was written: for ever | Stays |
 | **Reports about pull requests.** The title, the result, and the first objection | For the list of the maintainer | 90 days | Stays. If you were one of the reviewers, it says that the report does not count any more |
 | **Projects that we found by their label.** | So that we do not read the same file every hour | A week | Stays. The name of a project has the name of its owner in it |

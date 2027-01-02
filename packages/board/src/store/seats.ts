@@ -164,10 +164,11 @@ const OTHER: Partial<Record<Role, Role>> = { correctness: 'security', security: 
  * without the two days.
  */
 function stepsIn(
+  db: Db,
   task: TaskRow,
   role: Role,
   seats: Seats | undefined,
-  { login }: Pick<DeviceRow, 'login'>,
+  person: Pick<DeviceRow, 'login' | 'owner'>,
   now: number,
 ): boolean {
   const other = OTHER[role];
@@ -175,7 +176,7 @@ function stepsIn(
   if (!hasWaited(task, now) || mayBeNew(role, seats.newcomer)) return false;
   // Whether an objection counts is no question for one review among others.
   if (!seats.reviewed.includes(other) || seats.disputed.includes(role)) return false;
-  return isTheirs({ key: task.repo, asked_by: task.asked_by }, login);
+  return isTheirs(db, { key: task.repo, asked_by: task.asked_by }, person);
 }
 
 /** Somebody who asks for a review, now or in the last day, and what they had before. */
@@ -217,7 +218,11 @@ export function reviewOptions(
       if (role === 'security' && secured)
         return secures && wanted.has(task.repo) && maySecure(task, person, history);
       // They are few, so they stay free for what only they can do.
-      if (listed ? !stepsIn(task, role, seats.get(task.id), person, now) : isNew && !mayBeNew(role, newcomer))
+      if (
+        listed
+          ? !stepsIn(db, task, role, seats.get(task.id), person, now)
+          : isNew && !mayBeNew(role, newcomer)
+      )
         return false;
       if (role === 'test_run' && !includes(request.profiles, task.profile)) return false;
       return maySit(task, role, person, history);

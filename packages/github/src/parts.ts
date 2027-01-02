@@ -59,7 +59,7 @@ export const TEXT_FILE = `fragment TextFile on TreeEntry {
 /** The repository and its policy. `files` are further entries at the head of the default branch. */
 export const repositoryFields = (files: readonly string[] = []): string => `
       databaseId name visibility isArchived isDisabled isLocked isFork hasPullRequestsEnabled pullRequestCreationPolicy
-      owner { login }
+      owner { login ... on User { databaseId } ... on Organization { databaseId } }
       licenseInfo { spdxId }
       repositoryTopics(first: 20) { nodes { topic { name } } }
       defaultBranchRef { name target { __typename oid ... on Commit { policy: file(path: $policy) { ...TextFile } ${files.join(' ')} } } }`;
@@ -153,7 +153,7 @@ export const RepositoryNode = z.object({
   isFork: z.boolean(),
   hasPullRequestsEnabled: z.boolean(),
   pullRequestCreationPolicy: z.string().nullable(),
-  owner: z.object({ login: z.string() }),
+  owner: z.object({ login: z.string(), databaseId: z.int().nullish() }),
   licenseInfo: z.object({ spdxId: z.string().nullable() }).nullable(),
   repositoryTopics: z.object({ nodes: z.array(z.object({ topic: z.object({ name: z.string() }) })) }),
   defaultBranchRef: z.object({

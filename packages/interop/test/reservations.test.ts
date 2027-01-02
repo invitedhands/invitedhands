@@ -267,3 +267,10 @@ test('a request that only mentions another issue still holds this one', async ()
     as(await checkReservations(target(), { cache, now: NOW }), 'free');
   }
 });
+
+test('a request that names the issue late in a long text still holds it', async () => {
+  const mentions = 'octo-org/example#9999 '.repeat(60);
+  const text = `Closes octo-org/example#9999\n${mentions}octo-org/example#${target().issue.number}`;
+  const { cache } = setup([request(50, 'octo-org/example', ['open'], text)]);
+  as(await checkReservations(target(), { cache, now: NOW }), 'held');
+});

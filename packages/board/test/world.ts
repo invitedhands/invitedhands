@@ -778,8 +778,11 @@ export class World {
     over: Record<string, unknown> = {},
     ref = REPO,
   ): void {
-    this.github.repo(ref).pulls.set(number, {
+    const { pulls } = this.github.repo(ref);
+    pulls.set(number, {
       number,
+      // Whoever changes it again does not open it again.
+      created_at: pulls.get(number)?.created_at ?? this.now,
       state: 'open',
       author: login,
       head_ref: branch,

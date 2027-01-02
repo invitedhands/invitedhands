@@ -23,7 +23,16 @@ import { forget, isKnown, makeKnown } from './known.ts';
 import { endOpenings, forgetOpenings } from './openings.ts';
 import { allRounds, saidBy, saveRounds } from './rounds.ts';
 import { proofOf } from './rules.ts';
-import { endLease, historyOf, moveTask, releaseOf, taskById, updateTask, writeChecks } from './tasks.ts';
+import {
+  endLease,
+  historyOf,
+  moveTask,
+  PARTICIPATION_TABLES,
+  releaseOf,
+  taskById,
+  updateTask,
+  writeChecks,
+} from './tasks.ts';
 import { keepCertificate, purge, SOMEBODY_LEFT } from './upkeep.ts';
 
 /** People and their computers: connecting, leaving, and being kept out. */
@@ -325,17 +334,19 @@ function forgetAccount(db: Db, owner: string): void {
   forgetDraws(db, owner);
   // Rows about open work keep reviews independent; they go when that work ends. The work of a plan ends with the last
   // of its parts, or whoever wrote or read it could come back and review them.
-  db.sql.exec(
-    `DELETE FROM participation WHERE owner = ? AND task_id NOT IN
-     (SELECT id FROM tasks INDEXED BY tasks_open WHERE open = 1 AND state <> 'submitted')
-     AND NOT (type = 'plan' AND outcome IS NULL AND NOT EXISTS (SELECT 1 FROM tasks INDEXED BY tasks_parts
-       WHERE repo = participation.repo AND part_of = participation.issue AND built_by IS NOT NULL
-         AND state = 'merged'))`,
-    owner,
-  );
-  // Nobody else's record says any longer whose work it was.
-  db.sql.exec('DELETE FROM participation WHERE author = ? AND task_id NOT IN (SELECT id FROM tasks)', owner);
-  db.sql.exec('UPDATE participation SET author = NULL WHERE author = ?', owner);
+  for (const table of PARTICIPATION_TABLES) {
+    db.sql.exec(
+      `DELETE FROM ${table} WHERE owner = ? AND task_id NOT IN
+       (SELECT id FROM tasks INDEXED BY tasks_open WHERE open = 1 AND state <> 'submitted')
+       AND NOT (type = 'plan' AND outcome IS NULL AND NOT EXISTS (SELECT 1 FROM tasks INDEXED BY tasks_parts
+         WHERE repo = ${table}.repo AND part_of = ${table}.issue AND built_by IS NOT NULL
+           AND state = 'merged'))`,
+      owner,
+    );
+    // Nobody else's record says any longer whose work it was.
+    db.sql.exec(`DELETE FROM ${table} WHERE author = ? AND task_id NOT IN (SELECT id FROM tasks)`, owner);
+    db.sql.exec(`UPDATE ${table} SET author = NULL WHERE author = ?`, owner);
+  }
   forget(db, owner);
   db.sql.exec('DELETE FROM joined WHERE owner = ?', owner);
   // Of finished work whose details are gone already only this has their name in it.

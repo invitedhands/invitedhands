@@ -274,8 +274,25 @@ const V1 = [
     BEGIN SELECT RAISE(ABORT, 'audit rows are never changed'); END`,
 ];
 
+/** Columns and tables added later, so that a database which exists already gets them without being rewritten. */
+const V2 = [
+  // 1 when they said that they do not send it, or were blocked or left. See `store/openings.ts`.
+  'ALTER TABLE openings ADD COLUMN returned INTEGER NOT NULL DEFAULT 0',
+  // GitHub's number for the account that owns the project. A login can be given up and registered by somebody else.
+  'ALTER TABLE repositories ADD COLUMN owner_account INTEGER',
+  // The HTTP request that used the nonce, when it may go on with further steps. See `spendForClaim`.
+  'ALTER TABLE nonces ADD COLUMN request TEXT',
+  // Earlier rows of `participation` for a seat that the same person took again, so that every time still counts.
+  `CREATE TABLE participation_before (
+    owner TEXT NOT NULL, task_id TEXT NOT NULL, revision INTEGER NOT NULL, role TEXT NOT NULL,
+    repo TEXT NOT NULL, issue INTEGER NOT NULL, epoch INTEGER NOT NULL, granted_at INTEGER NOT NULL,
+    outcome TEXT, ended_at INTEGER, author TEXT, type TEXT NOT NULL, apart INTEGER NOT NULL DEFAULT 0,
+    n INTEGER NOT NULL, PRIMARY KEY (owner, task_id, revision, role, n)
+  ) WITHOUT ROWID`,
+];
+
 /** Each entry moves the schema one version forward. Never edit an entry that has been deployed; add another. */
-const MIGRATIONS: readonly (readonly string[])[] = [V1];
+const MIGRATIONS: readonly (readonly string[])[] = [V1, V2];
 
 export function migrate(sql: SqlDriver, migrations = MIGRATIONS): void {
   sql.transaction(() => {

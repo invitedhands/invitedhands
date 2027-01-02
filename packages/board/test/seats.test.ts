@@ -615,3 +615,16 @@ test('when two people object and both leave, two more reviews follow', async () 
   await review('cleo', 'correctness');
   assert.equal(w.state(task), 'qualified');
 });
+
+test('how somebody got a review is worked out when they get it, not when it was offered', async () => {
+  const w = await World.create();
+  await w.candidate();
+  const ann = await w.person('ann');
+  const { grantReview } = w.store;
+  const stale: typeof grantReview = (caller, choice, request) =>
+    grantReview.call(w.store, caller, { ...choice, assigned: 'chosen' }, request);
+  Object.assign(w.store, { grantReview: stale });
+  await w.mustClaim(ann, ['correctness'], { repositories: [REPO] });
+  const [lease] = w.driver.exec(`SELECT assigned FROM leases WHERE role = 'correctness'`);
+  assert.ok(lease && lease.assigned !== 'chosen', String(lease?.assigned));
+});

@@ -82,7 +82,7 @@ export function planClaim(
       return { kind: 'none', reasons: [left], retry_after_s: DAY / 1000, stale: false };
     if (request.issue !== undefined) return planNamed(db, who, request.issue, writer);
     if (left) reasons.push(left);
-    else if (writes && !repositoryRows(db, keys).some((row) => isTheirs(row, device.login)))
+    else if (writes && !repositoryRows(db, keys).some((row) => isTheirs(db, row, device)))
       reasons.push(say('waits_for_its_reviews'));
     return planAny(db, request, who, { history, looked, reasons, writer, except });
   });
@@ -252,7 +252,7 @@ function planNamed(
     const plan = planNamedVersion(db, writer, task);
     return 'why' in plan ? none(plan.why) : plan;
   }
-  const mayHave = known || isTheirs(repo, device.login);
+  const mayHave = known || isTheirs(db, repo, device);
   if (writer.busy && !mayHave) return none(say('waits_for_its_reviews'));
   if (task && !isAbandoned(task)) return none(TAKEN);
   const row = issueRow(db, key, issue);

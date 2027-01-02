@@ -252,7 +252,7 @@ const checksAreFull = (row: RepoRow, tasks: TaskRow[]): boolean =>
  */
 export function pullsToFinish(
   db: Db,
-  { login }: Pick<DeviceRow, 'login'>,
+  person: Pick<DeviceRow, 'login' | 'owner'>,
   keys: string[],
   only: number | undefined,
   now: number,
@@ -262,7 +262,7 @@ export function pullsToFinish(
   for (const row of repositoryRows(db, keys)) {
     if (row.quiet_until > now || row.summary === null) continue;
     const tasks = tasksOf(db, row.key, now);
-    const theirs = isTheirs(row, login) || isNamedSomewhere(db, [row.key], login);
+    const theirs = isTheirs(db, row, person) || isNamedSomewhere(db, [row.key], person);
     const found = pullsIn(db, row, tasks, listedIssues(db, row), now, only);
     options.push(...found.filter(({ labelled }) => labelled || theirs));
     full ||=
@@ -328,11 +328,11 @@ export function implementationOptions(
   request: Pick<ClaimRequest, 'plans' | 'alone'>,
   offerOf: (row: RepoRow) => Offer,
 ): { options: ImplementationOption[]; full: boolean; absent: boolean } {
-  const { login } = search.person;
+  const { person } = search;
   const untried = ({ repo, issue, known, asked_by }: ImplementationOption): boolean =>
     !known ||
     (!triedBefore(history, repo, issue, known.epoch) &&
-      (search.known || !isForOthers(known, search.now) || isTheirs({ key: repo, asked_by }, login)));
+      (search.known || !isForOthers(known, search.now) || isTheirs(db, { key: repo, asked_by }, person)));
   let full = false;
   let absent = false;
   const found: ImplementationOption[] = [];
