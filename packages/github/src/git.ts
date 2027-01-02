@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { join } from 'node:path';
+import { userInfo } from 'node:os';
+import { join, posix, win32 } from 'node:path';
 
 /** Git, started so that nothing of a project and nothing of this computer decides what it does. */
 
@@ -54,11 +55,46 @@ export interface GitOptions {
   env?: Record<string, string>;
 }
 
+/** Where the folders of a person lie below their home folder. */
+const PERSONAL_FOLDERS = {
+  HOME: [],
+  USERPROFILE: [],
+  APPDATA: ['AppData', 'Roaming'],
+  LOCALAPPDATA: ['AppData', 'Local'],
+  XDG_CONFIG_HOME: ['.config'],
+  XDG_STATE_HOME: ['.local', 'state'],
+} as const;
+
+/** The home folder as the account of this computer has it, or null where the account stands in no list. */
+function accountHome(): string | null {
+  try {
+    return userInfo().homedir || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Replaces every folder that the variables name outside of the home folder of the account. */
+function keepToAccount(env: Record<string, string>, account: string, platform: NodeJS.Platform): void {
+  const rules = platform === 'win32' ? win32 : posix;
+  const outside = (place: string): boolean => {
+    const way = rules.relative(account, place);
+    return (
+      !rules.isAbsolute(place) || way === '..' || way.startsWith(`..${rules.sep}`) || rules.isAbsolute(way)
+    );
+  };
+  for (const [name, below] of Object.entries(PERSONAL_FOLDERS))
+    if (env[name] && outside(env[name])) env[name] = rules.join(account, ...below);
+  // `gh` then looks in its usual place, below the folders above.
+  if (env.GH_CONFIG_DIR && outside(env.GH_CONFIG_DIR)) delete env.GH_CONFIG_DIR;
+}
+
 /** All that Git gets to see. Only the push may know who this person is. */
 export function gitEnvironment(
   { cwd, path, access }: { cwd: string; path: string; access: Access },
   from = process.env,
   platform = process.platform,
+  account = accountHome(),
 ): Record<string, string> {
   const env: Record<string, string> = {
     PATH: path,
@@ -69,7 +105,19 @@ export function gitEnvironment(
   };
   const names = [...SAFE_ENV, ...(access === 'none' ? [] : PERSONAL_ENV)];
   for (const name of names) if (from[name]) env[name] = from[name];
-  if (access === 'person') return env;
+  if (access === 'person') {
+    if (account !== null) keepToAccount(env, account, platform);
+    // On Windows, Node adds these two from our own environment when they are missing, and Git can take its home from them.
+    const { HOMEDRIVE = '', HOMEPATH } = from;
+    if (platform === 'win32' && account !== null && HOMEPATH) {
+      const home = { HOME: `${HOMEDRIVE}${HOMEPATH}` };
+      keepToAccount(home, account, platform);
+      const drive = win32.parse(home.HOME).root.replace(/\\$/, '');
+      env.HOMEDRIVE = drive;
+      env.HOMEPATH = home.HOME.slice(drive.length);
+    }
+    return { ...env, GIT_CONFIG_NOSYSTEM: '1' };
+  }
   return {
     ...env,
     ...(access === 'gh'
@@ -81,6 +129,16 @@ export function gitEnvironment(
     GIT_CONFIG_GLOBAL: '/dev/null',
   };
 }
+
+/**
+ * Where a usual installation keeps the login. It names that in the settings of the whole computer, which are left out.
+ * Added after the person's own settings, so whatever they chose is asked first.
+ */
+const LOGIN_STORES: Partial<Record<NodeJS.Platform, string>> = { win32: 'manager', darwin: 'osxkeychain' };
+const usualLogin = (platform: NodeJS.Platform): string[] => {
+  const store = LOGIN_STORES[platform];
+  return store ? ['-c', `credential.helper=${store}`] : [];
+};
 
 /** Git hands this to a shell, also on Windows. The empty one first removes every other helper that Git knows. */
 const onlyLoginOf = (gh: string): string[] => [
@@ -106,7 +164,8 @@ export function git(args: string[], options: GitOptions): Promise<string> {
     // Our own folder and a name that is never made. Below `/dev/null`, others could leave hooks on Windows.
     ...['-c', `core.hooksPath=${join(cwd, 'no-hooks')}`],
     // Git for Windows keeps the place of its certificates in the settings that are left out. Windows has its own.
-    ...(!asks && process.platform === 'win32' ? ['-c', 'http.sslBackend=schannel'] : []),
+    ...(process.platform === 'win32' ? ['-c', 'http.sslBackend=schannel'] : []),
+    ...(asks ? usualLogin(process.platform) : []),
     ...(access === 'gh' && program.gh ? onlyLoginOf(program.gh) : []),
     ...['-c', 'protocol.ext.allow=never'],
     // GitHub redirects from a renamed or transferred repository, and a push must not follow it to a new owner.

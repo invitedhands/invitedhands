@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { type Envelope, generateKey } from '@invitedhands/protocol';
@@ -25,6 +25,7 @@ import { Context } from '../../src/context.ts';
 import { howItGoes } from '../../src/flow/how-it-goes.ts';
 import { KEYS, RECORD_ON } from '../../src/record/ours.ts';
 import { type RecordState, RecordStore, recordFolder } from '../../src/record/store.ts';
+import type { StatePaths } from '../../src/state/paths.ts';
 import {
   ASKING,
   contribute,
@@ -34,6 +35,7 @@ import {
   type PersonOptions,
   ROOT,
   reviewWaiting,
+  tempDir,
   type World,
   YES,
 } from './helpers.ts';
@@ -566,6 +568,23 @@ test('whoever leaves takes all of it along, the random numbers most of all', asy
       args[0],
     );
   }
+});
+
+test('no more results are kept than there is room for, also of those that were never found', (t) => {
+  const stateDir = tempDir(t);
+  const paths = { stateDir, stateLock: path.join(stateDir, 'lock') } as StatePaths;
+  const store = new RecordStore(paths);
+  const one = (at: number): RecordState['sent'][number] => ({
+    ...{ task_id: 'task_abc', role: 'correctness', at, first: null, late: null },
+    ...{ asked_since: null, asked_last: null, found: false, found_in: null },
+  });
+  store.update((state) => {
+    state.sent = Array.from({ length: 2001 }, (_, at) => one(at));
+  });
+  const { sent } = store.load();
+  assert.deepEqual([sent.length, sent[0]?.at, sent.at(-1)?.at], [2000, 1, 2000]);
+  writeFileSync(path.join(recordFolder(paths), 'state.json'), ' '.repeat(33 * 1024 * 1024));
+  assert.deepEqual(store.load().sent, [], 'one that is too large is begun anew');
 });
 
 test('the guide says whether it is switched on', () => {

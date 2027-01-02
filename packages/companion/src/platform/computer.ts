@@ -93,6 +93,18 @@ export function isInProject(
 }
 
 /**
+ * Whether a place that a variable names can be taken as one of this account: a full path in its home folder, and not in
+ * the project.
+ */
+export const isOwnPlace = (
+  place: string,
+  cwd: string,
+  account: string,
+  here: Pick<Computer, 'platform'>,
+): boolean =>
+  isFullPath(place, here) && !isInProject(place, cwd, account, here) && isIn(account, place, here);
+
+/**
  * An absolute folder from the environment. Anything else would depend on where this program was started. On Windows the
  * folders of the system and of program data have to be on a drive, because a project can set these variables.
  */

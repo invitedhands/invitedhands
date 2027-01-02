@@ -11,7 +11,7 @@ import {
   type AuthStatus,
   type Detection,
 } from '../contracts.ts';
-import { accountHome, HERE, isInProject } from '../platform/index.ts';
+import { accountHome, HERE, isInProject, isOwnPlace } from '../platform/index.ts';
 import { type Ended, handedIn, whyNoAnswer } from '../runner/functions/open.ts';
 import { type Running, startFunctions } from '../runner/functions/start.ts';
 import { runManaged, type StopReason, startManaged } from '../runner/process.ts';
@@ -137,21 +137,49 @@ const Auth = z.object({
   email: z.string().min(1).nullish(),
 });
 
-/** The usual environment. A settings folder in the project is not one of the person, so it is not handed on. */
+/** Where the folders of a person lie below their home folder. */
+const PROFILE_FOLDERS = {
+  HOME: [],
+  USERPROFILE: [],
+  APPDATA: ['AppData', 'Roaming'],
+  LOCALAPPDATA: ['AppData', 'Local'],
+} as const;
+
+/**
+ * The usual environment. A folder in the project or outside of the home folder of the account is not one of the person,
+ * so it is not handed on.
+ */
 function claudeEnvironment(executable: string, fixed: Record<string, string>) {
   const made = agentEnvironment(executable, CLAUDE_OWN_ENV, fixed);
+  const account = accountHome();
   const folder = made.env.CLAUDE_CONFIG_DIR;
-  if (folder && isInProject(folder, process.cwd(), accountHome() ?? homedir(), HERE))
-    delete made.env.CLAUDE_CONFIG_DIR;
+  if (account === null) {
+    if (folder && isInProject(folder, process.cwd(), homedir(), HERE)) delete made.env.CLAUDE_CONFIG_DIR;
+    return made;
+  }
+  const isOwn = (place: string): boolean => isOwnPlace(place, process.cwd(), account, HERE);
+  if (folder && !isOwn(folder)) delete made.env.CLAUDE_CONFIG_DIR;
+  for (const [name, below] of Object.entries(PROFILE_FOLDERS)) {
+    const value = made.env[name];
+    if (value && !isOwn(value)) made.env[name] = join(account, ...below);
+  }
   return made;
 }
 
 async function askAccount(executable: string): Promise<Account> {
-  const { env, marker } = claudeEnvironment(executable, CLAUDE_FIXED_ENV);
   // This command obeys settings in the folder that it starts in, so nobody else on this computer may be able to write
   // there. It shows no AI anything, so the name of the person in the path does no harm.
   const temp = await createTempRoot();
+  // Whatever it writes on the way goes to a place that does not depend on the variables for temporary files.
+  const other = await createStartFolder().catch(async (error: unknown) => {
+    await temp.dispose();
+    throw error;
+  });
   try {
+    const { env, marker } = claudeEnvironment(executable, {
+      ...CLAUDE_FIXED_ENV,
+      ...systemTemp(await other.directory('temp')),
+    });
     const answer = await runManaged({
       file: executable,
       args: ['auth', 'status', '--json'],
@@ -163,7 +191,7 @@ async function askAccount(executable: string): Promise<Account> {
     });
     return readAccount(answer.code, answer.stdout.toString('utf8'));
   } finally {
-    await temp.dispose();
+    await Promise.all([temp.dispose(), other.dispose()]);
   }
 }
 

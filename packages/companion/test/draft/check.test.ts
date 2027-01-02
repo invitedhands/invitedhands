@@ -643,6 +643,14 @@ test('a password or a key that is written into a line is never repeated, and a p
     '"client_secret": "q7Wm2kPz9xLd"',
     "const apiKey = 'zzq81mvn44ab';",
     'AUTH_TOKEN=8fj2kd0s9a',
+    'password: "prod-secret-1234"',
+    'password: "prod-test-1234"',
+    'password: "correct horse battery"',
+    'SECRET_KEY=abcdefgh1234',
+    'passphrase=abcdefgh1234',
+    '"refresh_token": "q7Wm2kPz9xLd"',
+    'access_token=8fj2kd0s9a',
+    'Cookie: "session=8fj2kd0s9a; theme=dark"',
   ];
   const harmless = [
     // biome-ignore lint/suspicious/noTemplateCurlyInString: a placeholder as it stands in a file
@@ -656,6 +664,10 @@ test('a password or a key that is written into a line is never repeated, and a p
     'secret = crypto.randomBytes(32)',
     'Password: something that nobody else knows.',
     'The secret: configuration comes first.',
+    'API_KEY="your-api-key-here"',
+    'Authorization: "Bearer <token>"',
+    'Authorization: "token $GITHUB_TOKEN"',
+    'password: "xxxxxxxxxxxx"',
   ];
   for (const line of written) assert.ok(assignsSecret(line), line);
   for (const line of harmless) assert.ok(!assignsSecret(line), line);

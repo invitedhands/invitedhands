@@ -8,7 +8,7 @@ import {
 } from '@invitedhands/protocol';
 import { type KeptLine, ReceiptSchema } from '@invitedhands/protocol/record';
 import { z } from 'zod';
-import { ensurePrivateDir, readPrivate, removePrivate, writePrivate } from '../state/files.ts';
+import { ensurePrivateDir, readPrivate, removePrivate, StateError, writePrivate } from '../state/files.ts';
 import { withLock } from '../state/lock.ts';
 import type { StatePaths } from '../state/paths.ts';
 
@@ -79,7 +79,7 @@ export const isRecordFile = (name: string): boolean => NAMES.includes(name);
 
 /** Thirty years of lines. */
 const MOST_BYTES = 32 * 1024 * 1024;
-/** Years of helping. What the board still has to show is never dropped. */
+/** Years of helping. What the board still has to show is dropped last, and the oldest of it first. */
 const MOST_SENT = 2000;
 
 /** Enough to go on with. What the board signed in it is looked at again each time. */
@@ -102,7 +102,8 @@ export class RecordStore {
     try {
       return StateSchema.parse(JSON.parse(this.#read(STATE) ?? '{"v":1}'));
     } catch (error) {
-      if (error instanceof SyntaxError || error instanceof z.ZodError) return StateSchema.parse({ v: 1 });
+      if (error instanceof SyntaxError || error instanceof z.ZodError || error instanceof StateError)
+        return StateSchema.parse({ v: 1 });
       throw error;
     }
   }
@@ -114,7 +115,7 @@ export class RecordStore {
       const extra = state.sent.length - MOST_SENT;
       if (extra > 0) {
         const old = new Set(state.sent.filter(({ found, late }) => found && !late).slice(0, extra));
-        state.sent = state.sent.filter((one) => !old.has(one));
+        state.sent = state.sent.filter((one) => !old.has(one)).slice(-MOST_SENT);
       }
       this.#write(STATE, `${JSON.stringify(StateSchema.parse(state))}\n`);
     });

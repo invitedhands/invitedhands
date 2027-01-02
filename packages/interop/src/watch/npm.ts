@@ -55,7 +55,9 @@ const text = (value: unknown): string => (typeof value === 'string' ? value : ''
 /** npm allows no longer name, neither for a package nor for a person. */
 const LONGEST_NAME = 214;
 const NAME = /^(?:@[a-z0-9~_.-]+\/)?[a-z0-9~_.-]+$/i;
-export const isPackageName = (name: string): boolean => name.length <= LONGEST_NAME && NAME.test(name);
+const isDots = (part: string): boolean => part === '.' || part === '..';
+export const isPackageName = (name: string): boolean =>
+  name.length <= LONGEST_NAME && NAME.test(name) && !name.replace(/^@/, '').split('/').some(isDots);
 const VERSION = /^\d+\.\d+\.\d+(?:[-+][0-9a-z.+-]+)?$/i;
 /** The same limit as in npm's own program. */
 const isVersion = (version: string): boolean => version.length <= 256 && VERSION.test(version);

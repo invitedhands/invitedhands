@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { delimiter, isAbsolute, join } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
+import { delimiter, isAbsolute, join, parse } from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { readAccount } from '../../src/adapters/claude-code.ts';
 import { agentEnvironment } from '../../src/adapters/environment.ts';
@@ -12,7 +12,8 @@ import {
   isStandardAdapter,
 } from '../../src/adapters/index.ts';
 import type { AgentJob, AgentResult } from '../../src/contracts.ts';
-import { HERE } from '../../src/platform/index.ts';
+import { accountHome, HERE, isIn } from '../../src/platform/index.ts';
+import { namelessBase } from '../../src/workspace/temp.ts';
 import { type FakeConfig, installFake, memory, tempDir } from './helpers.ts';
 
 /** Every executable here is a fake from `fakes/`. No real agent is started and no model is called. */
@@ -69,11 +70,13 @@ test('Claude Code: temporary files have one folder, and a settings folder in the
     if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
     else process.env.CLAUDE_CONFIG_DIR = before;
   });
-  const outside = tempDir(t);
+  // Only a name: nothing is made there.
+  const own = join(accountHome()!, '.claude-elsewhere');
   for (const [folder, kept] of [
     [join(process.cwd(), '.claude'), undefined],
     ['settings', undefined],
-    [outside, outside],
+    [join(parse(accountHome()!).root, 'elsewhere', '.claude'), undefined],
+    [own, own],
   ] as const) {
     process.env.CLAUDE_CONFIG_DIR = folder;
     const fake = installFake(tempDir(t), 'claude');
@@ -83,6 +86,30 @@ test('Claude Code: temporary files have one folder, and a settings folder in the
     for (const call of fake.calls().filter(({ args }) => !HARMLESS.includes(args[0]!)))
       assert.equal(call.env.CLAUDE_CONFIG_DIR, kept, folder);
   }
+});
+
+test('Claude Code: folders outside of the account are not handed on, also for the login check', async (t) => {
+  const names = ['HOME', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'CLAUDE_CONFIG_DIR', 'TMPDIR'] as const;
+  const before = names.map((name) => [name, process.env[name]] as const);
+  t.after(() => {
+    for (const [name, value] of before)
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+  });
+  const fake = installFake(tempDir(t), 'claude');
+  const account = accountHome()!;
+  const elsewhere = join(parse(account).root, 'elsewhere');
+  for (const name of names) process.env[name] = elsewhere;
+  await createClaudeCodeAdapter({ test_executable: fake.executable }).authStatus();
+  const { env } = fake.calls().find(({ args }) => args[0] === 'auth')!;
+  assert.deepEqual(
+    [env.HOME, env.USERPROFILE, env.APPDATA, env.LOCALAPPDATA, env.CLAUDE_CONFIG_DIR],
+    [account, account, join(account, 'AppData', 'Roaming'), join(account, 'AppData', 'Local'), undefined],
+  );
+  const base = realpathSync(namelessBase());
+  assert.ok(isIn(base, env.TMPDIR!, HERE), env.TMPDIR);
+  assert.deepEqual([env.TEMP, env.TMP], [env.TMPDIR, env.TMPDIR]);
+  assert.equal(existsSync(env.TMPDIR!), false);
 });
 
 test('Claude Code: nobody gets a tool of the program, only our three functions', () => {

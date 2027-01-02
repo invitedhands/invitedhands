@@ -62,7 +62,7 @@ async function askAbout(ctx: Context, sent: HistoryEntry[], offline: boolean): P
       try {
         const client = ctx.client(identity.board, identity);
         // Somebody who opened it at GitHub does not have to say so here.
-        if (entry.role === 'implementer') await findOpened(ctx, client, identity.enrolled.login, entry);
+        if (entry.role === 'implementer') await findOpened(ctx, client, identity.enrolled, entry);
         results.push({ entry, status: await client.task(entry.task_id) });
       } catch (error) {
         const is_gone = error instanceof BoardError && error.says === 'no_such_task';

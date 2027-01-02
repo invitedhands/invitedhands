@@ -79,6 +79,7 @@ export class ClaudeStream {
   #initialised = false;
   #model: string | null = null;
   #result: Result | null = null;
+  #ends = 0;
   readonly #turns = new Set<string>();
   #violation: Ending | null = null;
 
@@ -128,6 +129,9 @@ export class ClaudeStream {
 
   /** Of two results that say different things, the one that says that something went wrong counts. */
   #ended(next: Result | undefined): void {
+    // A second one that cannot be read may say that something went wrong.
+    if (++this.#ends > 1 && !next)
+      throw new Violation('failed', 'the output of the assistant is not in the documented format');
     if (next && (!this.#result || (wentWell(this.#result) && !wentWell(next)))) this.#result = next;
   }
 

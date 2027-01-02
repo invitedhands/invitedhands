@@ -115,6 +115,23 @@ test('the security reviewer of a last part sees what all parts changed, the most
   assert.match(prompt, /look harmless while all together are not/);
 });
 
+test('a file that is not downloaded says why', async (t) => {
+  let prompt = '';
+  const script = (job: AgentJob): object => {
+    prompt = job.prompt;
+    return {};
+  };
+  const big = { 'src/big.ts': 'x'.repeat(3 * 1024 * 1024) };
+  const files = { ...NOW, ...big };
+  const repo = laterRepo(t, BEFORE, files);
+  const part = { goal: 3, since: repo.before, last: { files: [...OTHERS, 'src/big.ts'], more: 0 } };
+  await runReview(t, {
+    ...{ role: 'security', policy: POLICY, part, script, repo, files },
+    to: { ...LAST, ...big },
+  });
+  assert.match(prompt, /^not shown: src\/big\.ts \(too large\)$/m);
+});
+
 test('only the security review of the last part covers the whole', async (t) => {
   const part = { goal: 3, since: 'a'.repeat(40), last: null };
   for (const setup of [{ part }, { role: 'correctness' as const }]) {

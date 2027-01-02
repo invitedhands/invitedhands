@@ -56,7 +56,7 @@ export async function handOver(
   const before = entry && ctx.sent.find('pull_request', entry);
   if (before?.page) return { page: before.page, paste: null };
 
-  const copy = await askForCopy(ctx, person, identity.enrolled.login, shown, signed, details);
+  const copy = await askForCopy(ctx, person, identity.enrolled, shown, signed, details);
   if (copy === null) return null;
   if (typeof copy !== 'string') {
     await client.notSent(shown.status.task_id);
@@ -114,7 +114,7 @@ const UNASKED = 'If you belong to this project, GitHub may run it there without 
 async function askForCopy(
   ctx: Context,
   person: Person,
-  login: string,
+  { login, account }: Enrolled['enrolled'],
   shown: Candidate,
   signed: Signed | null,
   details?: Question['details'],
@@ -131,7 +131,7 @@ async function askForCopy(
       ];
   const never = only_they ? [] : [NEVER];
   for (let looks = 0; looks < MOST_LOOKS; looks++) {
-    const copy = await fromGitHub(() => publicCopy(ctx.deps.fetch, repository, login));
+    const copy = await fromGitHub(() => publicCopy(ctx.deps.fetch, repository, login, account));
     if (copy !== null) {
       const answer = await person.choose({
         facts: [
@@ -175,8 +175,14 @@ async function askForCopy(
 
 /** The branch that the page for the last click compares with. */
 function baseOf(page: string | null): string | undefined {
-  const named = /\/compare\/([^?]+?)\.\.\./.exec(page ?? '')?.[1];
-  return named === undefined ? undefined : decodeURIComponent(named);
+  try {
+    // `/<owner>/<name>/compare/<base>...<head>`, and a project can have the name `compare` itself.
+    const [, , , what, ...rest] = new URL(page ?? '').pathname.split('/');
+    const named = what === 'compare' ? /^(.+?)\.\.\./.exec(rest.join('/'))?.[1] : undefined;
+    return named === undefined ? undefined : decodeURIComponent(named);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -186,7 +192,7 @@ function baseOf(page: string | null): string | undefined {
 export async function findOpened(
   ctx: Context,
   client: BoardClient,
-  login: string,
+  { login, account }: { login: string; account?: number | undefined },
   entry: HistoryEntry,
 ): Promise<number | null> {
   const sent = ctx.sent.find('pull_request', entry);
@@ -199,6 +205,7 @@ export async function findOpened(
       number = await publicPull(ctx.deps.fetch, entry, login, branch, {
         base: baseOf(sent.page),
         title: sent.text.split('\n', 1)[0],
+        account,
       });
     } catch (error) {
       if (!(error instanceof Unanswered)) throw error;
