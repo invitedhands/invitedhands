@@ -460,8 +460,10 @@ export const TOOLS: Tool[] = [
 ];
 
 function requireCovered(config: Config, repo: RepoRef): void {
-  // A name that went to another project is explained by the job itself.
-  if (config.wherever !== false || isChosen(config, repo) || isNameTaken(config, repo)) return;
+  // Not said means anywhere only while no project is chosen. A name that went to another project is explained by the
+  // job itself.
+  const anywhere = config.wherever ?? config.projects.length === 0;
+  if (anywhere || isChosen(config, repo) || isNameTaken(config, repo)) return;
   const name = `${repo.owner}/${repo.name}`;
   throw new ToolProblem(
     `The person takes jobs only from projects that they chose, and ${name} is not one of them. Nothing was asked for. They can choose it in a terminal: ${bin} projects add ${name}`,

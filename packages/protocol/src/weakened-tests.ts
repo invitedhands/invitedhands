@@ -95,7 +95,11 @@ const SWITCHES_OFF: ReadonlySet<string> = new Set([
 ]);
 const OWNERS = [
   /\b(?:it|test|specify|describe|context|suite)\b[^\n('"`]{0,40}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+  // A subtest in Go: `t.Run("name", …)`.
+  /\b[tbs]\.Run\s*\(\s*"(?<name>(?:[^"\\\n]|\\.){1,200})"/,
   /\b(?:def|fn|func|function|fun|void)\s+(?<name>\w{1,200})/,
+  // A test in C# that waits: `public async Task Name()`.
+  /\b(?:Value)?Task(?:<[\w.]{1,100}>)?\s+(?<name>\w{1,200})\s*\(/,
   // A table of cases stands between the word and the name: `it.each([…])('name', …)`.
   /\b(?:it|test|describe)(?:\s*\.\s*\w{1,20}){0,3}\s*\.\s*each\b[^\n]{0,300}?[)`]\s{0,20}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
   // The same when the table ends on a line of its own.

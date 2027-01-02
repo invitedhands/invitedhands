@@ -59,27 +59,45 @@ const LOOK_ALIKE: Readonly<Record<string, string>> = Object.fromEntries(
   [
     ['\u0430\u0435\u043e\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501', 'aeopcyxijsd'],
     ['\u0410\u0415\u041e\u0420\u0421\u0423\u0425\u0406\u0408\u0405\u0500', 'AEOPCYXIJSD'],
-    ['\u03b1\u03b5\u03b9\u03ba\u03bc\u03bd\u03bf\u03c1\u03c4\u03c7', 'aeikuvoptx'],
-    ['\u0391\u0395\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7', 'AEIKMNOPTX'],
+    ['\u03b1\u03b5\u03b9\u03ba\u03bc\u03bd\u03bf\u03c1\u03c4\u03c7\u03c5\u03b7', 'aeikuvoptxun'],
+    ['\u0391\u0395\u0399\u039a\u039c\u039d\u039f\u03a1\u03a4\u03a7\u03a5\u0397', 'AEIKMNOPTXYH'],
   ].flatMap(([letters, latin]) => [...letters!].map((letter, at) => [letter, latin![at]!])),
 );
 const LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join('')}]`, 'g');
-const ENTITY = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi;
+const NUMBERED = /&#(?:x([0-9a-f]+)|(\d+));/gi;
+/** What is left after the numbered ones: names for spaces, dashes and other signs. */
+const ENTITY = /&[a-z][a-z0-9]*;/gi;
+/** Markdown and tags that change how words look and not what they say. Other tags separate words. */
+const EMPHASIS =
+  /~~|[*`]|<!--[^<>]{0,200}-->|<\/?(?:a|b|i|u|s|em|strong|del|ins|span|code|mark|sub|sup|kbd|small|big|font)\b[^<>]{0,200}>/gi;
+const TAG = /<\/?[a-z][^<>]{0,200}>/gi;
+
+/** The character that a numbered entity stands for, or a space where there is no such character. */
+function numbered(_: string, hex: string | undefined, decimal: string | undefined): string {
+  const code = hex === undefined ? Number(decimal) : Number.parseInt(hex, 16);
+  return code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : ' ';
+}
 
 /** Words stay the same when a line breaks between them, or when they are written in another width or alphabet. */
 export function looksSensitive(text: string): boolean {
   const plain = text
+    .replace(NUMBERED, numbered)
     .normalize('NFKC')
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
     .replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]!)
     .replace(/<br\s*\/?>|\\(?=\r?\n)/gi, ' ')
+    .replace(/\p{Pd}/gu, '-')
     .replace(/\s+/g, ' ');
-  // Both, because a name such as CVE-2026-1 needs its hyphens and "security-hole" must lose its.
-  const spaced = plain
-    .replace(ENTITY, ' ')
-    .replace(/[\p{Pd}/_.:,;|\\]+/gu, ' ')
-    .replace(/\s+/g, ' ');
-  return SENSITIVE.test(plain) || SENSITIVE.test(spaced);
+  // Also without the markup, and not only so, because words can stand inside of a tag.
+  const unmarked = plain.replace(EMPHASIS, '').replace(TAG, ' ').replace(/\s+/g, ' ');
+  return [plain, unmarked].some((read) => {
+    // Both, because a name such as CVE-2026-1 needs its hyphens and "security-hole" must lose its.
+    const spaced = read
+      .replace(ENTITY, ' ')
+      .replace(/[-/_.:,;|\\]+/g, ' ')
+      .replace(/\s+/g, ' ');
+    return SENSITIVE.test(read) || SENSITIVE.test(spaced);
+  });
 }
 
 /** Entities and markup can hide characters and words from a check of the raw text, so both forms are read. */

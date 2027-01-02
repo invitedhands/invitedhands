@@ -64,8 +64,8 @@ interface Certified {
   certificate: Certificate;
   evidence: Evidence;
   notes: string[];
-  /** Opened under another name than the one in the certificate, by an account whose number says that it is the same. */
-  renamed: boolean;
+  /** The number that the writer signed, from the evidence that the certificate stands for. */
+  writer_account: number | undefined;
 }
 
 export async function readCertified(asks: CheckAsks, pull: Pull, code: string): Promise<PullCheckResult> {
@@ -102,7 +102,8 @@ export async function readCertified(asks: CheckAsks, pull: Pull, code: string): 
   if (!signed) throw new CheckError('the noticeboard sent evidence that does not belong to this certificate');
   const evidence = evidenceIn(answer.body);
   const notes = asideIn(bundle);
-  const certified: Certified = { asks, pull, certificate, evidence, notes, renamed };
+  const writer_account = writerAccount(bundle);
+  const certified: Certified = { asks, pull, certificate, evidence, notes, writer_account };
   const wrong_commit = await wrongCommit(certified, compared.commits[0]!);
   if (wrong_commit) return wrong_commit;
   if (asks.isSimulation(evidence))
@@ -124,15 +125,16 @@ export async function readCertified(asks: CheckAsks, pull: Pull, code: string): 
 function isRenamed({ user }: Pull, { submitter_login, opened_by }: Certificate, body: unknown): boolean {
   // The number of whoever may open it stands in the signed part, and this one does not.
   if (opened_by) return false;
-  const written = AuthorSchema.safeParse(body).data?.attestations.find(
-    ({ assigned_role }) => assigned_role === 'implementer',
-  );
   return (
     user?.login.toLowerCase() !== submitter_login.toLowerCase() &&
     user?.id !== undefined &&
-    user.id === written?.proof?.account
+    user.id === writerAccount(body)
   );
 }
+
+const writerAccount = (body: unknown): number | undefined =>
+  AuthorSchema.safeParse(body).data?.attestations.find(({ assigned_role }) => assigned_role === 'implementer')
+    ?.proof?.account;
 
 /** Between the pull request and what was verified: place, author, files, permissions and named evidence. */
 function differences(
@@ -182,9 +184,10 @@ async function wrongCommit(
 }
 
 function wrongSigners(
-  { pull: { user, head }, certificate, notes, renamed }: Certified,
+  { pull, certificate, notes, writer_account }: Certified,
   who: Confirmation,
 ): PullCheckResult | null {
+  const { user, head } = pull;
   if (who.result === 'unconfirmed')
     return result('unconfirmed', who.problems, head.sha, {
       notes,
@@ -199,10 +202,15 @@ function wrongSigners(
       summary: DOES_NOT_FIT,
     });
   if (who.author !== null) return null;
-  // Without the proof of the writer, the name in the certificate is all that ties the opener to the change.
-  const other = user !== null && user.login.toLowerCase() !== certificate.submitter_login.toLowerCase();
-  if (!renamed && !other) return null;
-  const opened = `opened by ${user!.login}, not by ${certificate.submitter_login}`;
+  // Without the proof of the writer, the name in the certificate and the number that the writer signed tie the opener
+  // to the change. Both have to fit, because a name can belong to somebody else by now.
+  if (user?.id === undefined) return notConfirmed('GitHub does not show who opened it', pull, notes);
+  const { submitter_login } = certificate;
+  if (user.id === writer_account && user.login.toLowerCase() === submitter_login.toLowerCase()) return null;
+  const opened =
+    user.login.toLowerCase() === submitter_login.toLowerCase()
+      ? `opened by another account with the name ${user.login} than the one that wrote it`
+      : `opened by ${user.login}, not by ${submitter_login}`;
   return result('altered', [opened], head.sha);
 }
 

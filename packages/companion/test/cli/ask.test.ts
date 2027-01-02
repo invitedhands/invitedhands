@@ -555,6 +555,26 @@ test('next_session looks in any project that is named when the person helps wher
   assert.ok(claims(world) > 0);
 });
 
+test('without a word about where, next_session keeps to the chosen projects once there are some', async (t) => {
+  const { world, person } = await reviewWaiting(t);
+  const ask = async (projects: string[], repository: string) => {
+    for (const name of projects) await person.run(['projects', 'add', name]);
+    writeFileSync(person.paths.config, JSON.stringify({ ...person.config(), wherever: null }));
+    const program = await new Program(person).start();
+    program.answers.push(/^Skip$/);
+    const reply = await program.call('next_session', { repository });
+    await program.close();
+    return reply;
+  };
+  const any = content(await ask([], 'other/gears'));
+  assert.equal(any.outcome, 'no_job', 'no project is chosen, so any may be named');
+  world.requests.length = 0;
+  const other = await ask(['acme/widgets'], 'other/gears');
+  assert.match(String(content(other).error), /only from projects that they chose/);
+  assert.equal(claims(world), 0);
+  assert.equal(content(await ask([], 'acme/widgets')).outcome, 'declined');
+});
+
 test('next_session looks in the project that the person names', async (t) => {
   const { world, person } = await reviewWaiting(t);
   const program = new Program(person);

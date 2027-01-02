@@ -82,3 +82,27 @@ test('look-alike letters, separators and entities hide nothing', () => {
   ])
     assert.ok(!looksSensitive(text), JSON.stringify(text));
 });
+
+test('numbered entities, markup and Greek letters hide nothing', () => {
+  for (const text of [
+    'a vulner&#97;bility',
+    'a vulner&#x61;bility',
+    '**security** hole',
+    '~~security~~ hole',
+    '`security` hole',
+    '<b>security</b> hole',
+    'sec<!-- -->urity hole',
+    'sec\u03c5rity hole',
+    'security \u0397ole',
+    'CVE\u20132026\u20131234',
+    'CVE\u20142026\u20141234',
+  ])
+    assert.ok(looksSensitive(text), JSON.stringify(text));
+  for (const text of [
+    'Make the **title** bold',
+    'Use `<b>` for the heading',
+    'Write &#97; for the letter, and keep &#99999999; as it is',
+    'A range of 2026&ndash;2027',
+  ])
+    assert.ok(!looksSensitive(text), JSON.stringify(text));
+});

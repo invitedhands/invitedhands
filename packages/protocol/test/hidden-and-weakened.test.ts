@@ -285,3 +285,18 @@ test('a marker that moves between tests named by a table or in Ruby is found', a
     assert.equal(await weakened(file([marker], []), edited, path), '', `control: ${path}`);
   }
 });
+
+test('a skip that moves between subtests in Go, or between tests in C# that wait, is noticed', async () => {
+  const go = (first: string, second: string) =>
+    `func TestA(t *testing.T) {\n\tt.Run("one", func(t *testing.T) {\n${first}\t\tone()\n\t})\n\tt.Run("two", func(t *testing.T) {\n${second}\t\ttwo()\n\t})\n}\n`;
+  const cs = (first: string, second: string) =>
+    `class ATests {\n${first}  public async Task One() {\n    await A();\n  }\n${second}  public async ValueTask Two() {\n    await B();\n  }\n}\n`;
+  for (const [path, file, marker] of [
+    ['a_test.go', go, '\t\tt.Skip("later")\n'],
+    ['tests/ATests.cs', cs, '  [Ignore("later")]\n'],
+  ] as const) {
+    assert.match(await weakened(file(marker, ''), file('', marker), path), /skip/, path);
+    const edited = file(marker, '').replace(/one\(\)|A\(\)/, 'three()');
+    assert.equal(await weakened(file(marker, ''), edited, path), '', `control: ${path}`);
+  }
+});

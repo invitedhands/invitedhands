@@ -7,6 +7,7 @@ import {
   bundleOf,
   certified,
   DECIDED,
+  gistPath,
   HEAD,
   type Pages,
   pages,
@@ -41,6 +42,8 @@ interface Case {
   labelled?: { by: string; days: number; app?: object; name?: string } | null;
   opened?: { by: string; days: number };
   change?: (github: Pages) => void;
+  /** Who has no proof at GitHub any more, in a change that is merged. */
+  left?: string;
   /** For a task about a pull request: what GitHub shows about it. */
   pull?: ConfirmOptions['pull'] | 'not shown';
 }
@@ -57,6 +60,7 @@ async function confirm({
   labelled = { by: 'maintainer', days: 8 },
   opened = { by: 'reporter', days: 30 },
   change = () => {},
+  left,
   pull,
 }: Case = {}): Promise<Confirmation> {
   const about = pull && {
@@ -104,9 +108,11 @@ async function confirm({
       : [],
   );
   change(github);
+  if (left !== undefined) github.delete(gistPath(await signer(left)));
   const ask = async (path: string): Promise<unknown> => github.get(path) ?? null;
   const shown = pull === 'not shown' ? undefined : pull;
-  return confirmSigners(evidence, { board: BOARD, gone_counts: false, until: DECIDED, ask, pull: shown });
+  const gone_counts = left !== undefined;
+  return confirmSigners(evidence, { board: BOARD, gone_counts, until: DECIDED, ask, pull: shown });
 }
 const earlierBy = (writers: string[]): Evidence['earlier'] => ({
   versions: writers.length,
@@ -332,4 +338,16 @@ test('only a pull request that the policy itself asks about needs no label', asy
     const { result, problems } = await ask(mode, pull);
     assert.deepEqual([result, problems], ['unconfirmed', [LATE]], name);
   }
+});
+
+test('somebody of the project whose proof is gone is still of the project, by the name that they signed with', async () => {
+  // The board leaves them out of the job, so only the label at GitHub shows who they are.
+  const hidden = await confirm({ second: 'bob', people: [], left: 'maintainer' });
+  assert.deepEqual(
+    [hidden.result, hidden.problems],
+    ['unconfirmed', ['maintainer belongs to this project, so their check is not an independent review']],
+  );
+  const listed = await confirm({ second: 'bob', left: 'maintainer' });
+  assert.deepEqual([listed.result, listed.problems], ['confirmed', []]);
+  assert.match(listed.signers!, / 1 of 2 checks were made by the project itself, /);
 });

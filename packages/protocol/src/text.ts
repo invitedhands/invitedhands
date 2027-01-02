@@ -51,6 +51,7 @@ export function shorten(text: string, max: number): string {
 const ENDINGS = [
   '[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql',
   'html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto',
+  'gemspec|sbt|cabal|rake|podspec|nimble|rockspec|lockb|lockfile|code-workspace',
   ...PROTECTED_ENDINGS,
 ].join('|');
 const LETTER = '[\\p{L}\\p{N}_.@+~$%-]';
@@ -60,12 +61,27 @@ const FILE_NAME = new RegExp(
   'giu',
 );
 const WITH_FOLDER = new RegExp(`(?<!${LETTER})${LETTER}+(?:/${LETTER}+)+`, 'gu');
-/** Names that have no ending from the list above. Case counts: "license" is a word, `LICENSE` is a file. */
+/** Names of files without an ending that tells. Case counts: "license" is a word, `LICENSE` is a file. */
+export const BARE_FILE_NAMES: readonly string[] = [
+  ...[
+    'Makefile',
+    'GNUmakefile',
+    'Dockerfile',
+    'Containerfile',
+    'Jenkinsfile',
+    'Gemfile',
+    'Rakefile',
+    'Procfile',
+  ],
+  ...['Vagrantfile', 'LICENSE', 'LICENCE', 'COPYING', 'CODEOWNERS'],
+  ...PROTECTED_BARE_NAMES,
+];
+/** Those, and names whose ending is too common or too short to stand in the list above. */
 const KNOWN_NAMES = [
-  'Makefile|GNUmakefile|Dockerfile(?:\\.[\\w-]+)?|Containerfile|Jenkinsfile|Gemfile|Rakefile|Procfile|Vagrantfile',
-  'LICENSE|LICENCE|COPYING|CODEOWNERS|go\\.(?:mod|sum)',
+  ...BARE_FILE_NAMES.map((name) => name.replaceAll('.', '\\.')),
+  '(?:Makefile|Dockerfile|Containerfile|Jenkinsfile|Pipfile)\\.[\\w-]+',
+  'mvnw\\.cmd|gradlew\\.bat|build\\.zig\\.zon|go\\.(?:mod|sum)',
   '\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)',
-  ...PROTECTED_BARE_NAMES.map((name) => name.replaceAll('.', '\\.')),
 ].join('|');
 const KNOWN_FILE = new RegExp(
   `(?<!${LETTER}|/)_{0,3}((?:${LETTER}+/)*(?:${KNOWN_NAMES}))(?![\\p{L}\\p{N}]|[.-][\\p{L}\\p{N}])`,

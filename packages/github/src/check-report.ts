@@ -42,11 +42,14 @@ const RefusalSchema = z.object({ error: SaidSchema });
 
 /** Such a pull request claims nothing, so it does not fail because our service is down or answers nonsense. */
 export const findReport = (asks: CheckAsks, pull: Pull): Promise<PullCheckResult> =>
-  readReport(asks, pull).catch((error: unknown) => {
-    const reason = error instanceof CheckError ? error.message : 'its answer could not be read';
-    const status = error instanceof InvalidAnswer ? 'unknown' : 'no_code';
-    return result(status, [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
-  });
+  readReport(asks, pull).catch((error: unknown) =>
+    notKnown(error instanceof InvalidAnswer ? 'unknown' : 'no_code', error, pull),
+  );
+
+function notKnown(status: 'unknown' | 'no_code', error: unknown, pull: Pull): PullCheckResult {
+  const reason = error instanceof CheckError ? error.message : 'its answer could not be read';
+  return result(status, [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
+}
 
 async function readReport(asks: CheckAsks, pull: Pull): Promise<PullCheckResult> {
   const { owner, name, number } = asks.target;
@@ -64,10 +67,13 @@ async function readReport(asks: CheckAsks, pull: Pull): Promise<PullCheckResult>
     report.base_branch === pull.base.ref
       ? []
       : [`it was checked for the branch ${report.base_branch}, not for ${pull.base.ref}`];
+  // With a signed report there is something to check. When GitHub then fails, that is no "nobody checked it".
   if (report.result !== 'objections')
     return elsewhere.length > 0
       ? result('no_code', elsewhere, head)
-      : judgeReport(asks, pull, report, answer.body);
+      : judgeReport(asks, pull, report, answer.body).catch((error: unknown) =>
+          notKnown('unknown', error, pull),
+        );
   // The signature says that somebody objected. When the reasons cannot be read, that still stands.
   return judgeReport(asks, pull, report, answer.body, elsewhere).catch((error: unknown) => {
     const why = error instanceof CheckError ? error.message : 'the answer could not be read';

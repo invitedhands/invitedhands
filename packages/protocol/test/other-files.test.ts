@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { namesOtherFile } from '../src/index.ts';
+import { namesOtherFile, PROTECTED_BARE_NAMES, protectedEverywhere } from '../src/index.ts';
 
 /** Whether words about a change name a file that is no part of it. */
 
@@ -92,4 +92,20 @@ test('protected files without a usual ending are found', () => {
   }
   assert.equal(namesOtherFile('You should configure the timeout.', OWN), false);
   assert.equal(namesOtherFile('See ox.ac.uk for details.', OWN), false);
+});
+
+test('names with a further ending that build or describe a project are found', () => {
+  for (const name of [
+    ...['Makefile.in', 'Makefile.am', 'mvnw.cmd', 'gradlew.bat', 'build.zig.zon', 'Containerfile.dev'],
+    ...['Jenkinsfile.release', 'Pipfile.dev', 'a.gemspec', 'build.sbt', 'a.cabal', 'a.rake', 'a.podspec'],
+    ...['a.nimble', 'a.rockspec', 'bun.lockb', 'gradle.lockfile', 'a.code-workspace'],
+  ]) {
+    assert.equal(namesOtherFile(`The same is in ${name} today.`, OWN), true, name);
+    assert.equal(namesOtherFile(`See ${name}.`, [name]), false, name);
+  }
+  assert.equal(namesOtherFile('See ox.ac.uk, and log in.', OWN), false);
+});
+
+test('every protected name that is searched for is protected', () => {
+  for (const name of PROTECTED_BARE_NAMES) assert.notEqual(protectedEverywhere(name), null, name);
 });

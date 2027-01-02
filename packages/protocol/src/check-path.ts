@@ -1,7 +1,11 @@
 import { commandRunning } from './commands.ts';
 import { matchesAny, protectedBy } from './paths.ts';
 import type { Policy } from './policy.ts';
-import { PLATFORM_PROTECTED_FOLDERS, PLATFORM_PROTECTED_PATHS } from './protected.ts';
+import {
+  PLATFORM_PROTECTED_FOLDERS,
+  PLATFORM_PROTECTED_PATHS,
+  PROTECTED_BESIDE_PROMPTS,
+} from './protected.ts';
 import { foldName } from './text.ts';
 
 /** Which files a volunteer may change in a project. */
@@ -28,7 +32,7 @@ function isOrdinary(path: string): boolean {
 
 /** What nobody may change in any project, whatever its policy says. The pattern that matches, or null. */
 export const protectedEverywhere = (path: string): string | null =>
-  isOrdinary(path) ? null : matchesAny(PLATFORM_PROTECTED_PATHS, path);
+  isOrdinary(path) ? null : matchesAny([...PLATFORM_PROTECTED_PATHS, ...PROTECTED_BESIDE_PROMPTS], path);
 
 export function checkPath(policy: Policy, path: string): PathVerdict {
   const platform = protectedEverywhere(path);

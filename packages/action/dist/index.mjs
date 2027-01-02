@@ -13052,7 +13052,7 @@ var init_later = __esm({
 });
 
 // packages/protocol/src/protected.ts
-var PROTECTED_BARE_NAMES, PROTECTED_ENDINGS, PROTECTED_FILES, PROTECTED_FOLDERS, PLATFORM_PROTECTED_FOLDERS, PLATFORM_PROTECTED_PATHS, WRITTEN_BY_PROGRAMS;
+var PROTECTED_BARE_NAMES, PROTECTED_ENDINGS, PROTECTED_FILES, PROTECTED_FOLDERS, PROTECTED_BESIDE_PROMPTS, PLATFORM_PROTECTED_FOLDERS, PLATFORM_PROTECTED_PATHS, WRITTEN_BY_PROGRAMS;
 var init_protected = __esm({
   "packages/protocol/src/protected.ts"() {
     "use strict";
@@ -13173,6 +13173,7 @@ var init_protected = __esm({
       "jakelib",
       "fabfile"
     ];
+    PROTECTED_BESIDE_PROMPTS = ["**/SConscript", "**/Taskfile"];
     PLATFORM_PROTECTED_FOLDERS = PROTECTED_FOLDERS.map((name) => `**/${name}/**`);
     PLATFORM_PROTECTED_PATHS = [
       ...PROTECTED_FILES.map((name) => `**/${name}`),
@@ -13208,7 +13209,7 @@ function inertTitle(title2, max) {
   const plain3 = oneLine(title2).replace(/[@#[\]]/g, "").replace(/(?:https?:\/\/|www\.|github\.com\/)\S+/gi, "link").replace(/\bGH-(?=\d)/gi, "GH ").replace(/&(?=[a-z][a-z0-9]*;)/gi, "& ");
   return shorten(oneLine(plain3), max) || "Untitled";
 }
-var andList, HIDDEN, HIDDEN_RUNS, PLAIN, EMOJI, JOINING, JOINERS, hidesProse, ENDINGS, LETTER, FILE_NAME, WITH_FOLDER, KNOWN_NAMES, KNOWN_FILE;
+var andList, HIDDEN, HIDDEN_RUNS, PLAIN, EMOJI, JOINING, JOINERS, hidesProse, ENDINGS, LETTER, FILE_NAME, WITH_FOLDER, BARE_FILE_NAMES, KNOWN_NAMES, KNOWN_FILE;
 var init_text = __esm({
   "packages/protocol/src/text.ts"() {
     "use strict";
@@ -13224,6 +13225,7 @@ var init_text = __esm({
     ENDINGS = [
       "[cm]?[jt]sx?|vue|svelte|py|rb|php|java|kts?|go|rs|c|h|cc|cpp|hpp|cs|swift|scala|exs?|erl|hs|lua|pl|sh|ps1|sql",
       "html?|css|scss|json|ya?ml|toml|ini|cfg|lock|xml|md|rst|txt|tf|nix|proto",
+      "gemspec|sbt|cabal|rake|podspec|nimble|rockspec|lockb|lockfile|code-workspace",
       ...PROTECTED_ENDINGS
     ].join("|");
     LETTER = "[\\p{L}\\p{N}_.@+~$%-]";
@@ -13232,11 +13234,25 @@ var init_text = __esm({
       "giu"
     );
     WITH_FOLDER = new RegExp(`(?<!${LETTER})${LETTER}+(?:/${LETTER}+)+`, "gu");
+    BARE_FILE_NAMES = [
+      ...[
+        "Makefile",
+        "GNUmakefile",
+        "Dockerfile",
+        "Containerfile",
+        "Jenkinsfile",
+        "Gemfile",
+        "Rakefile",
+        "Procfile"
+      ],
+      ...["Vagrantfile", "LICENSE", "LICENCE", "COPYING", "CODEOWNERS"],
+      ...PROTECTED_BARE_NAMES
+    ];
     KNOWN_NAMES = [
-      "Makefile|GNUmakefile|Dockerfile(?:\\.[\\w-]+)?|Containerfile|Jenkinsfile|Gemfile|Rakefile|Procfile|Vagrantfile",
-      "LICENSE|LICENCE|COPYING|CODEOWNERS|go\\.(?:mod|sum)",
-      "\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)",
-      ...PROTECTED_BARE_NAMES.map((name) => name.replaceAll(".", "\\."))
+      ...BARE_FILE_NAMES.map((name) => name.replaceAll(".", "\\.")),
+      "(?:Makefile|Dockerfile|Containerfile|Jenkinsfile|Pipfile)\\.[\\w-]+",
+      "mvnw\\.cmd|gradlew\\.bat|build\\.zig\\.zon|go\\.(?:mod|sum)",
+      "\\.(?:env(?:\\.[\\w-]+)?|gitignore|gitattributes|gitmodules|dockerignore|npmrc|nvmrc|yarnrc|editorconfig|htaccess)"
     ].join("|");
     KNOWN_FILE = new RegExp(
       `(?<!${LETTER}|/)_{0,3}((?:${LETTER}+/)*(?:${KNOWN_NAMES}))(?![\\p{L}\\p{N}]|[.-][\\p{L}\\p{N}])`,
@@ -21352,12 +21368,19 @@ var init_issue_text = __esm({
 });
 
 // packages/protocol/src/eligibility.ts
-function looksSensitive(text2) {
-  const plain3 = text2.normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]).replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(/\s+/g, " ");
-  const spaced = plain3.replace(ENTITY, " ").replace(/[\p{Pd}/_.:,;|\\]+/gu, " ").replace(/\s+/g, " ");
-  return SENSITIVE.test(plain3) || SENSITIVE.test(spaced);
+function numbered(_, hex3, decimal) {
+  const code = hex3 === void 0 ? Number(decimal) : Number.parseInt(hex3, 16);
+  return code <= 1114111 && !(code >= 55296 && code <= 57343) ? String.fromCodePoint(code) : " ";
 }
-var SENSITIVE, LOOK_ALIKE, LOOK_ALIKES, ENTITY, TEMPLATE_MS;
+function looksSensitive(text2) {
+  const plain3 = text2.replace(NUMBERED, numbered).normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]).replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(new RegExp("\\p{Pd}", "gu"), "-").replace(/\s+/g, " ");
+  const unmarked = plain3.replace(EMPHASIS, "").replace(TAG2, " ").replace(/\s+/g, " ");
+  return [plain3, unmarked].some((read2) => {
+    const spaced = read2.replace(ENTITY, " ").replace(/[-/_.:,;|\\]+/g, " ").replace(/\s+/g, " ");
+    return SENSITIVE.test(read2) || SENSITIVE.test(spaced);
+  });
+}
+var SENSITIVE, LOOK_ALIKE, LOOK_ALIKES, NUMBERED, ENTITY, EMPHASIS, TAG2, TEMPLATE_MS;
 var init_eligibility = __esm({
   "packages/protocol/src/eligibility.ts"() {
     "use strict";
@@ -21382,12 +21405,15 @@ var init_eligibility = __esm({
       [
         ["\u0430\u0435\u043E\u0440\u0441\u0443\u0445\u0456\u0458\u0455\u0501", "aeopcyxijsd"],
         ["\u0410\u0415\u041E\u0420\u0421\u0423\u0425\u0406\u0408\u0405\u0500", "AEOPCYXIJSD"],
-        ["\u03B1\u03B5\u03B9\u03BA\u03BC\u03BD\u03BF\u03C1\u03C4\u03C7", "aeikuvoptx"],
-        ["\u0391\u0395\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A7", "AEIKMNOPTX"]
+        ["\u03B1\u03B5\u03B9\u03BA\u03BC\u03BD\u03BF\u03C1\u03C4\u03C7\u03C5\u03B7", "aeikuvoptxun"],
+        ["\u0391\u0395\u0399\u039A\u039C\u039D\u039F\u03A1\u03A4\u03A7\u03A5\u0397", "AEIKMNOPTXYH"]
       ].flatMap(([letters, latin]) => [...letters].map((letter, at) => [letter, latin[at]]))
     );
     LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join("")}]`, "g");
-    ENTITY = /&(?:#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);/gi;
+    NUMBERED = /&#(?:x([0-9a-f]+)|(\d+));/gi;
+    ENTITY = /&[a-z][a-z0-9]*;/gi;
+    EMPHASIS = /~~|[*`]|<!--[^<>]{0,200}-->|<\/?(?:a|b|i|u|s|em|strong|del|ins|span|code|mark|sub|sup|kbd|small|big|font)\b[^<>]{0,200}>/gi;
+    TAG2 = /<\/?[a-z][^<>]{0,200}>/gi;
     TEMPLATE_MS = 2 * 6e4;
   }
 });
@@ -22905,7 +22931,7 @@ var init_check_path = __esm({
     init_protected();
     init_text();
     LOOKED_FOR = /^(?:agents(?:\.override)?|claude(?:\.local)?|gemini|skill|licen[cs]e|copying|notice|security)\./;
-    protectedEverywhere = (path) => isOrdinary(path) ? null : matchesAny(PLATFORM_PROTECTED_PATHS, path);
+    protectedEverywhere = (path) => isOrdinary(path) ? null : matchesAny([...PLATFORM_PROTECTED_PATHS, ...PROTECTED_BESIDE_PROMPTS], path);
   }
 });
 
@@ -24283,7 +24309,11 @@ var init_weakened_tests = __esm({
     ]);
     OWNERS = [
       /\b(?:it|test|specify|describe|context|suite)\b[^\n('"`]{0,40}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
+      // A subtest in Go: `t.Run("name", …)`.
+      /\b[tbs]\.Run\s*\(\s*"(?<name>(?:[^"\\\n]|\\.){1,200})"/,
       /\b(?:def|fn|func|function|fun|void)\s+(?<name>\w{1,200})/,
+      // A test in C# that waits: `public async Task Name()`.
+      /\b(?:Value)?Task(?:<[\w.]{1,100}>)?\s+(?<name>\w{1,200})\s*\(/,
       // A table of cases stands between the word and the name: `it.each([…])('name', …)`.
       /\b(?:it|test|describe)(?:\s*\.\s*\w{1,20}){0,3}\s*\.\s*each\b[^\n]{0,300}?[)`]\s{0,20}\(\s{0,20}(['"`])(?<name>(?:(?!\1)[^\\\n]|\\.){1,200})\1/,
       // The same when the table ends on a line of its own.
@@ -27029,19 +27059,23 @@ async function confirmSigners(evidence, { board, gone_counts, until, ask, recipe
   const wrong = reasons(signed.filter(({ found }) => found.state === "misfit"));
   if (wrong.length > 0) return { result: "misfit", problems: wrong, ...NOTHING };
   if (evidence.gate.decision !== "qualified") return aboutObjections2(signed);
-  const counts = (one) => (one.found.state === "confirmed" || gone_counts && one.found.state === "gone") && !countsTwice(one, signed);
+  const left = new Set(
+    signed.filter((one) => one.found.state === "gone" && isReview(one)).map((one) => asCounted(one).by.owner)
+  );
+  const counts = (one) => (one.found.state === "confirmed" || gone_counts && one.found.state === "gone" && !(left.size > 1 && left.has(asCounted(one).by.owner))) && !countsTwice(one, signed);
   const counted = signed.filter(counts);
-  const confirmed = signed.filter(({ found }) => found.state === "confirmed");
+  const confirmed = counted.filter(({ found }) => found.state === "confirmed");
   if (confirmed.length === 0 || gone_counts && signed.some(isReview) && !confirmed.some(isReview))
     return { result: "unconfirmed", problems: reasons(signed), ...NOTHING };
   const gate = decideAgain(evidence, counted.map(asCounted), recipes ?? namedRecipes(opened));
   if (gate?.decision !== "qualified" || gate.simulated)
     return notQualified(gate, reasons(signed.filter((one) => !counts(one) || one.found.state === "gone")));
   const reviewers = asTheBoardSays(evidence, gate.reviewers, counted);
-  const checks = reviewers.filter(({ own: own2 }) => own2);
+  const signers = underSignedNames(reviewers, counted);
+  const checks = signers.filter(({ own: own2 }) => own2);
   const unclear = await ownProblems(
     evidence,
-    { checks, reviewers, late: checks.some(isLate) },
+    { checks, reviewers: signers, late: checks.some(isLate) },
     until,
     ask,
     pull
@@ -27057,7 +27091,17 @@ function asTheBoardSays({ task }, reviewers, counted) {
       ({ statement, found }) => found.state === "gone" && people3.has(statement.item.owner.toLowerCase())
     ).map((one) => asCounted(one).by.owner)
   );
-  return reviewers.map((one) => theirs.has(one.owner) ? { ...one, own: true } : one);
+  return reviewers.map(
+    (one) => one.role !== "final" && theirs.has(one.owner) ? { ...one, own: true } : one
+  );
+}
+function underSignedNames(reviewers, counted) {
+  const names2 = new Map(
+    counted.flatMap(
+      (one) => one.found.state === "gone" && OwnerSchema.safeParse(one.statement.item.owner).success ? [[asCounted(one).by.owner, one.statement.item.owner.toLowerCase()]] : []
+    )
+  );
+  return reviewers.map((one) => ({ ...one, owner: names2.get(one.owner) ?? one.owner }));
 }
 function aboutObjections2(signed) {
   const against = signed.filter(({ statement }) => objection(statement.predicate) !== null);
@@ -27906,7 +27950,8 @@ async function readCertified(asks, pull, code) {
   if (!signed) throw new CheckError("the noticeboard sent evidence that does not belong to this certificate");
   const evidence = evidenceIn(answer.body);
   const notes = asideIn(bundle);
-  const certified = { asks, pull, certificate, evidence, notes, renamed };
+  const writer_account = writerAccount(bundle);
+  const certified = { asks, pull, certificate, evidence, notes, writer_account };
   const wrong_commit = await wrongCommit(certified, compared.commits[0]);
   if (wrong_commit) return wrong_commit;
   if (asks.isSimulation(evidence))
@@ -27924,11 +27969,9 @@ async function readCertified(asks, pull, code) {
 }
 function isRenamed({ user }, { submitter_login, opened_by }, body) {
   if (opened_by) return false;
-  const written = AuthorSchema.safeParse(body).data?.attestations.find(
-    ({ assigned_role }) => assigned_role === "implementer"
-  );
-  return user?.login.toLowerCase() !== submitter_login.toLowerCase() && user?.id !== void 0 && user.id === written?.proof?.account;
+  return user?.login.toLowerCase() !== submitter_login.toLowerCase() && user?.id !== void 0 && user.id === writerAccount(body);
 }
+var writerAccount = (body) => AuthorSchema.safeParse(body).data?.attestations.find(({ assigned_role }) => assigned_role === "implementer")?.proof?.account;
 function differences({ target: { owner, name } }, { user, body, base }, certificate, { compared, now, before, renamed }) {
   const { opened_by: opener } = certificate;
   const other_opener = opener !== void 0 && user?.id !== void 0 && user.id !== opener.account;
@@ -27962,7 +28005,8 @@ async function wrongCommit({ asks, pull, certificate, evidence, notes }, commit)
     summary: NO_SUCH_LINE
   });
 }
-function wrongSigners({ pull: { user, head }, certificate, notes, renamed }, who) {
+function wrongSigners({ pull, certificate, notes, writer_account }, who) {
+  const { user, head } = pull;
   if (who.result === "unconfirmed")
     return result("unconfirmed", who.problems, head.sha, {
       notes,
@@ -27977,9 +28021,10 @@ function wrongSigners({ pull: { user, head }, certificate, notes, renamed }, who
       summary: DOES_NOT_FIT
     });
   if (who.author !== null) return null;
-  const other = user !== null && user.login.toLowerCase() !== certificate.submitter_login.toLowerCase();
-  if (!renamed && !other) return null;
-  const opened = `opened by ${user.login}, not by ${certificate.submitter_login}`;
+  if (user?.id === void 0) return notConfirmed("GitHub does not show who opened it", pull, notes);
+  const { submitter_login } = certificate;
+  if (user.id === writer_account && user.login.toLowerCase() === submitter_login.toLowerCase()) return null;
+  const opened = user.login.toLowerCase() === submitter_login.toLowerCase() ? `opened by another account with the name ${user.login} than the one that wrote it` : `opened by ${user.login}, not by ${submitter_login}`;
   return result("altered", [opened], head.sha);
 }
 function wrongOpener({ pull, certificate, evidence, notes }, { author, writer }) {
@@ -28147,11 +28192,13 @@ var checkedSummary = (tested, aside, by) => {
   return `Checked. ${who} reviewed exactly this commit${tested ? " and ran the tests" : ""}, and ${aside ? "no objection stands" : "nobody objected"}.${tested ? "" : own2.accounts.length > 0 ? " Nobody ran any tests." : " None of them ran any tests."}`;
 };
 var RefusalSchema = external_exports.object({ error: SaidSchema });
-var findReport = (asks, pull) => readReport(asks, pull).catch((error2) => {
+var findReport = (asks, pull) => readReport(asks, pull).catch(
+  (error2) => notKnown(error2 instanceof InvalidAnswer ? "unknown" : "no_code", error2, pull)
+);
+function notKnown(status, error2, pull) {
   const reason = error2 instanceof CheckError ? error2.message : "its answer could not be read";
-  const status = error2 instanceof InvalidAnswer ? "unknown" : "no_code";
   return result(status, [`whether somebody checked it is not known: ${reason}`], pull.head.sha);
-});
+}
 async function readReport(asks, pull) {
   const { owner, name, number: number5 } = asks.target;
   const head = pull.head.sha;
@@ -28164,7 +28211,9 @@ async function readReport(asks, pull) {
   const report = await openReport(asks, answer.body, head);
   const elsewhere2 = report.base_branch === pull.base.ref ? [] : [`it was checked for the branch ${report.base_branch}, not for ${pull.base.ref}`];
   if (report.result !== "objections")
-    return elsewhere2.length > 0 ? result("no_code", elsewhere2, head) : judgeReport(asks, pull, report, answer.body);
+    return elsewhere2.length > 0 ? result("no_code", elsewhere2, head) : judgeReport(asks, pull, report, answer.body).catch(
+      (error2) => notKnown("unknown", error2, pull)
+    );
   return judgeReport(asks, pull, report, answer.body, elsewhere2).catch((error2) => {
     const why = error2 instanceof CheckError ? error2.message : "the answer could not be read";
     return result("objections", [...elsewhere2, `the reasons could not be shown: ${why}`], head, { report });
