@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, parse } from 'node:path';
 import { z } from 'zod';
 import {
   ADAPTER_CONTRACT_VERSION,
@@ -162,6 +162,13 @@ function claudeEnvironment(executable: string, fixed: Record<string, string>) {
   for (const [name, below] of Object.entries(PROFILE_FOLDERS)) {
     const value = made.env[name];
     if (value && !isOwn(value)) made.env[name] = join(account, ...below);
+  }
+  // Windows names the home folder a second way, in two parts.
+  const { HOMEDRIVE = '', HOMEPATH } = made.env;
+  if (process.platform === 'win32' && HOMEPATH && !isOwn(`${HOMEDRIVE}${HOMEPATH}`)) {
+    const drive = parse(account).root.replace(/\\$/, '');
+    made.env.HOMEDRIVE = drive;
+    made.env.HOMEPATH = account.slice(drive.length);
   }
   return made;
 }

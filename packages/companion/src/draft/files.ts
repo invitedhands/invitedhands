@@ -61,18 +61,26 @@ const PLACEHOLDER =
 /** Without quotes, a plain word can be prose or a name in code. */
 const CODE = /[()[\]{}<>]|^[a-z_]\w*(?:\??\.[a-z_]\w*)+$/i;
 
+/** Unquoted words can also be a sentence: one that ends there, or one that goes on after a colon. */
+const isProse = (name: string, value: string, rest: string): boolean =>
+  !/[\d!@#%^&*+]/.test(value) &&
+  (/[.?:]$/.test(value) || (name.trimEnd().endsWith(':') && /^[ \t]+\p{L}/u.test(rest)));
+
 /** The line or text without the passwords and keys that are written into it. */
 const hideAssigned = (text: string): string =>
-  text.replace(ASSIGNMENT, (all, name: string, quote: string, quoted: string, bare: string) => {
-    const value = quoted ?? bare;
-    if (
-      STANDS_FOR.test(value) ||
-      PLACEHOLDER.test(value) ||
-      (!quote && (CODE.test(value) || !/[\d!@#%^&*+]/.test(value)))
-    )
-      return all;
-    return `${name}${NOT_SHOWN}`;
-  });
+  text.replace(
+    ASSIGNMENT,
+    (all, name: string, quote: string, quoted: string, bare: string, at: number, whole: string) => {
+      const value = quoted ?? bare;
+      if (
+        STANDS_FOR.test(value) ||
+        PLACEHOLDER.test(value) ||
+        (!quote && (CODE.test(value) || isProse(name, value, whole.slice(at + all.length))))
+      )
+        return all;
+      return `${name}${NOT_SHOWN}`;
+    },
+  );
 
 export const assignsSecret = (text: string): boolean => hideAssigned(text) !== text;
 

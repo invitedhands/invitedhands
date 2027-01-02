@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, lstatSync } from 'node:fs';
 import { accountHome, type Computer, HERE, homeOf, isIn, isInProject, isOwnPlace } from './computer.ts';
 
 /** Whether a variable leads into the folder that this was started in, which can be the project of a stranger. */
@@ -40,7 +40,20 @@ export function isOnThisComputer(
   if (socket.split('/').includes('..') || fromProject(socket, here, cwd, account)) return false;
   if (/^\/(?:var\/)?run\//.test(socket)) return true;
   const home = account ?? homeOf(here);
-  return home !== null && isIn(home, socket, here);
+  return home !== null && isIn(home, socket, here) && !isSomethingElse(socket, here);
+}
+
+/**
+ * Whether something is there on this very system that is no socket itself, such as a link, which could lead anywhere.
+ * Not asked in the folders of the system, where installations make links.
+ */
+function isSomethingElse(file: string, { platform }: Computer): boolean {
+  if (platform === 'win32' || platform !== process.platform) return false;
+  try {
+    return !lstatSync(file).isSocket();
+  } catch {
+    return false;
+  }
 }
 
 /**

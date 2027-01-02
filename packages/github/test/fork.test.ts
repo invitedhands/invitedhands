@@ -166,6 +166,40 @@ test('the push takes no folder of settings from outside of the account', () => {
   );
 });
 
+test('a folder of settings in the project is not used, also when the project lies in the home folder', () => {
+  const project = '/home/u/work/repo';
+  const job = { cwd: '/job', path: '/bin', project } as const;
+  const from = {
+    ...{ HOME: project, XDG_CONFIG_HOME: `${project}/.config`, XDG_STATE_HOME: '/home/u/work/state' },
+    ...{ GH_CONFIG_DIR: `${project}/gh`, SSH_AUTH_SOCK: `${project}/agent`, XDG_RUNTIME_DIR: '/run/user/1' },
+  };
+  for (const access of ['person', 'gh'] as const) {
+    const env = gitEnvironment({ ...job, access }, from, 'linux', '/home/u');
+    assert.deepEqual(
+      [env.HOME, env.XDG_CONFIG_HOME, env.XDG_STATE_HOME, env.XDG_RUNTIME_DIR],
+      ['/home/u', '/home/u/.config', '/home/u/work/state', '/run/user/1'],
+    );
+    assert.deepEqual([env.GH_CONFIG_DIR, env.SSH_AUTH_SOCK], [undefined, undefined]);
+    const unlisted = gitEnvironment({ ...job, access }, from, 'linux', null);
+    assert.deepEqual(
+      [unlisted.HOME, unlisted.XDG_CONFIG_HOME, unlisted.XDG_STATE_HOME],
+      [undefined, undefined, '/home/u/work/state'],
+    );
+  }
+  for (const own of ['/home/u', '/home']) {
+    const env = gitEnvironment({ ...job, access: 'person', project: own }, from, 'linux', '/home/u');
+    assert.equal(env.XDG_CONFIG_HOME, `${project}/.config`, own);
+  }
+  const there = 'C:\\Users\\u\\repo';
+  const windows = gitEnvironment(
+    { ...job, access: 'person', project: there },
+    { USERPROFILE: there, HOMEDRIVE: 'C:', HOMEPATH: '\\Users\\u\\repo' },
+    'win32',
+    'C:\\Users\\u',
+  );
+  assert.deepEqual([windows.USERPROFILE, windows.HOMEPATH], ['C:\\Users\\u', '\\Users\\u']);
+});
+
 test('Git is never looked for by its bare name', async () => {
   await assert.rejects(
     prepareBranch(await options({}, { git: { ...program, file: 'git' } })),

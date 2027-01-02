@@ -65,7 +65,13 @@ const LOOK_ALIKE: Readonly<Record<string, string>> = Object.fromEntries(
 );
 const LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join('')}]`, 'g');
 const NUMBERED = /&#(?:x([0-9a-f]+)|(\d+));/gi;
-/** What is left after the numbered ones: names for spaces, dashes and other signs. */
+/** Names whose sign decides how words read. Their case counts. */
+const NAMED_SIGNS: Readonly<Record<string, string>> = {
+  ...{ minus: '-', hyphen: '-', dash: '-', ndash: '-', mdash: '-', shy: '' },
+  ...{ nbsp: ' ', ensp: ' ', emsp: ' ', Tab: ' ', NewLine: ' ' },
+};
+const NAMED = new RegExp(`&(${Object.keys(NAMED_SIGNS).join('|')});`, 'g');
+/** What is left after those: names for other signs. */
 const ENTITY = /&[a-z][a-z0-9]*;/gi;
 /** Markdown and tags that change how words look and not what they say. Other tags separate words. */
 const EMPHASIS =
@@ -82,11 +88,13 @@ function numbered(_: string, hex: string | undefined, decimal: string | undefine
 export function looksSensitive(text: string): boolean {
   const plain = text
     .replace(NUMBERED, numbered)
+    .replace(NAMED, (_, name: string) => NAMED_SIGNS[name]!)
     .normalize('NFKC')
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
     .replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]!)
     .replace(/<br\s*\/?>|\\(?=\r?\n)/gi, ' ')
-    .replace(/\p{Pd}/gu, '-')
+    // The minus sign looks like a dash and is none.
+    .replace(/[\p{Pd}\u2212]/gu, '-')
     .replace(/\s+/g, ' ');
   // Also without the markup, and not only so, because words can stand inside of a tag.
   const unmarked = plain.replace(EMPHASIS, '').replace(TAG, ' ').replace(/\s+/g, ' ');

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   bareEnvironment,
@@ -121,6 +124,25 @@ test('a socket with the name of a computer, or in the project, does not count', 
   assert.ok(!is('unix://server/var/run/docker.sock'));
   assert.ok(!is('unix://docker.sock'));
   assert.ok(!is('unix:///work/project/docker.sock'));
+});
+
+test('a link or a file in the account is no socket', { skip: process.platform === 'win32' }, async (t) => {
+  // Short, because the name of a socket has a limit.
+  const home = mkdtempSync('/tmp/ih-');
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const socket = join(home, 'docker.sock');
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(socket, done));
+  t.after(() => server.close());
+  writeFileSync(join(home, 'file.sock'), '');
+  symlinkSync(socket, join(home, 'link.sock'));
+  const here: Computer = { platform: process.platform, env: {} };
+  const is = (name: string): boolean =>
+    isOnThisComputer(`unix://${join(home, name)}`, here, '/work/project', home);
+  assert.ok(is('docker.sock'));
+  assert.ok(is('not-there.sock'));
+  assert.ok(!is('file.sock'));
+  assert.ok(!is('link.sock'));
 });
 
 test('Docker is not asked with settings from the project', () => {

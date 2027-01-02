@@ -21373,14 +21373,14 @@ function numbered(_, hex3, decimal) {
   return code <= 1114111 && !(code >= 55296 && code <= 57343) ? String.fromCodePoint(code) : " ";
 }
 function looksSensitive(text2) {
-  const plain3 = text2.replace(NUMBERED, numbered).normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]).replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(new RegExp("\\p{Pd}", "gu"), "-").replace(/\s+/g, " ");
+  const plain3 = text2.replace(NUMBERED, numbered).replace(NAMED, (_, name) => NAMED_SIGNS[name]).normalize("NFKC").replace(new RegExp("\\p{Default_Ignorable_Code_Point}", "gu"), "").replace(LOOK_ALIKES, (letter) => LOOK_ALIKE[letter]).replace(/<br\s*\/?>|\\(?=\r?\n)/gi, " ").replace(/[\p{Pd}\u2212]/gu, "-").replace(/\s+/g, " ");
   const unmarked = plain3.replace(EMPHASIS, "").replace(TAG2, " ").replace(/\s+/g, " ");
   return [plain3, unmarked].some((read2) => {
     const spaced = read2.replace(ENTITY, " ").replace(/[-/_.:,;|\\]+/g, " ").replace(/\s+/g, " ");
     return SENSITIVE.test(read2) || SENSITIVE.test(spaced);
   });
 }
-var SENSITIVE, LOOK_ALIKE, LOOK_ALIKES, NUMBERED, ENTITY, EMPHASIS, TAG2, TEMPLATE_MS;
+var SENSITIVE, LOOK_ALIKE, LOOK_ALIKES, NUMBERED, NAMED_SIGNS, NAMED, ENTITY, EMPHASIS, TAG2, TEMPLATE_MS;
 var init_eligibility = __esm({
   "packages/protocol/src/eligibility.ts"() {
     "use strict";
@@ -21411,6 +21411,11 @@ var init_eligibility = __esm({
     );
     LOOK_ALIKES = new RegExp(`[${Object.keys(LOOK_ALIKE).join("")}]`, "g");
     NUMBERED = /&#(?:x([0-9a-f]+)|(\d+));/gi;
+    NAMED_SIGNS = {
+      ...{ minus: "-", hyphen: "-", dash: "-", ndash: "-", mdash: "-", shy: "" },
+      ...{ nbsp: " ", ensp: " ", emsp: " ", Tab: " ", NewLine: " " }
+    };
+    NAMED = new RegExp(`&(${Object.keys(NAMED_SIGNS).join("|")});`, "g");
     ENTITY = /&[a-z][a-z0-9]*;/gi;
     EMPHASIS = /~~|[*`]|<!--[^<>]{0,200}-->|<\/?(?:a|b|i|u|s|em|strong|del|ins|span|code|mark|sub|sup|kbd|small|big|font)\b[^<>]{0,200}>/gi;
     TAG2 = /<\/?[a-z][^<>]{0,200}>/gi;
@@ -27129,6 +27134,11 @@ function aboutOwn(reviewers) {
   const late = checks.some(isLate) ? " That no volunteer took them is only known from us." : "";
   return ` ${checks.length} of ${reviewers.length} checks were made by the project itself, for ${andList(people3)}, so they are no independent reviews.${late}`;
 }
+function writerOf(signed, counted) {
+  const written = counted.filter(isImplementer);
+  const others = signed.filter(isImplementer);
+  return written.find(({ found }) => found.state === "confirmed") ?? written[0] ?? others.find(({ found }) => found.state === "gone") ?? others[0];
+}
 async function whoDidIt(evidence, { reviewers, checks }, { signed, counted }) {
   const checked = new Set(reviewers.map(({ owner }) => owner));
   const itself = new Set(reviewers.filter(({ own: own2 }) => own2).map(({ owner }) => owner));
@@ -27137,8 +27147,9 @@ async function whoDidIt(evidence, { reviewers, checks }, { signed, counted }) {
       (one) => one.statement.assigned_role !== "implementer" && checked.has(asCounted(one).by.owner)
     )
   );
-  const wrote = signed.find(({ statement }) => statement.assigned_role === "implementer");
+  const wrote = writerOf(signed, counted);
   const author = wrote?.found.state === "confirmed" ? wrote : void 0;
+  const account = wrote?.found.state === "unproven" ? void 0 : wrote?.statement.item.proof?.account;
   const without2 = await madeWithoutWords(
     counted.map(({ statement }) => statement),
     evidence.earlier?.said
@@ -27162,7 +27173,8 @@ async function whoDidIt(evidence, { reviewers, checks }, { signed, counted }) {
     ...wrote && {
       writer: {
         login: wrote.found.state === "confirmed" ? wrote.found.login : null,
-        finished_at: wrote.statement.predicate.finished_at
+        finished_at: wrote.statement.predicate.finished_at,
+        ...account !== void 0 && { account }
       }
     },
     checked_by: people3.flatMap(
@@ -27953,8 +27965,7 @@ async function readCertified(asks, pull, code) {
   if (!signed) throw new CheckError("the noticeboard sent evidence that does not belong to this certificate");
   const evidence = evidenceIn(answer.body);
   const notes = asideIn(bundle);
-  const writer_account = writerAccount(bundle);
-  const certified = { asks, pull, certificate, evidence, notes, writer_account };
+  const certified = { asks, pull, certificate, evidence, notes };
   const wrong_commit = await wrongCommit(certified, compared.commits[0]);
   if (wrong_commit) return wrong_commit;
   if (asks.isSimulation(evidence))
@@ -27972,9 +27983,11 @@ async function readCertified(asks, pull, code) {
 }
 function isRenamed({ user }, { submitter_login, opened_by }, body) {
   if (opened_by) return false;
-  return user?.login.toLowerCase() !== submitter_login.toLowerCase() && user?.id !== void 0 && user.id === writerAccount(body);
+  return user?.login.toLowerCase() !== submitter_login.toLowerCase() && user?.id !== void 0 && writerAccounts(body).includes(user.id);
 }
-var writerAccount = (body) => AuthorSchema.safeParse(body).data?.attestations.find(({ assigned_role }) => assigned_role === "implementer")?.proof?.account;
+var writerAccounts = (body) => (AuthorSchema.safeParse(body).data?.attestations ?? []).flatMap(
+  ({ assigned_role, proof }) => assigned_role === "implementer" && proof ? [proof.account] : []
+);
 function differences({ target: { owner, name } }, { user, body, base }, certificate, { compared, now, before, renamed }) {
   const { opened_by: opener } = certificate;
   const other_opener = opener !== void 0 && user?.id !== void 0 && user.id !== opener.account;
@@ -28008,7 +28021,7 @@ async function wrongCommit({ asks, pull, certificate, evidence, notes }, commit)
     summary: NO_SUCH_LINE
   });
 }
-function wrongSigners({ pull, certificate, notes, writer_account }, who) {
+function wrongSigners({ pull, certificate, notes }, who) {
   const { user, head } = pull;
   if (who.result === "unconfirmed")
     return result("unconfirmed", who.problems, head.sha, {
@@ -28026,7 +28039,8 @@ function wrongSigners({ pull, certificate, notes, writer_account }, who) {
   if (who.author !== null) return null;
   if (user?.id === void 0) return notConfirmed("GitHub does not show who opened it", pull, notes);
   const { submitter_login } = certificate;
-  if (user.id === writer_account && user.login.toLowerCase() === submitter_login.toLowerCase()) return null;
+  if (user.id === who.writer?.account && user.login.toLowerCase() === submitter_login.toLowerCase())
+    return null;
   const opened = user.login.toLowerCase() === submitter_login.toLowerCase() ? `opened by another account with the name ${user.login} than the one that wrote it` : `opened by ${user.login}, not by ${submitter_login}`;
   return result("altered", [opened], head.sha);
 }

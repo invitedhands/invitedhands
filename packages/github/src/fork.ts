@@ -123,7 +123,13 @@ export async function prepareBranch(options: ForkOptions): Promise<PreparedBranc
   }
 
   const { commit, push, cleanup } = await prepareUpload({
-    ...{ changeset: options.changeset, author, git: options.git, ask: options.ask },
+    ...{
+      changeset: options.changeset,
+      author,
+      git: options.git,
+      ask: options.ask,
+      checkout: options.checkout,
+    },
     ...{ project: upstream, to: fork, name: release.branch, account: release.submitter_login },
     message: commitMessage(
       {

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync } from 'node:fs';
+import fs, { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import { type TestContext, test } from 'node:test';
+import { Folder } from '../../src/discovery/folder.ts';
 import { githubRepository, npmRepository } from '../../src/discovery/repository-url.ts';
 import { scanFolder } from '../../src/discovery/scan.ts';
 import type { Scan } from '../../src/discovery/types.ts';
@@ -39,6 +41,27 @@ const NPM = {
     },
   },
 };
+
+test('a file that grows while it is read stays within the limit', (t) => {
+  const dir = project(t, { 'a.txt': 'abcd' });
+  const file = path.join(dir, 'a.txt');
+  assert.deepEqual(new Folder(dir).read('a.txt', 4), { ok: true, text: 'abcd' });
+  const { fstatSync } = fs;
+  t.mock.method(fs, 'fstatSync', (fd: number) => {
+    appendFileSync(file, 'e');
+    return fstatSync(fd);
+  });
+  syncBuiltinESMExports();
+  t.after(() => {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  });
+  assert.deepEqual(new Folder(dir).read('a.txt', 4), {
+    ok: false,
+    reason: 'refused',
+    why: 'it is too large',
+  });
+});
 
 test('npm packages are told apart by how they are used, and private entries are skipped by name', (t) => {
   const dir = project(t, NPM);
