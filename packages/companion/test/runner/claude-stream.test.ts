@@ -61,6 +61,11 @@ const BROKEN: [string, AgentResult['outcome'], Run][] = [
   ['unknown kind of tool', 'broke_rules', { events: using('server_tool_use', 'web_search') }],
   ['a tool for files', 'broke_rules', { events: using('tool_use', 'Read') }],
   ['a function of somebody else', 'broke_rules', { events: using('tool_use', 'mcp__evil__hand_in') }],
+  [
+    'a second result that cannot be read',
+    'failed',
+    { events: [ended('success', false), { type: 'result' }], result: null },
+  ],
 ];
 /** These end a run, and an answer that was accepted before is kept. */
 const STOPPED: [string, AgentResult['outcome'], Run][] = [

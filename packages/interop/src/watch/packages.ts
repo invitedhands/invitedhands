@@ -42,12 +42,17 @@ export interface WatchedPackage {
   own: boolean;
 }
 
+/** A path whose every part names an entry, so that it means the same file in an address. */
+export const isPlainPath = (path: string): boolean =>
+  path.split('/').every((part) => part !== '' && part !== '.' && part !== '..' && !/[\\\p{Cc}]/u.test(part));
+
 /** The files to read, out of all paths on the main branch. First those of known packages, then those near the top. */
 export function filesToRead(paths: readonly string[], known: readonly WatchedPackage[] = []): string[] {
   const before = new Set(known.map(({ path }) => path));
   const order = (path: string): number => (before.has(path) ? 0 : path.split('/').length);
   return paths
     .filter((path) => path.length <= LONGEST_PATH && IS_PACKAGE.test(path) && !NOT_PUBLISHED.test(path))
+    .filter(isPlainPath)
     .sort((a, b) => order(a) - order(b))
     .slice(0, MOST_PACKAGES);
 }

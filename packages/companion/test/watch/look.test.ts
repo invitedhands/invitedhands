@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { repoKey } from '@invitedhands/protocol';
 import { StateError } from '../../src/state/files.ts';
+import { GitHub } from '../../src/watch/github.ts';
 import { Computer, DAY, HOUR, Internet, manifest, ON, POLICY, START } from './internet.ts';
 
 const TIDY = { owner: 'org', name: 'tidy' };
@@ -357,4 +358,10 @@ test('when there are more alarms than anybody would read, their number is said f
   internet.now += 8 * DAY;
   const later = await computer.one();
   assert.deepEqual([later.alarms, later.said], [[], []]);
+});
+
+test('a path with a part of only dots is not asked for at GitHub', async () => {
+  const fetcher: typeof fetch = async () => assert.fail('nothing is asked');
+  for (const path of ['../x', 'a/./b', 'a//b', 'a\\b', 'a\nb'])
+    assert.deepEqual(await new GitHub(fetcher).file(TIDY, 'a'.repeat(40), path), { text: '' }, path);
 });

@@ -104,6 +104,8 @@ export async function whyNoStart(
 interface StartFolder {
   /** Empty, and nothing in the path tells who the person is. */
   readonly path: string;
+  /** Creates another private directory next to it. */
+  directory(name: string): Promise<string>;
   dispose(): Promise<void>;
 }
 
@@ -119,7 +121,7 @@ export async function createStartFolder(rights: Rights = RIGHTS): Promise<StartF
     const path = await outer.directory('project');
     const problem = await whyNoStart(path, homedir(), rights);
     if (problem !== null) throw new Error(problem);
-    return { path, dispose: outer.dispose };
+    return { path, directory: outer.directory, dispose: outer.dispose };
   } catch (error) {
     await outer.dispose();
     throw error;

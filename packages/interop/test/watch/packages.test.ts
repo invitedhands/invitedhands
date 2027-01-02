@@ -6,6 +6,7 @@ import {
   type NpmPackage,
   noteOwn,
   publishedOf,
+  readName,
   readNpmPackage,
   type SourceFile,
   type WatchedPackage,
@@ -269,4 +270,18 @@ test('a package stays in the watch when an attacker removes the people from it',
   assert.deepEqual(own([first, robbed], ['tidy-more']), ['tidy', 'tidy-more'], 'this computer saw it before');
   const before = atNpm('tidy-more', ['eve'], [{ ...HOME, by: 'ada' }, HOME], 2);
   assert.deepEqual(own([first, before]), ['tidy', 'tidy-more'], 'the person published an older version');
+});
+
+test('a path or a name with a part of only dots is not used', () => {
+  const paths = [
+    'a/../package.json',
+    './package.json',
+    'a//package.json',
+    'a\\b/package.json',
+    'a\u0007/package.json',
+  ];
+  assert.deepEqual(filesToRead([...paths, '.github/package.json']), ['.github/package.json']);
+  for (const name of ['.', '..', '@a/..', '@../a'])
+    assert.equal(readName(JSON.stringify({ name })), null, name);
+  assert.deepEqual(readName('{"name":".config"}'), { name: '.config', private: false });
 });

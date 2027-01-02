@@ -151,7 +151,8 @@ async function viewOf(
 ): Promise<{ text: string; why?: never } | { text?: never; why: string } | null> {
   if (pathProblem(path) !== null) return { why: 'its name can mean different files' };
   const [old, current] = [before && (await read(before, path)), await read(now, path)];
-  if (old === false || current === false) return { why: 'no plain text' };
+  if (typeof current === 'object' && current !== null) return current;
+  if (typeof old === 'object' && old !== null) return old;
   if (before && old === current) return null;
   if (!before)
     return current === null
@@ -171,11 +172,27 @@ async function viewOf(
 const wholeText = (path: string, text: string): string =>
   `The file ${path} as it is now:\n${text.split('\n').map(revealLine).join('\n')}\n`;
 
-/** The text of a file, null when there is none at this path, and false when it is something else than text. */
-async function read({ tree, names, source }: Version, path: string): Promise<string | null | false> {
-  if (source.skipped.some((entry) => entry.path === path)) return false;
+/** Why a file was not downloaded, in the words for the reviewer. */
+const WHY_SKIPPED: Record<InMemory['skipped'][number]['reason'], string> = {
+  symlink: 'symbolic link',
+  submodule: 'submodule',
+  unsafe_path: 'unsafe name or mode',
+  case_collision: 'name shared with another file',
+  too_large: 'too large',
+  binary_asset: 'binary asset',
+};
+const skippedAs = (source: InMemory, path: string) =>
+  source.skipped.find((entry) => entry.path === path)?.reason;
+
+/** The text of a file, null when there is none at this path, and why not when there is no text to show. */
+async function read(
+  { tree, names, source }: Version,
+  path: string,
+): Promise<string | null | { why: string }> {
+  const reason = skippedAs(source, path);
+  if (reason) return { why: WHY_SKIPPED[reason] };
   if (!names.has(path)) return null;
-  return asText(await tree.read(path)) ?? false;
+  return asText(await tree.read(path)) ?? { why: 'no plain text' };
 }
 
 /** Also what is not downloaded, such as links and large files, can be another one now. */
@@ -184,7 +201,8 @@ const changedBetween = (before: InMemory, now: InMemory): string[] =>
     .filter(
       (path) =>
         before.files.get(path)?.oid !== now.files.get(path)?.oid ||
-        before.skipped_ids.get(path) !== now.skipped_ids.get(path),
+        before.skipped_ids.get(path) !== now.skipped_ids.get(path) ||
+        skippedAs(before, path) !== skippedAs(now, path),
     )
     .sort();
 

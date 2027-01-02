@@ -49,10 +49,15 @@ export function maySecret(relative: string): boolean {
 
 /** A name that usually holds a password or a key, and what is given to it, in quotes or not. */
 const ASSIGNMENT =
-  /((?:password|passwd|pwd|secret|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token)["']?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(["'])([^\s"']{8,})\2|([^\s"',;]{8,}))/gi;
-/** Stands for something else, or is a word for the thing itself. */
+  /((?:password|passwd|pwd|secret[_-]?key|secret|(?<![a-z0-9])(?:passphrase|authorization|cookie)|api[_-]?key|access[_-]?key|private[_-]?key|client[_-]?secret|auth[_-]?token|access[_-]?token|refresh[_-]?token)["']?[ \t]*(?::=|=>|[:=])[ \t]*)(?:(["'])([^"'\r\n]{8,400}|[^\s"']{8,})\2|([^\s"',;]{8,}))/gi;
+/** Starts like something else, or has a part in it that is filled in later. */
+const STANDS_FOR = /^(?:[$<{[%*/~]|\.{1,2}\/|https?:)|\$\{|<[^<>]+>|\s\$[a-z_]\w*$/i;
+/**
+ * A word for the thing itself: the whole value is made of such words. No two of them can be read as another one, so
+ * that a long value takes no long time.
+ */
 const PLACEHOLDER =
-  /^(?:[$<{[%*/~]|\.{1,2}\/|https?:|(?:true|false|null|none|undefined)$)|\$\{|change[_-]?me|example|test|dummy|placeholder|replace|your|xxxx|password|passwd|secret|token/i;
+  /^(?:(?:true|false|null|none|undefined)|(?:(?:change|me|example|testing|test|dummy|fake|sample|placeholder|replace|with|your|my|the|this|here|password|passwd|pass|secret|token|key|api|auth|bearer|client|access|value|x{4,}(?!x))[-_. ]*)+)$/i;
 /** Without quotes, a plain word can be prose or a name in code. */
 const CODE = /[()[\]{}<>]|^[a-z_]\w*(?:\??\.[a-z_]\w*)+$/i;
 
@@ -60,7 +65,12 @@ const CODE = /[()[\]{}<>]|^[a-z_]\w*(?:\??\.[a-z_]\w*)+$/i;
 const hideAssigned = (text: string): string =>
   text.replace(ASSIGNMENT, (all, name: string, quote: string, quoted: string, bare: string) => {
     const value = quoted ?? bare;
-    if (PLACEHOLDER.test(value) || (!quote && (CODE.test(value) || !/[\d!@#%^&*+]/.test(value)))) return all;
+    if (
+      STANDS_FOR.test(value) ||
+      PLACEHOLDER.test(value) ||
+      (!quote && (CODE.test(value) || !/[\d!@#%^&*+]/.test(value)))
+    )
+      return all;
     return `${name}${NOT_SHOWN}`;
   });
 

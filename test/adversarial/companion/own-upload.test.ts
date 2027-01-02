@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { userInfo } from 'node:os';
 import { join } from 'node:path';
 import { type TestContext, test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -235,7 +236,9 @@ const BEFORE = { home: process.env.HOME, cwd: process.cwd() };
 
 /** The home folder of the person, and a program `gh` that knows one login. */
 function computer(t: TestContext, files: Record<string, string>) {
-  const home = tempDir(t);
+  // Inside of the home folder of the account, because Git is not given one from anywhere else.
+  const home = mkdtempSync(join(userInfo().homedir, '.invitedhands-test-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
   for (const [name, content] of Object.entries(files))
     writeFileSync(join(home, name), content, { mode: 0o600 });
   const gh = join(home, 'gh');

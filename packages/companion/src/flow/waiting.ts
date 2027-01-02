@@ -53,7 +53,7 @@ export async function waitingChanges(ctx: Context, config: Config): Promise<Wait
   for (const entry of left.slice(0, MOST_ASKED)) {
     if (waiting.length === MOST_SHOWN) break;
     try {
-      if ((await findOpened(ctx, client, identity.enrolled.login, entry)) !== null) continue;
+      if ((await findOpened(ctx, client, identity.enrolled, entry)) !== null) continue;
       if (!isReady(await client.task(entry.task_id))) continue;
     } catch (error) {
       // After a week, the board deletes work that came to nothing. The others are looked at all the same.

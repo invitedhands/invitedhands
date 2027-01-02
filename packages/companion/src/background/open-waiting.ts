@@ -34,11 +34,13 @@ const note = (ctx: Context, digest: string, why: string, pull_request?: number):
     background.not_opened[digest] = pull_request === undefined ? one : { ...one, pull_request };
   });
 
+type Who = { login: string; account?: number | undefined };
+
 /** Null when GitHub does not answer. Then it is asked again the next time. */
-async function isOurs(ctx: Context, login: string, entry: HistoryEntry): Promise<boolean | null> {
+async function isOurs(ctx: Context, { login, account }: Who, entry: HistoryEntry): Promise<boolean | null> {
   const branch = releaseBranch(entry.issue, entry.candidate!);
   try {
-    return (await publicPull(ctx.deps.fetch, entry, login, branch)) !== null;
+    return (await publicPull(ctx.deps.fetch, entry, login, branch, { account })) !== null;
   } catch (error) {
     if (!(error instanceof Unanswered)) throw error;
     return null;
@@ -51,7 +53,7 @@ export async function openWaiting(ctx: Context, config: Config): Promise<string 
   const client = ctx.client(identity.board, identity);
   for (const entry of someOf(stillToAsk(ctx))) {
     try {
-      const said = await openOne(ctx, config, { client, login: identity.enrolled.login }, entry);
+      const said = await openOne(ctx, config, { client, who: identity.enrolled }, entry);
       if (said !== null) return said;
     } catch (error) {
       // After a week, the board deletes work that came to nothing. The others are looked at all the same.
@@ -85,14 +87,14 @@ function someOf(entries: HistoryEntry[]): HistoryEntry[] {
 async function openOne(
   ctx: Context,
   config: Config,
-  { client, login }: { client: BoardClient; login: string },
+  { client, who }: { client: BoardClient; who: Who },
   entry: HistoryEntry,
 ): Promise<string | null> {
   const digest = entry.candidate!;
   const name = `${entry.owner}/${entry.name}`;
   if (ctx.sent.find('pull_request', entry)) {
     // It was opened, or it is in the copy and the person may have opened it meanwhile.
-    const found = await findOpened(ctx, client, login, entry);
+    const found = await findOpened(ctx, client, who, entry);
     return found === null ? null : `Pull request #${found} is open at ${name}.`;
   }
   const status = await client.task(entry.task_id);
@@ -108,7 +110,7 @@ async function openOne(
   const able = allowsOpening(config) && system !== undefined && gh !== undefined;
   if (number !== null) {
     // Nothing here knows of it. So somebody else opened it, or this computer did and was switched off in that moment.
-    const ours = await isOurs(ctx, login, entry);
+    const ours = await isOurs(ctx, who, entry);
     if (ours === null) return null;
     if (!ours || !able) {
       const whose = ours ? '' : ' Somebody else opened it, and it says that you wrote it.';

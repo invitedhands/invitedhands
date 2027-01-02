@@ -94,7 +94,7 @@ test('the usual address of Docker is known for each system, and only this comput
   assert.equal(usualAddress(on('linux', { HOME: '/home/a' }), all), 'unix:///var/run/docker.sock');
   assert.equal(usualAddress(on('darwin', { HOME: '/Users/a' }), none), 'unix:///var/run/docker.sock');
   assert.equal(
-    usualAddress(on('darwin', { HOME: '/Users/a' }), all),
+    usualAddress(on('darwin', { HOME: '/Users/a' }), all, '/work/project', null),
     'unix:///Users/a/.docker/run/docker.sock',
   );
   assert.equal(usualAddress(WINDOWS, none), 'npipe:////./pipe/docker_engine');
@@ -135,6 +135,44 @@ test('Docker is not asked with settings from the project', () => {
   );
   assert.equal(
     usualAddress(on('darwin', { HOME: '/work/project' }), () => true, '/work/project', '/Users/a'),
+    'unix:///Users/a/.docker/run/docker.sock',
+  );
+});
+
+test('only the places of the system and of this account count for a socket or a pipe', () => {
+  const here = on('linux', { HOME: '/home/a' });
+  const is = (address: string): boolean => isOnThisComputer(address, here, '/work/project', '/home/a');
+  for (const address of [
+    'unix:///run/user/1000/docker.sock',
+    'unix:///run/podman/podman.sock',
+    'npipe:////./pipe/dockerDesktopLinuxEngine',
+    'npipe:////./pipe/podman-machine-default',
+  ])
+    assert.ok(is(address), address);
+  for (const address of [
+    'unix:///tmp/docker.sock',
+    'unix:///home/b/docker.sock',
+    'unix:///home/a/../b/docker.sock',
+    'unix:///run/../tmp/docker.sock',
+    'npipe:////./pipe/other',
+    'npipe:////./pipe/docker_engine/../other',
+  ])
+    assert.ok(!is(address), address);
+});
+
+test('Docker is not asked with settings or a socket from outside of the account', () => {
+  const context = (env: Record<string, string>) =>
+    contextVariables(env, on('linux'), '/work/project', '/home/a');
+  assert.deepEqual(context({ HOME: '/tmp/h', DOCKER_CONFIG: '/tmp/h/.docker', DOCKER_CONTEXT: 'other' }), {
+    HOME: '/home/a',
+  });
+  for (const DOCKER_HOST of ['unix:///work/project/docker.sock', 'unix:///tmp/docker.sock'])
+    assert.deepEqual(context({ DOCKER_HOST }), {}, DOCKER_HOST);
+  // One of another machine is refused later and said, not silently replaced.
+  for (const DOCKER_HOST of ['unix:///var/run/docker.sock', 'tcp://server:2375'])
+    assert.deepEqual(context({ DOCKER_HOST }), { DOCKER_HOST }, DOCKER_HOST);
+  assert.equal(
+    usualAddress(on('darwin', { HOME: '/tmp/h' }), () => true, '/work/project', '/Users/a'),
     'unix:///Users/a/.docker/run/docker.sock',
   );
 });

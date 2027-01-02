@@ -53,18 +53,25 @@ const CopySchema = z.object({
   name: z.string(),
   fork: z.boolean(),
   parent: z.object({ full_name: z.string() }).nullish(),
+  owner: z.object({ id: z.int().positive().optional() }).nullish(),
 });
+
+/** A name can pass to another account, so the number counts when both sides have one. */
+const otherAccount = (found: number | undefined, account: number | undefined): boolean =>
+  found !== undefined && account !== undefined && found !== account;
 
 /** The name of the person's own copy, or null. GitHub adds a number when they have something else of that name. */
 export async function publicCopy(
   fetcher: typeof fetch,
   repo: RepoRef,
   login: string,
+  account?: number,
 ): Promise<string | null> {
   for (const name of [repo.name, `${repo.name}-1`]) {
     const found = await readPublic(fetcher, repoPath({ owner: login, name }), CopySchema);
     if (
       found?.data.fork &&
+      !otherAccount(found.data.owner?.id, account) &&
       found.data.name.toLowerCase() === name.toLowerCase() &&
       found.data.parent?.full_name.toLowerCase() === repoKey(repo)
     )
@@ -94,7 +101,7 @@ const PullsSchema = z.array(
     head: z.object({
       ref: z.string(),
       sha: z.string(),
-      user: z.object({ login: z.string() }).nullable(),
+      user: z.object({ login: z.string(), id: z.int().positive().optional() }).nullable(),
       /** Null when the copy was deleted. */
       repo: z.object({ full_name: z.string().nullable() }).nullish(),
     }),
@@ -113,7 +120,11 @@ export async function publicPull(
   repo: RepoRef,
   login: string,
   branch: string,
-  { base, title }: { base?: string | undefined; title?: string | undefined } = {},
+  {
+    base,
+    title,
+    account,
+  }: { base?: string | undefined; title?: string | undefined; account?: number | undefined } = {},
 ): Promise<number | null> {
   const mine = login.toLowerCase();
   let first: number | null = null;
@@ -128,6 +139,7 @@ export async function publicPull(
       ({ head, base: into }) =>
         head.ref === branch &&
         head.user?.login.toLowerCase() === mine &&
+        !otherAccount(head.user.id, account) &&
         (!head.repo || head.repo.full_name?.split('/')[0]?.toLowerCase() === mine) &&
         (base === undefined || into.ref === base),
     );

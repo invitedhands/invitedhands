@@ -1,4 +1,4 @@
-import type { Look, PolicyFile } from '@invitedhands/interop/watch';
+import { isPlainPath, type Look, type PolicyFile } from '@invitedhands/interop/watch';
 import { type RepoRef, RepoRefSchema } from '@invitedhands/protocol';
 import { z } from 'zod';
 import { repoPath } from '../github-public.ts';
@@ -85,7 +85,7 @@ export class GitHub {
   /** Something that is no text, or far too large, counts as a file that says nothing. */
   async file(repo: RepoRef, commit: string, path: string): Promise<PolicyFile | null> {
     // Git takes any name of a folder, and an address does not.
-    if (!path.isWellFormed()) return { text: '' };
+    if (!path.isWellFormed() || !isPlainPath(path)) return { text: '' };
     const parts = [repo.owner, repo.name, commit, ...path.split('/')].map(encodeURIComponent);
     const answer = await this.#files.ask(`/${parts.join('/')}`, { accept: 'text/plain' });
     if (answer === 'unreadable') return { text: '' };

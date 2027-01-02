@@ -121,8 +121,8 @@ async function options(
 
 test('only the push gets to see who this person is, and no step sees other logins', () => {
   const settings = {
-    ...{ HOME: '/home/mona', USERPROFILE: 'C:\\Users\\mona', APPDATA: 'C:\\Users\\mona\\AppData\\Roaming' },
-    ...{ LOCALAPPDATA: 'C:\\Users\\mona\\AppData\\Local', XDG_CONFIG_HOME: '/home/mona/.config' },
+    ...{ HOME: '/home/mona', USERPROFILE: '/home/mona', APPDATA: '/home/mona/AppData/Roaming' },
+    ...{ LOCALAPPDATA: '/home/mona/AppData/Local', XDG_CONFIG_HOME: '/home/mona/.config' },
     SSH_AUTH_SOCK: '/run/mona/agent',
   };
   const others = { GITHUB_TOKEN: 'mona', GIT_DIR: '/mona', GIT_CONFIG_GLOBAL: '/mona', NPM_TOKEN: 'mona' };
@@ -132,8 +132,8 @@ test('only the push gets to see who this person is, and no step sees other login
   const seen = gitEnvironment({ ...job, access: 'none' }, from);
   assert.ok(!JSON.stringify(seen).includes('mona'));
   assert.deepEqual([seen.HOME, seen.USERPROFILE, seen.PATH], ['/job', '/job', '/bin']);
-  const push = gitEnvironment({ ...job, access: 'person' }, from, 'linux');
-  const always = { PATH: '/bin', GIT_TERMINAL_PROMPT: '1', LC_ALL: 'C' };
+  const push = gitEnvironment({ ...job, access: 'person' }, from, 'linux', '/home/mona');
+  const always = { PATH: '/bin', GIT_TERMINAL_PROMPT: '1', LC_ALL: 'C', GIT_CONFIG_NOSYSTEM: '1' };
   assert.deepEqual(push, { ...settings, ...system, ...always });
   const alone = gitEnvironment({ ...job, access: 'gh' }, from, 'linux');
   assert.deepEqual([alone.HOME, alone.GIT_TERMINAL_PROMPT], ['/home/mona', '0'], '`gh` finds its login');
@@ -141,6 +141,29 @@ test('only the push gets to see who this person is, and no step sees other login
   assert.ok(!('GITHUB_TOKEN' in alone) && !('GIT_DIR' in alone));
   for (const access of ['none', 'person', 'gh'] as const)
     assert.ok(gitEnvironment({ ...job, access }, from, 'win32').NoDefaultCurrentDirectoryInExePath);
+});
+
+test('the push takes no folder of settings from outside of the account', () => {
+  const job = { cwd: '/job', path: '/bin', access: 'person' } as const;
+  const from = {
+    ...{ HOME: '/tmp/h', XDG_CONFIG_HOME: '/home/mona/../other', XDG_STATE_HOME: 'state' },
+    GH_CONFIG_DIR: '/tmp/h/gh',
+  };
+  const env = gitEnvironment(job, from, 'linux', '/home/mona');
+  assert.deepEqual(
+    [env.HOME, env.XDG_CONFIG_HOME, env.XDG_STATE_HOME, env.GH_CONFIG_DIR, env.GIT_CONFIG_NOSYSTEM],
+    ['/home/mona', '/home/mona/.config', '/home/mona/.local/state', undefined, '1'],
+  );
+  const windows = gitEnvironment(
+    job,
+    { USERPROFILE: 'D:\\h', APPDATA: 'D:\\h\\Roaming', HOMEDRIVE: 'D:', HOMEPATH: '\\h' },
+    'win32',
+    'C:\\Users\\mona',
+  );
+  assert.deepEqual(
+    [windows.USERPROFILE, windows.APPDATA, windows.HOMEDRIVE, windows.HOMEPATH],
+    ['C:\\Users\\mona', 'C:\\Users\\mona\\AppData\\Roaming', 'C:', '\\Users\\mona'],
+  );
 });
 
 test('Git is never looked for by its bare name', async () => {
