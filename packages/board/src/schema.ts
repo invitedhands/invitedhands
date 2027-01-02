@@ -291,8 +291,17 @@ const V2 = [
   ) WITHOUT ROWID`,
 ];
 
+/** The accounts behind the names of a policy, one row for each project. `named` stays empty from here on. */
+const V3 = [
+  // `people`: JSON object from login to `[account, present, looked_at]`, see `store/named.ts`.
+  'CREATE TABLE named_lists (repo TEXT PRIMARY KEY, people TEXT NOT NULL) WITHOUT ROWID',
+  `INSERT INTO named_lists (repo, people)
+    SELECT repo, json_group_object(login, json_array(account, present, looked_at)) FROM named GROUP BY repo`,
+  'DELETE FROM named',
+];
+
 /** Each entry moves the schema one version forward. Never edit an entry that has been deployed; add another. */
-const MIGRATIONS: readonly (readonly string[])[] = [V1, V2];
+const MIGRATIONS: readonly (readonly string[])[] = [V1, V2, V3];
 
 export function migrate(sql: SqlDriver, migrations = MIGRATIONS): void {
   sql.transaction(() => {

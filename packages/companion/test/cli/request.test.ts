@@ -264,7 +264,7 @@ test('an answer of the AI that is no use leaves the person where they were', asy
 });
 
 test('a text that is too long for a link is pasted instead of cut', async (t) => {
-  const what = 'All of this matters. '.repeat(180);
+  const what = `\u001b[31m${'All of this matters. '.repeat(180)}`;
   const it = desk(t, {
     ...DRAFT,
     what,
@@ -276,6 +276,8 @@ test('a text that is too long for a link is pasted instead of cut', async (t) =>
     text,
     /too long for a link\. Copy it from here[\s\S]*Point 11[\s\S]*Paste the text into the form/,
   );
+  assert.ok(!text.includes('\u001b'), 'control characters are written out');
+  assert.match(text, /\\u\{1b\}\[31m/);
 });
 
 test('outside of the project it works too, and says which limits it uses', async (t) => {

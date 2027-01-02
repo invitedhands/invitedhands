@@ -172,7 +172,7 @@ export function refreshRepository(db: Db, facts: RepoFacts): void {
 function forget(db: Db, key: string, now: number): void {
   endAll(db, key, now);
   db.sql.exec('DELETE FROM private_notes WHERE repo = ?', key);
-  db.sql.exec('DELETE FROM named WHERE repo = ?', key);
+  db.sql.exec('DELETE FROM named_lists WHERE repo = ?', key);
   for (const table of ['issues', 'spoken_for', 'gave_way', 'standing_checks'])
     db.sql.exec(`DELETE FROM ${table} WHERE repo = ?`, key);
   // Who gave something back there keeps their own count, and none of it stops the project that has the name now.

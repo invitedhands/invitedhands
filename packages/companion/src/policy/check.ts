@@ -73,7 +73,7 @@ export async function checkPolicyText(text: string): Promise<PolicyCheck> {
     const fallback = {
       line: null,
       where: 'YAML',
-      what: result.problems[0] ?? 'not valid',
+      what: safe(result.problems[0] ?? 'not valid', 200),
       fix: 'Remove anchors (&name) and aliases (*name). They are not allowed here.',
     };
     return { ok: false, problems: found.length > 0 ? found.slice(0, 20) : [fallback] };
@@ -86,13 +86,17 @@ export async function checkPolicyText(text: string): Promise<PolicyCheck> {
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => ({
         line: lineOfKey(doc.contents, [...path, key], lineAt),
-        where: [...path, key].join('.'),
+        where: safe([...path, key].join('.'), 200),
         what: 'this setting does not exist',
         fix: suggestKey(path, key),
       }));
     }
     return [
-      { line: lineOfKey(doc.contents, path, lineAt), where: path.join('.') || 'file', ...explain(issue) },
+      {
+        line: lineOfKey(doc.contents, path, lineAt),
+        where: safe(path.join('.') || 'file', 200),
+        ...explain(issue),
+      },
     ];
   });
   return {
