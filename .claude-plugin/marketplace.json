@@ -6,7 +6,7 @@
     {
       "name": "invitedhands",
       "description": "Lets your assistant tell you when a project you use asks for a little help. It asks you before it does anything.",
-      "source": { "source": "npm", "package": "@invitedhands/companion", "version": "0.1.0" }
+      "source": { "source": "npm", "package": "@invitedhands/companion", "version": "0.1.1" }
     }
   ]
 }

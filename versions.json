@@ -9,6 +9,16 @@
           "sig": "syCnF1uiS4MkwjxGDJuiSUZuLx+9xYYJid0KIFZ1Due1WZdkHNyjt5aJ8p+gPWUH/0snfPgLO9YE74fuJDSiBA=="
         }
       ]
+    },
+    {
+      "payloadType": "application/vnd.invitedhands.version+json",
+      "payload": "eyJjb21taXQiOiIzMWYyNGI2N2UzNjU4NDkzOGVhOTZkMjJiY2JjM2RkYTIzNGMzMDVjIiwiZm9ybSI6MSwibm9kZSI6IjI0LjEyLjAiLCJwYWNrYWdlIjoic2hhMjU2OjNlMmRmYzZlMTViZDFlMDgwZmRkYTMyYjJhZWQzOTQwYmI0YTc0YmM3ODZlMjRmY2Y1MzhhMzdhZmQ3MDc4OGIiLCJzb3VyY2UiOiJzaGEyNTY6MTZjZTMxZDljZjM2MjM1ZjA4OGQ5ZmIwZDBkZTU4Yzg0Njc3OTQxODFhYTU2Njk1YzVlMjk2OWNlOTdjODEyYiIsInZlcnNpb24iOiIwLjEuMSJ9",
+      "signatures": [
+        {
+          "keyid": "dev_ea7a51991dfc5137ae751761c18d8734b04318ef",
+          "sig": "mHCE4WafD6LpFJjfS47h57eKuPzaV5ojsUX8A+PI7Ah4vw+fjCnP+jmu1GksNS3WUFVro1jHCqiSOGaRDhiGBA=="
+        }
+      ]
     }
   ]
 }
