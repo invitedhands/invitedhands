@@ -212,30 +212,37 @@ export async function registerRepository(
 export async function refreshStale(
   board: Board,
   request: Pick<ClaimRequest, 'repositories' | 'roles'>,
+  caller?: Caller,
 ): Promise<boolean> {
   const due = await board.store.takeStaleRepositories(
     request.repositories.map(repoKey),
     request.roles.includes('implementer'),
+    caller,
   );
   for (const ref of due) {
     try {
-      await readStates(board, ref, ref.pulls);
+      await readStates(board, ref, ref.pulls, caller);
       const { facts } = await repoFacts(board, ref, ref.standing_from);
-      await board.store.refreshRepository({ ...facts, owner: ref.owner, name: ref.name });
+      await board.store.refreshRepository({ ...facts, owner: ref.owner, name: ref.name }, caller);
     } catch (error) {
       if (!(error instanceof UpstreamError)) throw error;
-      await board.store.backOff(repoKey(ref), error.retry_after_s);
+      await board.store.backOff(repoKey(ref), error.retry_after_s, caller);
     }
   }
   return due.length > 0;
 }
 
 /** What became of these pull requests, in one request for all of them. Room for new work depends on it. */
-export async function readStates(board: Board, { owner, name }: RepoRef, numbers: number[]): Promise<void> {
+export async function readStates(
+  board: Board,
+  { owner, name }: RepoRef,
+  numbers: number[],
+  caller?: Caller,
+): Promise<void> {
   if (numbers.length === 0) return;
   const asked_at = board.now();
   const states = await board.options.reader.pullRequestStates({ owner, name }, numbers);
-  await board.store.recordStates(repoKey({ owner, name }), { numbers, asked_at }, states);
+  await board.store.recordStates(repoKey({ owner, name }), { numbers, asked_at }, states, caller);
 }
 
 /** See `finding.ts`. */

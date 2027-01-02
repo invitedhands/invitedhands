@@ -90,7 +90,12 @@ test('looking for pull requests without a label reads a few projects and only th
 test('every waiting task is drawn after some time, however many there are', async () => {
   const w = await World.create();
   fill(w.driver, w.now, { projects: 60, tasks: 700, busiest: 5 });
-  const caller = { device_id: (await w.person('alice')).key.deviceId, nonce: 'n', created: w.now / 1000 };
+  const caller = {
+    device_id: (await w.person('alice')).key.deviceId,
+    nonce: 'n',
+    created: w.now / 1000,
+    request: 'r',
+  };
   const request = { roles: ['correctness' as const], repositories: [], profiles: [] };
   const undrawn = () =>
     w.driver.exec("SELECT id FROM tasks WHERE state = 'independent_review' AND draw_at = 0").length;

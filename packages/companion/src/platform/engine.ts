@@ -22,11 +22,10 @@ export function usualAddress(
   account: string | null = accountHome(),
 ): string {
   if (here.platform === 'win32') return 'npipe:////./pipe/docker_engine';
-  // Docker Desktop on a Mac only makes the usual address when the person allows it.
-  const set = homeOf(here);
-  const home = account ?? (set && !fromProject(set, here, cwd, account) ? set : null);
-  const own = here.platform === 'darwin' ? `${home ?? ''}/.docker/run/docker.sock` : null;
-  return `unix://${own && exists(own) ? own : '/var/run/docker.sock'}`;
+  // Docker Desktop on a Mac only makes the usual address when the person allows it. Without the account there is no
+  // home folder to trust, see `isOnThisComputer`.
+  const own = here.platform === 'darwin' && account !== null ? `${account}/.docker/run/docker.sock` : null;
+  return `unix://${own && exists(own) && !fromProject(own, here, cwd, account) ? own : '/var/run/docker.sock'}`;
 }
 
 /** The names under which Docker and Podman listen on Windows. */
@@ -65,7 +64,8 @@ const filesOf = ({ platform }: Computer): SocketFiles =>
 const SYSTEM_SOCKETS = new Set(
   ['docker.sock', 'podman/podman.sock'].flatMap((name) => [`/run/${name}`, `/var/run/${name}`]),
 );
-const USER_SOCKET = /^\/(?:var\/)?run\/user\/\d+\/./;
+/** The folder of one user's running programs, named after their number. */
+const USER_SOCKET = /^\/(?:var\/)?run\/user\/(\d+)\/./;
 
 /**
  * A pipe can also belong to another computer, which then has its name where the dot is, and so can a socket, with a
@@ -87,8 +87,12 @@ export function isOnThisComputer(
     const found = files.stat(socket);
     return found === null || (found.isSocket() && (found.uid === 0 || found.uid === files.uid));
   }
+  const user = USER_SOCKET.exec(socket)?.[1];
+  if (user !== undefined) {
+    if (Number(user) !== files.uid) return false;
+  }
   // Variables can name any folder as the home folder, so without the account there is no home folder to trust.
-  if (!USER_SOCKET.test(socket) && (account === null || !isIn(account, socket, here))) return false;
+  else if (account === null || !isIn(account, socket, here)) return false;
   const found = files.lstat(socket);
   return found === null || (found.isSocket() && found.uid === files.uid);
 }

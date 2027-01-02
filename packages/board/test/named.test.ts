@@ -177,3 +177,52 @@ test('whoever takes over the name of the person who put the label on is not one 
   assert.equal(isTheirs(db, { ...row!, ...older }, person), true);
   assert.equal(isOfProject(db, { ...task!, ...older }, person), true);
 });
+
+test('a row from before the number was read gets it with the next read of the same login', async () => {
+  const w = await World.create({
+    policy: policyText().replace('tasks: {', 'tasks: {max_active: 9, ').replace('per_week: 1', 'per_week: 9'),
+  });
+  w.github.numbers.set('lena', 5);
+  const labelled = (number: number, over: object = {}) =>
+    w.addIssue(number, {
+      label_events: [{ label: 'ai-contribution-welcome', actor: 'Lena', at: START - DAY, ...over }],
+    });
+  labelled(1);
+  await w.register(await w.person('maintainer'));
+  await w.candidate(1);
+  w.driver.exec('UPDATE repositories SET asked_by_account = NULL');
+  w.driver.exec('UPDATE tasks SET asked_by_account = NULL');
+  const rows = () => w.driver.exec('SELECT asked_by, asked_by_account, place FROM repositories')[0]!;
+  const tasks = () => w.driver.exec('SELECT asked_by_account FROM tasks').map((row) => row.asked_by_account);
+  const begin = async (issue: number, login: string): Promise<void> => {
+    await w.mustClaim(await w.person(login), ['implementer'], { repositories: [REPO], issue });
+  };
+  const { place } = rows();
+
+  // GitHub names no account, so nothing changes and the work is handed out as before.
+  labelled(2, { actor_id: undefined });
+  await begin(2, 'bob');
+  assert.deepEqual({ ...rows() }, { asked_by: 'lena', asked_by_account: null, place });
+  assert.deepEqual(tasks(), [null, null]);
+
+  labelled(3);
+  await begin(3, 'cleo');
+  assert.deepEqual({ ...rows() }, { asked_by: 'lena', asked_by_account: 5, place });
+  assert.deepEqual(tasks(), [5, 5, 5]);
+
+  // A number that is known stays.
+  w.github.numbers.set('lena', 6);
+  labelled(4);
+  await begin(4, 'dora');
+  assert.equal(rows().asked_by_account, 5);
+
+  const [row] = w.driver.exec('SELECT * FROM repositories') as unknown as RepoRow[];
+  const [task] = w.driver.exec('SELECT * FROM tasks WHERE issue = 1') as unknown as TaskRow[];
+  const db = dbOf(w);
+  const is = (owner: string) => {
+    const person = { login: 'Lena', owner };
+    return [isTheirs(db, row!, person), isOfProject(db, task!, person)];
+  };
+  assert.deepEqual(is('github:5'), [true, true]);
+  assert.deepEqual(is('github:6'), [false, false]);
+});

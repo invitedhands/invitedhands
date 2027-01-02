@@ -12,7 +12,7 @@ import {
 } from '../rows.ts';
 import type { Pool } from '../sample.ts';
 import { askersOf, givenBackBy } from './askers.ts';
-import { callerOf, countUpstream, requireWork, spendForClaim } from './caller.ts';
+import { callerOf, claimTx, countUpstream, requireWork } from './caller.ts';
 import { type Db, repoRow } from './db.ts';
 import { planNamedVersion, planVersion, type Writes } from './going-back.ts';
 import { claimLimit, workOf } from './grants.ts';
@@ -38,8 +38,8 @@ import { issueRow, leasesOf, taskById, tasksOf } from './tasks.ts';
 /** What somebody who asks for work gets. Nothing is handed out here, see `grants.ts`. */
 
 /**
- * Decides what to offer, without promising it. Writes only when a deadline has passed, or to note that a project has
- * nothing to offer. `looked`: this claim has read pull requests already and does not get more of them. `except`: tasks
+ * Decides what to offer, without promising it. Writes only when there is something to note, for example a deadline that
+ * has passed or a project that has nothing to offer. Then the request counts as sent. `looked`: this claim has read pull requests already and does not get more of them. `except`: tasks
  * whose next version or review turned out to be nothing for this person.
  */
 export function planClaim(
@@ -49,7 +49,7 @@ export function planClaim(
   looked = false,
   except: readonly string[] = [],
 ): ClaimPlan {
-  return db.tx((now) => {
+  return claimTx(db, caller, (now) => {
     const device = callerOf(db, caller, now);
     requireWork(db);
     const { leases, history } = leasesOf(db, device.owner, now);
@@ -69,7 +69,7 @@ export function planClaim(
     const keys = request.repositories.map(repoKey);
     const away = whyKeptOut(db, device, keys, now);
     if (away) return { kind: 'none', reasons: [away], retry_after_s: DAY / 1000, stale: false };
-    if (keys.length > 0 && noteJoined(db, device, keys, now)) spendForClaim(db, caller);
+    if (keys.length > 0) noteJoined(db, device, keys, now);
     const reasons: Said[] = [];
     const implementer = request.roles.includes('implementer');
     const enough = enoughFrom(given, now);
@@ -212,19 +212,17 @@ function whyNothing(db: Db, { keys, person, enough }: Omit<Search, 'pool'>): Sai
 }
 
 /**
- * For the maintainer who has a list of people, see `peopleOf`. At most one row a day for each project. Returns whether
- * anything was written.
+ * For the maintainer who has a list of people, see `peopleOf`. At most one row a day for each project.
  */
-function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): boolean {
+function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): void {
   const { owner, login } = device;
-  const written = db.sql.exec(
+  db.sql.exec(
     `INSERT INTO joined (repo, owner, at) SELECT key, ?1, ?2 FROM repositories
      WHERE key IN (SELECT value FROM json_each(?3))
        AND EXISTS (SELECT 1 FROM json_each(summary, '$.only') WHERE value = ?4)
        AND NOT EXISTS (SELECT 1 FROM named_lists n CROSS JOIN json_each(n.people) p
          WHERE n.repo = key AND p.key = ?4 AND p.value ->> 0 IS NOT COALESCE(?6, p.value ->> 0))
-     ON CONFLICT (repo, owner) DO UPDATE SET at = excluded.at WHERE at <= excluded.at - ?5
-     RETURNING repo`,
+     ON CONFLICT (repo, owner) DO UPDATE SET at = excluded.at WHERE at <= excluded.at - ?5`,
     owner,
     now,
     idsOf(keys),
@@ -232,7 +230,6 @@ function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): boo
     DAY,
     accountOf(device),
   );
-  return written.length > 0;
 }
 
 function planNamed(

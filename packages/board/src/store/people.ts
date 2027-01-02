@@ -338,7 +338,7 @@ function forgetAccount(db: Db, owner: string): void {
     db.sql.exec(
       `DELETE FROM ${table} WHERE owner = ? AND task_id NOT IN
        (SELECT id FROM tasks INDEXED BY tasks_open WHERE open = 1 AND state <> 'submitted')
-       AND NOT (type = 'plan' AND outcome IS NULL AND NOT EXISTS (SELECT 1 FROM tasks INDEXED BY tasks_parts
+       AND NOT (type = 'plan' AND outcome IS NULL AND instr(repo, '#') = 0 AND NOT EXISTS (SELECT 1 FROM tasks INDEXED BY tasks_parts
          WHERE repo = ${table}.repo AND part_of = ${table}.issue AND built_by IS NOT NULL
            AND state = 'merged'))`,
       owner,

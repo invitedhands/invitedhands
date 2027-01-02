@@ -816,3 +816,65 @@ test('a claim that ended without work after writing something counts as sent', a
   await granted.register(await granted.person('founder'));
   assert.notEqual(await twice(granted, await granted.person('ann'), { repositories: [REPO] }), null);
 });
+
+/** Sends one claim twice. The second time it has to count as sent. */
+async function claimTwice(w: World, by: Person, over: object, first = 200): Promise<void> {
+  const body = { roles: ['implementer'], profiles: [], ...over };
+  const request = await w.sign(by.key, 'POST', '/v1/claims', body);
+  const answer = await w.deliver<{ work?: unknown }>(request.clone());
+  assert.equal(answer.status, first, JSON.stringify(answer.body));
+  if (first === 200) assert.equal(answer.body.work, null);
+  const again = await w.deliver<{ error: { says: string } }>(request);
+  assert.equal(again.status, 401, JSON.stringify(again.body));
+  assert.equal(again.body.error.says, 'sent_twice');
+}
+
+test('an idle claim that notes what a project offers counts as sent', async () => {
+  const w = await World.create();
+  const [alice, bob] = await w.people('alice', 'bob');
+  await w.register(alice!);
+  await w.mustClaim(alice!, ['implementer']);
+  const offers = () => w.driver.exec('SELECT offers FROM repositories')[0]!.offers;
+  const before = offers();
+  await claimTwice(w, bob!, { repositories: [REPO] });
+  assert.notEqual(offers(), before);
+});
+
+test('an idle claim that ends an expired lease counts as sent', async () => {
+  const w = await World.create();
+  const alice = await w.person('alice');
+  await w.register(alice);
+  await w.mustClaim(alice, ['implementer']);
+  w.now += 2 * HOUR;
+  await claimTwice(w, alice, { roles: ['correctness'] });
+  assert.equal(w.count('leases'), 0);
+});
+
+test('a claim that fails after noting that a pull request is read counts as sent', async () => {
+  const w = await World.create({ policy: policyText('checks: {eligible_labels: [ai-check-welcome]}\n') });
+  w.github.repo(REPO).issues.clear();
+  await w.addPull(7);
+  const [alice, bob] = await w.people('alice', 'bob');
+  await w.register(alice!);
+  await w.claim(alice!, ['implementer']);
+  w.github.readPullRequest = async () => {
+    throw new TypeError('unexpected');
+  };
+  await claimTwice(w, bob!, { roles: ['correctness'], repositories: [REPO] }, 500);
+  assert.equal(w.driver.exec('SELECT number FROM issues WHERE look_at > 0').length, 1);
+});
+
+test('an idle claim that has a list read again, or puts that off, counts as sent', async () => {
+  for (const outage of [null, 'down']) {
+    const w = await World.create();
+    w.issue(1).labels = ['documentation'];
+    const alice = await w.person('alice');
+    await w.register(alice);
+    await w.claim(alice, ['implementer']);
+    w.now += 11 * MINUTE;
+    w.github.outage = outage;
+    await claimTwice(w, alice, {});
+    const [row] = w.driver.exec('SELECT failures FROM repositories');
+    assert.equal(row!.failures, outage ? 1 : 0);
+  }
+});

@@ -70,6 +70,20 @@ export function spendForClaim(db: Db, caller: Caller): void {
   insert(db, 'nonces', row, 'ON CONFLICT DO NOTHING');
 }
 
+/**
+ * One transaction. When it is a step of a claim and writes something, the claim counts as sent with it. `caller` is left
+ * out where no claim is behind it.
+ */
+export function claimTx<T>(db: Db, caller: Caller | undefined, body: (now: number) => T): T {
+  return db.tx((now) => {
+    if (!caller) return body(now);
+    const before = db.written();
+    const result = body(now);
+    if (db.written() !== before) spendForClaim(db, caller);
+    return result;
+  });
+}
+
 export function countUpstream(
   db: Db,
   owner: string,

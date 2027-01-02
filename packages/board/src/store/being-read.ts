@@ -123,11 +123,12 @@ function whyEnded(db: Db, repo: string, number: number): string {
  * for everybody who looks for work. The requests are counted now as well, or many claims at the same moment could
  * cause any number of them.
  */
-export function takePullRequest(db: Db, deviceId: string, repo: string, number: number): boolean {
+export function takePullRequest(db: Db, caller: Caller, repo: string, number: number): boolean {
   return db.tx((now) => {
-    const owner = ownerOf(db, deviceId);
+    const owner = ownerOf(db, caller.device_id);
     if ((issueRow(db, repo, number)?.look_at ?? 0) > now || openTaskOf(db, repo, number)) return false;
     if (!owner || !db.upstream.take(owner, now, GITHUB_REQUESTS.new_pull_request)) return false;
+    spendForClaim(db, caller);
     const look_at = now + LIMITS.pullAgainMs;
     insert(
       db,

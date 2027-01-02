@@ -19,7 +19,7 @@ import {
 } from '../rows.ts';
 import { EVERY_PROJECT, PLACES, randomPlace, someProjects } from '../sample.ts';
 import { isStillNew, personPlace } from './askers.ts';
-import { audit, callerOf, countUpstream, requireWork, spend } from './caller.ts';
+import { audit, callerOf, claimTx, countUpstream, requireWork, spend } from './caller.ts';
 import { type Db, insert, repoRow, update } from './db.ts';
 import { waitsForVersion } from './going-back.ts';
 import { rememberNames } from './named.ts';
@@ -37,7 +37,7 @@ import {
   wantsStanding,
 } from './rules.ts';
 import { isOnlyForNamed, seatsOf } from './seats.ts';
-import { cancel, endAll, moveTask, releaseOf, tasksOf, updateTask } from './tasks.ts';
+import { cancel, endAll, moveTask, PARTICIPATION_TABLES, releaseOf, tasksOf, updateTask } from './tasks.ts';
 
 /** Projects that ask for help, and what was read about them at GitHub. */
 
@@ -157,8 +157,8 @@ export function saveRepository(db: Db, who: Caller | 'stranger', facts: RepoFact
 }
 
 /** A list was read again, for somebody who asked for any work. If the project was stopped meanwhile, that stays. */
-export function refreshRepository(db: Db, facts: RepoFacts): void {
-  db.tx((now) => {
+export function refreshRepository(db: Db, facts: RepoFacts, caller?: Caller): void {
+  claimTx(db, caller, (now) => {
     const row = repoRow(db, repoKey(facts));
     if (row?.blocked === 0) write(db, facts, row, now, now + LIMITS.listRefreshMs);
   });
@@ -168,8 +168,9 @@ export function refreshRepository(db: Db, facts: RepoFacts): void {
  * Another project has this name now. Whoever renames their account gives the name away, and a stranger can take it. What
  * reviewers wrote for the maintainer alone was about the project that is somewhere else now, and so is everything noted
  * about its issues. Pull requests that are open there are closed here, because we cannot ask about them under this name.
+ * `project_id`: of the one before. Records about people stay, under a name that no project can have.
  */
-function forget(db: Db, key: string, now: number): void {
+function forget(db: Db, key: string, project_id: number, now: number): void {
   endAll(db, key, now);
   // Only submitted work is still open now.
   const submitted = db.all<TaskRow>(
@@ -182,7 +183,12 @@ function forget(db: Db, key: string, now: number): void {
   const tables = ['issues', 'spoken_for', 'gave_way', 'standing_checks', 'joined', 'reports', 'releases'];
   for (const table of tables) db.sql.exec(`DELETE FROM ${table} WHERE repo = ?`, key);
   // Who gave something back there keeps their own count, and none of it stops the project that has the name now.
-  db.sql.exec('UPDATE given_back SET settled = 1 WHERE repo = ?', key);
+  const retired = `${key}#${project_id}`;
+  db.sql.exec('UPDATE OR REPLACE given_back SET settled = 1, repo = ? WHERE repo = ?', retired, key);
+  for (const table of PARTICIPATION_TABLES)
+    db.sql.exec(`UPDATE ${table} SET repo = ? WHERE repo = ?`, retired, key);
+  // A plan of the new project for the same issue number has parts of its own.
+  db.sql.exec('UPDATE tasks SET part_of = NULL WHERE repo = ? AND part_of IS NOT NULL', key);
 }
 
 function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refresh_at: number): RepoRow {
@@ -190,7 +196,7 @@ function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refre
   const project_id = facts.project_id ?? row?.project_id ?? null;
   // A row without a number was saved before one could be read. That is still the same project.
   const moved = row !== null && row.project_id !== null && row.project_id !== project_id;
-  if (moved) forget(db, key, now);
+  if (moved) forget(db, key, row.project_id!, now);
   // Nothing about who asked, who helped or what was listed belongs to the project that has the name now.
   const before = moved ? null : row;
   const next: RepoRow = {
@@ -278,8 +284,9 @@ export function takeStaleRepositories(
   db: Db,
   keys: string[],
   implementer: boolean,
+  caller?: Caller,
 ): { owner: string; name: string; pulls: number[]; standing_from: number | null }[] {
-  return db.tx((now) => {
+  return claimTx(db, caller, (now) => {
     const due = staleRepositories(db, keys, implementer, now, LIMITS.refreshesPerClaim);
     for (const [id, { since }] of db.reading) if (now - since >= MINUTE) db.reading.delete(id);
     return due.map((row) => {
@@ -357,8 +364,9 @@ export function recordStates(
   repo: string,
   { numbers, asked_at }: { numbers: number[]; asked_at: number },
   states: PullState[] | null,
+  caller?: Caller,
 ): void {
-  db.tx((now) => {
+  claimTx(db, caller, (now) => {
     const tasks = tasksOf(db, repo, now);
     const mine = tasks.filter((task) => task.state === 'submitted');
     if (states) {
@@ -488,8 +496,8 @@ export function staleRepositories(
 }
 
 /** GitHub could not be read: leave the repository alone for a while, longer after every failure. */
-export function backOff(db: Db, key: string, retryAfterS: number): void {
-  db.tx((now) => {
+export function backOff(db: Db, key: string, retryAfterS: number, caller?: Caller): void {
+  claimTx(db, caller, (now) => {
     const row = repoRow(db, key);
     for (const [id, { repo }] of db.reading) if (repo === key) db.reading.delete(id);
     if (!row || row.quiet_until > now) return;

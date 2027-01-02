@@ -43,12 +43,23 @@ export interface StatePaths {
   logs: string;
 }
 
+/** Whether this home folder lies in a project: in a folder below the one of the account, where this was started. */
+const homeInProject = (
+  home: string,
+  cwd: string | undefined,
+  account: string,
+  here: Pick<Computer, 'platform'>,
+): boolean =>
+  cwd !== undefined && !isIn(cwd, account, here) && isIn(account, cwd, here) && isIn(cwd, home, here);
+
 /**
  * `HOME` and `USERPROFILE` are variables, and an assistant can hand on those of a project. So for a program that
- * really runs, a home folder outside the one of the account does not count.
+ * really runs, a home folder outside the one of the account, or inside the project in the folder `cwd`, does not count.
  */
-export function trustedHome(home: string, account: string | null = accountHome()): string {
-  return account && !isIn(account, home, { platform: process.platform }) ? account : home;
+export function trustedHome(home: string, cwd?: string, account: string | null = accountHome()): string {
+  const here = { platform: process.platform };
+  if (!account) return home;
+  return isIn(account, home, here) && !homeInProject(home, cwd, account, here) ? home : account;
 }
 
 /**
@@ -80,10 +91,13 @@ export function statePaths(
   platform: NodeJS.Platform,
   home: string,
   cwd = startedIn(platform),
+  // Not where another system is only described.
+  account: string | null = platform === process.platform ? accountHome() : null,
 ): StatePaths {
   const { join } = pathOf({ platform });
-  // Not where the home folder is made up, as in tests, or where another system is only described.
-  const account = platform === process.platform ? accountHome() : null;
+  // Our files never go into the project, also when a variable calls a folder there the home folder.
+  if (account !== null && homeInProject(home, cwd, account, { platform })) home = account;
+  // Not where the home folder is made up, as in tests.
   const within = account !== null && isIn(account, home, { platform }) ? account : null;
   // The XDG specification says relative values must be ignored. One that leads into a project, or out of the home
   // folder of the account, is ignored too.
