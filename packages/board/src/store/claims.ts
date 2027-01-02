@@ -12,7 +12,7 @@ import {
 } from '../rows.ts';
 import type { Pool } from '../sample.ts';
 import { askersOf, givenBackBy } from './askers.ts';
-import { callerOf, countUpstream, requireWork } from './caller.ts';
+import { callerOf, countUpstream, requireWork, spendForClaim } from './caller.ts';
 import { type Db, repoRow } from './db.ts';
 import { planNamedVersion, planVersion, type Writes } from './going-back.ts';
 import { claimLimit, workOf } from './grants.ts';
@@ -69,7 +69,7 @@ export function planClaim(
     const keys = request.repositories.map(repoKey);
     const away = whyKeptOut(db, device, keys, now);
     if (away) return { kind: 'none', reasons: [away], retry_after_s: DAY / 1000, stale: false };
-    if (keys.length > 0) noteJoined(db, device, keys, now);
+    if (keys.length > 0 && noteJoined(db, device, keys, now)) spendForClaim(db, caller);
     const reasons: Said[] = [];
     const implementer = request.roles.includes('implementer');
     const enough = enoughFrom(given, now);
@@ -211,16 +211,20 @@ function whyNothing(db: Db, { keys, person, enough }: Omit<Search, 'pool'>): Sai
   return say(rests ? 'enough_from_there' : 'nothing_waiting');
 }
 
-/** For the maintainer who has a list of people, see `peopleOf`. At most one row a day for each project. */
-function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): void {
+/**
+ * For the maintainer who has a list of people, see `peopleOf`. At most one row a day for each project. Returns whether
+ * anything was written.
+ */
+function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): boolean {
   const { owner, login } = device;
-  db.sql.exec(
+  const written = db.sql.exec(
     `INSERT INTO joined (repo, owner, at) SELECT key, ?1, ?2 FROM repositories
      WHERE key IN (SELECT value FROM json_each(?3))
        AND EXISTS (SELECT 1 FROM json_each(summary, '$.only') WHERE value = ?4)
        AND NOT EXISTS (SELECT 1 FROM named_lists n CROSS JOIN json_each(n.people) p
          WHERE n.repo = key AND p.key = ?4 AND p.value ->> 0 IS NOT COALESCE(?6, p.value ->> 0))
-     ON CONFLICT (repo, owner) DO UPDATE SET at = excluded.at WHERE at <= excluded.at - ?5`,
+     ON CONFLICT (repo, owner) DO UPDATE SET at = excluded.at WHERE at <= excluded.at - ?5
+     RETURNING repo`,
     owner,
     now,
     idsOf(keys),
@@ -228,6 +232,7 @@ function noteJoined(db: Db, device: DeviceRow, keys: string[], now: number): voi
     DAY,
     accountOf(device),
   );
+  return written.length > 0;
 }
 
 function planNamed(
@@ -259,10 +264,10 @@ function planNamed(
   const row = issueRow(db, key, issue);
   if (row && !mayHave && isForOthers(row, now)) return none(TAKEN);
   countUpstream(db, device.owner, now);
-  const { owner, name, asked_by } = repo;
+  const { owner, name, asked_by, asked_by_account } = repo;
   return {
     kind: 'implement',
-    options: [{ repo: key, owner, name, issue, asked_by, known: knownIssue(row) }],
+    options: [{ repo: key, owner, name, issue, asked_by, asked_by_account, known: knownIssue(row) }],
     retry_after_s: LIMITS.retryAfterS,
     stale: false,
   };

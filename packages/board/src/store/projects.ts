@@ -167,14 +167,20 @@ export function refreshRepository(db: Db, facts: RepoFacts): void {
 /**
  * Another project has this name now. Whoever renames their account gives the name away, and a stranger can take it. What
  * reviewers wrote for the maintainer alone was about the project that is somewhere else now, and so is everything noted
- * about its issues.
+ * about its issues. Pull requests that are open there are closed here, because we cannot ask about them under this name.
  */
 function forget(db: Db, key: string, now: number): void {
   endAll(db, key, now);
+  // Only submitted work is still open now.
+  const submitted = db.all<TaskRow>(
+    'SELECT * FROM tasks INDEXED BY tasks_open WHERE repo = ? AND open = 1',
+    key,
+  );
+  for (const task of submitted) moveTask(db, task, 'pull_request_closed', now);
   db.sql.exec('DELETE FROM private_notes WHERE repo = ?', key);
   db.sql.exec('DELETE FROM named_lists WHERE repo = ?', key);
-  for (const table of ['issues', 'spoken_for', 'gave_way', 'standing_checks'])
-    db.sql.exec(`DELETE FROM ${table} WHERE repo = ?`, key);
+  const tables = ['issues', 'spoken_for', 'gave_way', 'standing_checks', 'joined', 'reports', 'releases'];
+  for (const table of tables) db.sql.exec(`DELETE FROM ${table} WHERE repo = ?`, key);
   // Who gave something back there keeps their own count, and none of it stops the project that has the name now.
   db.sql.exec('UPDATE given_back SET settled = 1 WHERE repo = ?', key);
 }
@@ -205,6 +211,7 @@ function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refre
     place: before?.place ?? personPlace(db, askerOf({ repo: key, asked_by: null })) + PLACES,
     spot: before?.spot ?? randomPlace(),
     asked_by: before?.asked_by ?? null,
+    asked_by_account: before?.asked_by_account ?? null,
     since: before?.since ?? now,
     helpers: before?.helpers ?? '[]',
     states_at: before?.states_at ?? 0,
@@ -213,7 +220,17 @@ function write(db: Db, facts: RepoFacts, row: RepoRow | null, now: number, refre
     project_id,
     owner_account: facts.owner_account ?? before?.owner_account ?? null,
   };
-  const anew = ['offers', 'place', 'spot', 'asked_by', 'since', 'helpers', 'states_at', 'stopped_at'];
+  const anew = [
+    'offers',
+    'place',
+    'spot',
+    'asked_by',
+    'asked_by_account',
+    'since',
+    'helpers',
+    'states_at',
+    'stopped_at',
+  ];
   insert(
     db,
     'repositories',

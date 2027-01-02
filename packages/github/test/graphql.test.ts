@@ -669,3 +669,17 @@ test('a missing optional file is an answer, although GitHub also reports it as a
   ])
     await assert.rejects(read([...absent, unexpected]), UpstreamError, JSON.stringify(unexpected));
 });
+
+test('the reader names the account of whoever put the label on', async () => {
+  const events = async (who: object) => {
+    const labelEvents = { pageInfo: { hasPreviousPage: false }, nodes: [labeled(5, who)] };
+    const { github, requests } = reader({ data: { repository: repository({ labelEvents }) } });
+    const reading = await github.read({ owner: 'org', name: 'project', issue: 7 });
+    assert.match(String(requests[0]!.init.body), /\.\.\. on User \{ databaseId \}/);
+    return reading!.issue!.label_events;
+  };
+  const [known] = await events({ ...user('maintainer'), databaseId: 42 });
+  assert.equal(known!.actor_id, 42);
+  const [unknown] = await events(user('maintainer'));
+  assert.equal('actor_id' in unknown!, false);
+});

@@ -309,6 +309,8 @@ test('a database of the first version gets what was added since, and keeps its r
     ['openings', 'returned'],
     ['repositories', 'owner_account'],
     ['nonces', 'request'],
+    ['repositories', 'asked_by_account'],
+    ['tasks', 'asked_by_account'],
   ])
     sql.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`);
   sql.exec('UPDATE schema_version SET version = 1');
@@ -330,6 +332,6 @@ test('a database of the first version gets what was added since, and keeps its r
     { task_id: 't', returned: 0 },
   );
   assert.deepEqual(sql.exec('SELECT * FROM participation_before'), []);
-  assert.equal(sql.exec('SELECT version FROM schema_version')[0]!.version, 3);
+  assert.equal(sql.exec('SELECT version FROM schema_version')[0]!.version, 4);
   sql.close();
 });

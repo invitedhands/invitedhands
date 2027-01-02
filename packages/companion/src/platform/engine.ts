@@ -1,14 +1,23 @@
-import { existsSync, lstatSync } from 'node:fs';
+import { lstatSync, statSync } from 'node:fs';
 import { accountHome, type Computer, HERE, homeOf, isIn, isInProject, isOwnPlace } from './computer.ts';
 
 /** Whether a variable leads into the folder that this was started in, which can be the project of a stranger. */
 const fromProject = (place: string, here: Computer, cwd: string, account: string | null): boolean =>
   isInProject(place, cwd, account ?? homeOf(here) ?? '', here);
 
+/** Whether this is a socket itself, and not a link to one or a file with its name. */
+function isSocketFile(file: string): boolean {
+  try {
+    return lstatSync(file).isSocket();
+  } catch {
+    return false;
+  }
+}
+
 /** Where Docker listens when it does not say so itself. */
 export function usualAddress(
   here: Computer = HERE,
-  exists: (file: string) => boolean = existsSync,
+  exists: (file: string) => boolean = isSocketFile,
   cwd: string = process.cwd(),
   account: string | null = accountHome(),
 ): string {
@@ -23,37 +32,65 @@ export function usualAddress(
 /** The names under which Docker and Podman listen on Windows. */
 const ENGINE_PIPE = /^npipe:\/\/\/\/\.\/pipe\/(?:docker_engine|dockerDesktopLinuxEngine|podman-[\w.-]+)$/i;
 
+interface Entry {
+  uid: number;
+  isSocket: () => boolean;
+}
+
+/** What is known about the files of the computer. `lstat` describes a link itself, `stat` what it leads to. */
+export interface SocketFiles {
+  lstat: (file: string) => Entry | null;
+  stat: (file: string) => Entry | null;
+  /** The number of the user who runs this. */
+  uid: number | undefined;
+}
+
+const orNull =
+  (read: (file: string) => Entry) =>
+  (file: string): Entry | null => {
+    try {
+      return read(file);
+    } catch {
+      return null;
+    }
+  };
+
+/** Files can only be looked at on this very system, and only where they have an owner with a number. */
+const filesOf = ({ platform }: Computer): SocketFiles =>
+  platform === 'win32' || platform !== process.platform
+    ? { lstat: () => null, stat: () => null, uid: undefined }
+    : { lstat: orNull(lstatSync), stat: orNull(statSync), uid: process.getuid?.() };
+
+/** Where the system itself puts them. Installations make links here. */
+const SYSTEM_SOCKETS = new Set(
+  ['docker.sock', 'podman/podman.sock'].flatMap((name) => [`/run/${name}`, `/var/run/${name}`]),
+);
+const USER_SOCKET = /^\/(?:var\/)?run\/user\/\d+\/./;
+
 /**
  * A pipe can also belong to another computer, which then has its name where the dot is, and so can a socket, with a
  * name between the second and the third slash. A socket in the project could lead anywhere, so only the places of the
- * system and of this account count.
+ * system and of this account count. A socket that is not there yet counts by its place.
  */
 export function isOnThisComputer(
   address: string,
   here: Computer = HERE,
   cwd: string = process.cwd(),
   account: string | null = accountHome(),
+  files: SocketFiles = filesOf(here),
 ): boolean {
   if (ENGINE_PIPE.test(address)) return true;
   if (!address.startsWith('unix:///')) return false;
   const socket = address.slice('unix://'.length);
   if (socket.split('/').includes('..') || fromProject(socket, here, cwd, account)) return false;
-  if (/^\/(?:var\/)?run\//.test(socket)) return true;
-  const home = account ?? homeOf(here);
-  return home !== null && isIn(home, socket, here) && !isSomethingElse(socket, here);
-}
-
-/**
- * Whether something is there on this very system that is no socket itself, such as a link, which could lead anywhere.
- * Not asked in the folders of the system, where installations make links.
- */
-function isSomethingElse(file: string, { platform }: Computer): boolean {
-  if (platform === 'win32' || platform !== process.platform) return false;
-  try {
-    return !lstatSync(file).isSocket();
-  } catch {
-    return false;
+  if (SYSTEM_SOCKETS.has(socket)) {
+    const found = files.stat(socket);
+    return found === null || (found.isSocket() && (found.uid === 0 || found.uid === files.uid));
   }
+  // Variables can name any folder as the home folder, so without the account there is no home folder to trust.
+  if (!USER_SOCKET.test(socket) && (account === null || !isIn(account, socket, here))) return false;
+  const found = files.lstat(socket);
+  return found === null || (found.isSocket() && found.uid === files.uid);
 }
 
 /**

@@ -207,7 +207,8 @@ export class PullRequests {
   ): Promise<NewPullCheck | null> {
     const { policy } = own;
     const { quality, checks } = policy;
-    const asked_by = labelled ? whoAsked(snapshot, checks!.eligible_labels) : null;
+    const asker = labelled ? whoAsked(snapshot, checks!.eligible_labels) : null;
+    const asked_by = asker?.login ?? null;
     const open_since = Math.min(since, this.#now());
     const { own_checks, own_from } = ownChecksOf(policy, project.repo.owner, asked_by, open_since);
     const task = await taskOf(project, own, snapshot, await issueContentDigest(snapshot), {
@@ -238,6 +239,7 @@ export class PullRequests {
       ...namedIn(policy),
       by_licence: policy.invitation.condition !== undefined,
       asked_by,
+      asked_by_account: asker?.account ?? null,
       own_from,
       profile: neededProfile(policy),
       max_active: checks!.max_active,

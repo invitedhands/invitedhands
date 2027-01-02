@@ -784,3 +784,35 @@ test('a main branch with a name that hides characters stops this project only, a
   const work = await w.mustClaim(bob!, ['implementer']);
   assert.equal(work.task.repository.name, 'gadgets');
 });
+
+test('a claim that ended without work after writing something counts as sent', async () => {
+  const policy = policyText('volunteers: {only: [ann]}\n');
+  const twice = async (w: World, by: Person, over: object) => {
+    const body = { roles: ['implementer'], profiles: [], ...over };
+    const request = await w.sign(by.key, 'POST', '/v1/claims', body);
+    const first = await w.deliver<{ work: unknown }>(request.clone());
+    assert.equal(first.status, 200, JSON.stringify(first.body));
+    const again = await w.deliver<{ error: { says: string } }>(request);
+    assert.equal(again.status, 401, JSON.stringify(again.body));
+    assert.equal(again.body.error.says, 'sent_twice');
+    return first.body.work;
+  };
+
+  // The issue is read and noted, and then nobody can take it.
+  const read = await World.create();
+  await read.register(await read.person('founder'));
+  read.issue(1).locked = true;
+  assert.equal(await twice(read, await read.person('ann'), { repositories: [REPO], issue: 1 }), null);
+
+  // Only the person's place on the list is noted.
+  const joined = await World.create({ policy });
+  await joined.register(await joined.person('founder'));
+  const ann = await joined.person('ann');
+  assert.equal(await twice(joined, ann, { repositories: [REPO], roles: ['correctness'] }), null);
+  assert.equal(joined.driver.exec('SELECT owner FROM joined').length, 1);
+
+  // Work is handed out after both.
+  const granted = await World.create({ policy });
+  await granted.register(await granted.person('founder'));
+  assert.notEqual(await twice(granted, await granted.person('ann'), { repositories: [REPO] }), null);
+});

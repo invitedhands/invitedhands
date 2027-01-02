@@ -31,7 +31,7 @@ const isForSecurity = (db: Db, { repo, security_by }: TaskRow, person: Person): 
 /** The same people as `ownPeople` in the protocol, and with a name of the policy only the account that had it first. */
 export const isOfProject = (db: Db, task: TaskRow, person: Person): boolean =>
   ([projectOwner(task.repo), task.asked_by].includes(person.login.toLowerCase()) &&
-    isSameAccount(db, task.repo, person)) ||
+    isSameAccount(db, task.repo, person, task)) ||
   isTrusted(db, task, person) ||
   isForSecurity(db, task, person);
 
@@ -55,7 +55,7 @@ export const whoStepsIn = (
   person: Person,
   now: number,
 ): (Asker & { repository: RepoRef }) | null =>
-  projectOwner(task.repo) === person.login.toLowerCase() && isSameAccount(db, task.repo, person)
+  projectOwner(task.repo) === person.login.toLowerCase() && isSameAccount(db, task.repo, person, task)
     ? null
     : askAbout(db, task, person, now);
 

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POLICY_PATH, type Role } from '@invitedhands/protocol';
+import type { RepoRow, TaskRow } from '../src/rows.ts';
 import { Db } from '../src/store/db.ts';
-import { isTheirs } from '../src/store/known.ts';
+import { familiar, isTheirs } from '../src/store/known.ts';
 import { isNamed, isNamedSomewhere, namesThatDoNotCount } from '../src/store/named.ts';
-import { DAY, type Person, policyText, REPO, World } from './world.ts';
+import { isOfProject } from '../src/store/own-checks.ts';
+import { DAY, type Person, policyText, REPO, START, World } from './world.ts';
 
 /**
  * A name in a policy means the account that had it when we first read it there. Whoever takes the name over later is
@@ -118,7 +120,11 @@ test('whoever takes over the name of the owner of a project is not one of it', a
   w.github.numbers.set('acme', 5);
   await w.register(await w.person('maintainer'));
   const theirs = (owner: string) =>
-    isTheirs(dbOf(w), { key: 'acme/widgets', asked_by: null }, { login: 'acme', owner });
+    isTheirs(
+      dbOf(w),
+      { key: 'acme/widgets', asked_by: null, asked_by_account: null },
+      { login: 'acme', owner },
+    );
   assert.deepEqual([theirs('github:5'), theirs('github:6')], [true, false]);
 });
 
@@ -146,4 +152,28 @@ test('a long list of names costs few rows to write, also without an account', as
   const named = (owner: string) => isNamed(db, 'acme/widgets', ['only0'], { login: 'Only0', owner });
   assert.deepEqual([named('github:5'), named('github:6')], [true, false]);
   assert.deepEqual(namesThatDoNotCount(db, 'acme/widgets'), [{ login: 'only1', account: 'none' }]);
+});
+
+test('whoever takes over the name of the person who put the label on is not one of the project', async () => {
+  const w = await World.create({ policy: policyText() });
+  w.github.numbers.set('lena', 5);
+  w.addIssue(1, { label_events: [{ label: 'ai-contribution-welcome', actor: 'Lena', at: START - DAY }] });
+  await w.register(await w.person('maintainer'));
+  await w.candidate(1);
+  const [row] = w.driver.exec('SELECT * FROM repositories') as unknown as RepoRow[];
+  const [task] = w.driver.exec('SELECT * FROM tasks') as unknown as TaskRow[];
+  assert.deepEqual([row!.asked_by, row!.asked_by_account], ['lena', 5]);
+  assert.deepEqual([task!.asked_by, task!.asked_by_account], ['lena', 5]);
+  const db = dbOf(w);
+  const is = (owner: string) => {
+    const person = { login: 'Lena', owner };
+    return [isTheirs(db, row!, person), familiar(db, task!, person, false), isOfProject(db, task!, person)];
+  };
+  assert.deepEqual(is('github:5'), [true, 'own', true]);
+  assert.deepEqual(is('github:6'), [false, 'new', false]);
+  // Rows from before the number was read have only the login.
+  const older = { asked_by_account: null };
+  const person = { login: 'Lena', owner: 'github:6' };
+  assert.equal(isTheirs(db, { ...row!, ...older }, person), true);
+  assert.equal(isOfProject(db, { ...task!, ...older }, person), true);
 });

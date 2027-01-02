@@ -300,8 +300,14 @@ const V3 = [
   'DELETE FROM named',
 ];
 
+/** The account behind `asked_by`. Null for rows that were written before it was read. */
+const V4 = [
+  'ALTER TABLE repositories ADD COLUMN asked_by_account INTEGER',
+  'ALTER TABLE tasks ADD COLUMN asked_by_account INTEGER',
+];
+
 /** Each entry moves the schema one version forward. Never edit an entry that has been deployed; add another. */
-const MIGRATIONS: readonly (readonly string[])[] = [V1, V2, V3];
+const MIGRATIONS: readonly (readonly string[])[] = [V1, V2, V3, V4];
 
 export function migrate(sql: SqlDriver, migrations = MIGRATIONS): void {
   sql.transaction(() => {

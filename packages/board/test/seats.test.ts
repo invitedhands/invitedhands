@@ -418,7 +418,7 @@ test('two reviewers with the same AI are fine when nobody else is there', async 
 
 test('every owner is as likely as any other, however many changes wait in their projects', () => {
   const options = [...Array.from({ length: 30 }, (_, n) => `big/${n}`), 'small/a', 'tiny/b'];
-  const about = (repo: string) => ({ repo, asked_by: null });
+  const about = (repo: string) => ({ repo, asked_by: null, asked_by_account: null });
   const drawn = Array.from({ length: 3000 }, () => drawnFrom(options, about));
   const owners = Map.groupBy(drawn, (repo) => repo.split('/')[0]!);
   // With one chance in three for each, 3000 draws are further off than this about once in five million runs.

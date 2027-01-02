@@ -78,7 +78,9 @@ export const discussionFields = (text = true): string => `
         pageInfo { hasPreviousPage }
         nodes {
           __typename
-          ... on LabeledEvent { createdAt label { name } actor { ${ACTOR} } intent { intentId } }
+          ... on LabeledEvent {
+            createdAt label { name } actor { ${ACTOR} ... on User { databaseId } } intent { intentId }
+          }
           ... on UnlabeledEvent { createdAt label { name } }
         }
       }
@@ -134,7 +136,7 @@ export const DiscussionNode = z.object({
         __typename: z.enum(['LabeledEvent', 'UnlabeledEvent']),
         createdAt: time,
         label: z.object({ name: z.string() }),
-        actor: actor.optional(),
+        actor: actor.unwrap().extend({ databaseId: z.int().nullish() }).nullable().optional(),
         intent: z.unknown().optional(),
       }),
     ),
@@ -225,6 +227,7 @@ export function toDiscussion(node: z.infer<typeof DiscussionNode>): Discussion {
     events.set(key, {
       label: event.label.name,
       actor: person ? event.actor!.login : null,
+      ...(person && event.actor!.databaseId && { actor_id: event.actor!.databaseId }),
       at: event.createdAt,
     });
   }

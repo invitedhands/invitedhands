@@ -56,7 +56,15 @@ const IssueSnapshotSchema = z.strictObject({
    * The event that put each current label in place. `actor` is null when a bot, an app or an agent applied it,
    * because automation cannot consent. A label with no known event is left out.
    */
-  label_events: z.array(z.strictObject({ label: z.string(), actor: login.nullable(), at: instant })),
+  label_events: z.array(
+    z.strictObject({
+      label: z.string(),
+      actor: login.nullable(),
+      /** GitHub's number for the account behind `actor`. Left out when unknown. */
+      actor_id: z.int().positive().nullable().optional(),
+      at: instant,
+    }),
+  ),
   /** Latest title change or body edit, or null when never edited. */
   edited_at: instant.nullable(),
   edited_by: login.nullable(),

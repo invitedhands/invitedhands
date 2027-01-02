@@ -48,14 +48,21 @@ export const isNamedSomewhere = (db: Db, repos: readonly string[], { login, owne
 
 /**
  * For a login that stands in the name of a project or on its label. False when the board knows that another account had
- * it there: the number of the owner of the project, or what was read for a name in the policy. Where it knows neither,
- * and for made-up people, the login has to do.
+ * it there: the number of the owner of the project, of whoever put the label on, or what was read for a name in the
+ * policy. Where it knows none of these, and for made-up people, the login has to do.
  */
-export function isSameAccount(db: Db, repo: string, { login, owner }: Person): boolean {
+export function isSameAccount(
+  db: Db,
+  repo: string,
+  { login, owner }: Person,
+  { asked_by, asked_by_account }: Pick<RepoRow, 'asked_by' | 'asked_by_account'>,
+): boolean {
   if (!owner.startsWith('github:')) return true;
   const name = login.toLowerCase();
   const named = listOf(db, repo).get(name);
   if (named && personKey(name, named[0]) !== owner) return false;
+  if (name === asked_by && asked_by_account !== null && personKey(name, asked_by_account) !== owner)
+    return false;
   if (projectOwner(repo) !== name) return true;
   const account = repoRow(db, repo)?.owner_account ?? null;
   return account === null || personKey(name, account) === owner;

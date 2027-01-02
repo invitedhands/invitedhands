@@ -237,7 +237,10 @@ test('work that failed needs a new label', async () => {
   assert.ok(await ask(w, 1));
   assert.deepEqual(await refused(w), []);
   // Two people looked at once, and the slower one came to another answer.
-  w.store.leaveIssue('acme/widgets', 1, { reasons: [given('locked')], title: null });
+  w.store.leaveIssue({ device_id: 'd', created: w.now, nonce: 'n' }, 'acme/widgets', 1, {
+    reasons: [given('locked')],
+    title: null,
+  });
   assert.deepEqual(await refused(w), [], 'it is taken');
 });
 
@@ -344,7 +347,7 @@ test('it costs no row more than before', async () => {
   const by = await somebody(w);
   const before = w.written();
   await w.claim(by, ['implementer'], { repositories: [REPO], issue: 3 });
-  assert.equal(w.written() - before, 2, 'the note before it is read, and what was found');
+  assert.equal(w.written() - before, 3, 'the request, the note before it is read, and what was found');
   const { calls } = w.github;
   const written = w.written();
   await refused(w);
